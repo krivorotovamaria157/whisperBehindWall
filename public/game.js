@@ -1,0 +1,402 @@
+/* Клиент показывает только персональную проекцию. Правила проверяются сервером. */
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  const $$ = selector => [...document.querySelectorAll(selector)];
+  const CONTENT = window.WHISPER_CONTENT;
+  const serverUrl = window.WHISPER_CONFIG?.serverUrl || undefined;
+  const inviteCode = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const socket = io(serverUrl, { reconnectionDelayMax: 4000, transports: serverUrl ? ['polling'] : ['polling', 'websocket'] });
+  let state = null, entryMode = 'create', pendingAction = null, supplyChoice = null;
+  let toastTimer, soundEnabled = localStorage.getItem('whisper-sound') !== 'off', audio = null, lastLogId = null, previousRound = null, notesCode = null;
+  const icons = {
+    sound: '<path d="M4 9v6h4l5 4V5L8 9H4zm12-1c1.3 1 2 2.3 2 4s-.7 3-2 4m3-11c2.2 1.8 3 4.4 3 7s-.8 5.2-3 7"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9H4zm12 0l6 6m0-6l-6 6"/>',
+    move: '<path d="M4 17h13M13 5l4 4-4 4M5 5v12"/>', search: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/>',
+    radio: '<rect x="3" y="7" width="18" height="13" rx="1"/><path d="M7 7l10-4M7 11h7M7 15h5"/><circle cx="17" cy="15" r="2"/>',
+    attack: '<path d="M5 19L19 5M14 5h5v5M4 14l6 6M3 21l3-3"/>', fear: '<path d="M12 3c-5 0-8 4-8 9v8h16v-8c0-5-3-9-8-9ZM9 11h.01M15 11h.01M9 16q3-3 6 0"/>',
+    barricade: '<path d="M4 5h16v4H4zM4 15h16v4H4zM7 9v6M17 9v6"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>', card: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-3z"/><path d="M8 12l3 3 5-6"/>', person: '<circle cx="12" cy="8" r="4"/><path d="M5 21c0-5 2-8 7-8s7 3 7 8"/>'
+  };
+  const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.move}</svg>`;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const controller = () => state?.lobbyPlayers.find(player => player.id === state.controllerId);
+  const me = () => state?.players.find(player => player.id === state.youId);
+  const heroById = id => state?.players.find(player => player.id === id);
+  const isMonster = () => controller()?.role === 'monster';
+  const roomById = id => MANOR.rooms.find(room => room.id === id);
+  const edgeId = (a, b) => [a, b].sort().join('|');
+  const character = player => (player?.role === 'monster' ? CONTENT.killers : CONTENT.survivors)[player?.character];
+  const toast = message => { if (!message) return; const el = $('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('visible'), 4200); };
+  const emit = (event, data) => new Promise(resolve => socket.emit(event, data, resolve));
+  function setScreen(id) { $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function updateSoundButton() { $('#sound-btn').innerHTML = icon(soundEnabled ? 'sound' : 'mute'); $('#sound-btn').setAttribute('aria-label', soundEnabled ? 'Выключить звук' : 'Включить звук'); }
+  function ensureAudio() {
+    if (!soundEnabled) return;
+    if (!audio) {
+      const Context = window.AudioContext || window.webkitAudioContext; if (!Context) return;
+      const ctx = new Context(), gain = ctx.createGain(), filter = ctx.createBiquadFilter(); gain.gain.value = .015; filter.type = 'lowpass'; filter.frequency.value = 170; filter.connect(gain); gain.connect(ctx.destination);
+      [43, 64.5].forEach((frequency, index) => { const oscillator = ctx.createOscillator(); oscillator.type = index ? 'sine' : 'triangle'; oscillator.frequency.value = frequency; oscillator.connect(filter); oscillator.start(); }); audio = { ctx, gain };
+    }
+    audio.ctx.resume(); audio.gain.gain.setTargetAtTime(.015, audio.ctx.currentTime, .2);
+  }
+  function soundCue(danger = false) {
+    if (!soundEnabled) return; ensureAudio(); if (!audio) return;
+    const { ctx } = audio, oscillator = ctx.createOscillator(), gain = ctx.createGain(); oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(danger ? 95 : 220, ctx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(danger ? 42 : 130, ctx.currentTime + .45); gain.gain.setValueAtTime(.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.05, ctx.currentTime + .03); gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .5); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(); oscillator.stop(ctx.currentTime + .55);
+  }
+  function setEntryMode(mode) { entryMode = mode; const creating = mode === 'create'; $('#create-tab').classList.toggle('active', creating); $('#join-tab').classList.toggle('active', !creating); $('#create-tab').setAttribute('aria-selected', creating); $('#join-tab').setAttribute('aria-selected', !creating); $('#join-code-wrap').classList.toggle('hidden', creating); $('#enter-btn').innerHTML = creating ? 'Создать комнату <span>→</span>' : 'Войти по коду <span>→</span>'; $('#form-error').textContent = ''; }
+  async function enterGame(event) {
+    event.preventDefault(); const name = $('#player-name').value.trim(), role = $('input[name="role"]:checked').value, roomCode = $('#room-code').value.trim().toUpperCase();
+    if (!name) return $('#form-error').textContent = 'Представьтесь, прежде чем войти.';
+    if (entryMode === 'join' && roomCode.length !== 4) return $('#form-error').textContent = 'Введите четырёхзначный код комнаты.';
+    $('#form-error').textContent = ''; $('#enter-btn').disabled = true;
+    const response = await emit(entryMode === 'create' ? 'create-game' : 'join-game', { name, role, code: roomCode }); $('#enter-btn').disabled = false;
+    if (!response?.ok) return $('#form-error').textContent = response?.error || 'Сервер не ответил. Проверьте подключение.';
+    localStorage.setItem('whisper-session', JSON.stringify({ code: response.code, token: response.token })); ensureAudio();
+  }
+  function renderLobby() {
+    const user = controller();
+    setScreen('lobby'); $('#lobby-code').textContent = state.code; $('#player-count').textContent = `${state.lobbyPlayers.length} / 4`;
+    $('#lobby-players').innerHTML = state.lobbyPlayers.map(player => `<div class="lobby-player"><img class="lobby-avatar" src="/assets/official/${character(player).portrait}.webp" alt=""><div><strong>${esc(player.name)}${player.id === state.hostId ? ' · хозяин' : ''}</strong><small>${esc(player.characterName)}${player.connected ? '' : ' · нет связи'}</small></div><span class="ready-badge ${player.ready ? '' : 'waiting'}">${player.ready ? 'Готов' : 'Ожидание'}</span></div>`).join('');
+    $$('[data-lobby-role]').forEach(button => button.classList.toggle('selected', button.dataset.lobbyRole === user.role)); $('#ready-btn').innerHTML = user.ready ? 'Отменить готовность <span>×</span>' : 'Я готов <span>✓</span>';
+    const host = state.hostId === state.controllerId; $('#start-btn').classList.toggle('hidden', !host);
+    $('#start-btn').disabled = !(state.lobbyPlayers.filter(p => p.role === 'monster').length === 1 && state.lobbyPlayers.some(p => p.role === 'survivor') && state.teamCharacters.length === 3 && state.lobbyPlayers.every(p => p.ready && p.connected));
+    const catalog = isMonster() ? CONTENT.killers : CONTENT.survivors;
+    $('#character-hint').textContent = isMonster() ? 'У каждого убийцы своя сила, колода и пять уровней' : `Выбрано ${state.teamCharacters.length}/3 · в дуэли один игрок управляет всеми тремя`;
+    $('#character-picker').innerHTML = Object.entries(catalog).map(([id, data]) => {
+      const selected = isMonster() ? user.character === id : state.teamCharacters.includes(id);
+      return `<button class="character-card ${selected ? 'selected' : ''}" data-character="${id}"><img src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><span class="character-copy"><span class="character-title">${esc(data.title)}${isMonster() ? ` · сила ${data.strength}` : ''}</span><strong>${esc(data.name)}</strong><b>${esc(data.ability || 'Особая колода')}</b><small>${esc(data.text)}</small>${!isMonster() ? `<em>${selected ? 'В команде · нажмите, чтобы убрать' : 'Нажмите, чтобы добавить в команду'}</em>` : ''}</span></button>`;
+    }).join('');
+  }
+  function renderConnections() { $('#connection-lines').innerHTML = MANOR.links.map(([a, b]) => { const one = roomById(a), two = roomById(b); return `<line x1="${one.x * 500}" y1="${one.y * 300}" x2="${two.x * 500}" y2="${two.y * 300}"/>`; }).join(''); }
+  function currentPosition() { return isMonster() ? state.killerPosition : me()?.position; }
+  function canAct() {
+    if (state?.status !== 'playing') return false;
+    if (isMonster()) return state.phase === 'monster' && !state.pendingHandDiscard;
+    if (state.phase === 'equipment-target') return true;
+    if (state.phase === 'equipment') return heroById(state.equipmentTargetId)?.controllerId === state.controllerId;
+    return state.phase === 'survivors' && me() && !me().acted;
+  }
+  function canUseFreeAction() { return state?.status === 'playing' && !isMonster() && state.phase === 'survivors' && !state.pendingSearch && !me().freeDone; }
+  function canUseItem(card) { return card.action === 'free' ? canUseFreeAction() : canAct() && card.action === 'main'; }
+  function distance(start, destination, limit, ignoreBarricades = false) {
+    const queue = [[start, 0]], seen = new Set([start]);
+    while (queue.length) { const [id, steps] = queue.shift(); if (id === destination) return steps; if (steps >= limit) continue; for (const next of MANOR.neighbors[id]) { if (seen.has(next) || (!ignoreBarricades && state.barricades.includes(edgeId(id, next)))) continue; seen.add(next); queue.push([next, steps + 1]); } } return -1;
+  }
+  function reachableRooms() {
+    const start = currentPosition(); if (!start || ['equipment', 'equipment-target'].includes(state.phase) || state.pendingSearch || state.pendingHandDiscard) return [];
+    const action = pendingAction;
+    if (!action) {
+      if (isMonster()) return canAct() && state.killerActions > 0 && !state.pendingAttack && !state.pendingRevealTarget ? MANOR.neighbors[start] : [];
+      return canAct() ? MANOR.rooms.filter(room => room.id !== start && distance(start, room.id, me().character === 'william' ? 3 : 2) > 0).map(room => room.id) : [];
+    }
+    if (action.type === 'unbarricade' || action.type === 'escape') return MANOR.neighbors[start].filter(id => action.type === 'escape' || state.barricades.includes(edgeId(start, id)));
+    if (action.type === 'secret-step') return MANOR.secretPassages.filter(id => id !== start);
+    if (action.type === 'wild-repeat') return MANOR.rooms.filter(room => room.id !== start && distance(start, room.id, 2, true) > 0).map(room => room.id);
+    if (action.type === 'level-barricade') return action.step === 'second' ? MANOR.neighbors[action.fromId].filter(id => !state.barricades.includes(edgeId(action.fromId, id))) : MANOR.rooms.map(room => room.id);
+    if (action.type === 'use-item') {
+      const card = me().inventory.find(item => item.uid === action.itemId); if (!card) return [];
+      if (card.kind === 'axe') return MANOR.neighbors[start].filter(id => state.barricades.includes(edgeId(start, id)));
+      if (card.kind === 'adrenaline') return MANOR.neighbors[start].filter(id => !state.barricades.includes(edgeId(start, id)));
+      return MANOR.neighbors[start].filter(id => card.kind === 'whiskey' || !state.barricades.includes(edgeId(start, id)));
+    }
+    if (action.type === 'play-card') {
+      const card = state.hand.find(item => item.uid === action.cardId); if (!card) return [];
+      if (['block', 'frenzy'].includes(card.kind)) return MANOR.neighbors[start].filter(id => !state.barricades.includes(edgeId(start, id)));
+      if (card.kind === 'pursuit') return [...MANOR.neighbors[start]];
+      if (card.kind === 'methodical') return action.step === 'second' ? MANOR.neighbors[action.roomId] : MANOR.rooms.map(room => room.id);
+      const limits = { vanish: 2, threat: 2, stalk: 2, roar: 1, wild: 2, fleeting: 4 };
+      const limit = limits[card.kind]; if (!limit) return [];
+      return MANOR.rooms.filter(room => { const steps = distance(start, room.id, limit, true); return steps >= (['wild', 'fleeting'].includes(card.kind) ? 1 : 0) && steps <= limit; }).map(room => room.id);
+    }
+    if (action.type === 'move') return isMonster() ? MANOR.neighbors[start] : MANOR.rooms.filter(room => { const steps = distance(start, room.id, me().character === 'william' ? 3 : 2); return steps >= (me().character === 'william' ? 0 : 1); }).map(room => room.id);
+    return [];
+  }
+  function renderMap() {
+    const position = currentPosition(), reachable = reachableRooms();
+    $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => { const [a, b] = edge.split('|'), one = roomById(a), two = roomById(b), x = (one.x + two.x) * 250, y = (one.y + two.y) * 150; return `<g class="${owner}" transform="translate(${x} ${y})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-14-7 14 7M-14 7 14-7"/><rect x="-18" y="-3" width="36" height="6"/></g>`; }).join('');
+    $('#map-rooms').innerHTML = MANOR.rooms.map(room => {
+      const tokens = [];
+      if (!isMonster()) {
+        state.players.filter(p => p.role === 'survivor' && p.position === room.id).forEach(player => tokens.push(`<span class="token ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}">${esc(CONTENT.survivors[player.character].name.slice(0, 1))}</span>`));
+        if (state.killerPosition === room.id) tokens.push('<span class="token killer-token" title="Убийца">△</span>');
+        if (!state.killerPosition && state.lastKnownKillerPosition === room.id) tokens.push('<span class="token killer-token last-seen" title="Последняя известная позиция убийцы">△</span>');
+        if (state.traps.includes(room.id)) tokens.push('<span class="room-token" title="Капкан">⌁</span>');
+      } else if (state.killerPosition === room.id) tokens.push('<span class="token killer-token" title="Вы">△</span>');
+      state.noises.filter(noise => noise.roomId === room.id).forEach(() => tokens.push('<span class="noise-marker" title="Шум">◖</span>'));
+      const flags = `${room.search ? '<span title="Можно искать">⌕</span>' : ''}${room.radio ? '<span title="Передатчик">⚙</span>' : ''}${room.entrance ? '<span title="Главный вход">⇥</span>' : ''}${room.secret ? '<span title="Потайной выход">⚿</span>' : ''}${room.secretPassage ? '<span title="Тайный проход Софии">⌘</span>' : ''}`;
+      const geometry = `left:${room.x * 100}%;top:${room.y * 100}%;width:${room.w * 100}%;height:${room.h * 100}%`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-shade"></span><span class="room-code">${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></button>`;
+    }).join('');
+    const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
+    $('#map-instruction').textContent = selectedCard ? `«${selectedCard.name}»: выберите золотую цель` : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? 'Ход соперника · изучайте план и журнал' : reachable.length ? 'Клик по золотой локации — перемещение' : 'Выберите действие справа';
+    $('#board-name').textContent = isMonster() ? `${state.killerName} · план особняка` : 'Планшет выживших · оригинальный план особняка';
+    $('#map-legend').innerHTML = `<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span>⌕ поиск · ⚙ передатчик · ⌘ тайный проход</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
+  }
+  function actionButton(type, name, detail, iconName, options = {}) { return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
+  function cardFace(card, extra = '') {
+    const art = { key: 'item-key', toolbox: 'item-toolbox', fertilizer: 'item-fertilizer', revolver: 'item-axe', ammo: 'item-axe', bandage: 'item-herb', sedative: 'item-herb', herb: 'item-herb', adrenaline: 'item-herb', barricade: 'item-toolbox', trap: 'item-axe', axe: 'item-axe', sword: 'item-axe', shortSword: 'item-axe', flare: 'item-cloth', whiskey: 'item-cloth', lantern: 'item-cloth', amulet: 'item-cloth', map: 'manor-board' }[card.kind] || 'item-cloth';
+    const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? 'Общий ключ' : 'Постоянный предмет';
+    return `<div class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" style="background-image:url('/assets/official/${art}.webp')" role="img" aria-label="Иллюстрация: ${esc(card.name)}"></div><div class="item-copy"><span class="card-kind">${card.noise ? '◖ ШУМ · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}</div></div>`;
+  }
+  function renderPending() {
+    if (state.pendingSearch) {
+      const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key';
+      $('#actions').innerHTML = `${cardFace(state.pendingSearch)}${actionButton('keep-search', 'Оставить карту', needsSpace ? 'Затем выберите заменяемый предмет в рюкзаке' : 'Положить в инвентарь или на крышу', 'card', { key: '1' })}${actionButton('drop-search', 'Сбросить', 'Шумная карта всё равно создаст шум', 'card', { key: '2' })}`;
+    } else if (state.phase === 'equipment-target') {
+      $('#actions').innerHTML = isMonster()
+        ? '<p class="supply-intro">Экипировка выживших</p><p class="special-note">Команда выбирает получателя. Карты и инвентари героев скрыты от вас.</p>'
+        : `<p class="supply-intro">Шаг 1 · получатель экипировки</p><p class="special-note">Сначала выберите героя. Только после этого откроются две карты; шум появится в его локации.</p>${state.players.filter(player => player.role === 'survivor').map(target => actionButton(`equip:${target.id}`, target.characterName, `${target.hp}/2 здоровья · инвентарь ${target.inventory.length}/${target.maxSlots}`, 'person')).join('')}`;
+    } else if (state.phase === 'equipment') {
+      const target = heroById(state.equipmentTargetId), ownsTarget = target?.controllerId === state.controllerId;
+      const cards = state.supplyChoices.map(card => cardFace(card)).join('');
+      $('#actions').innerHTML = `<p class="supply-intro">Шаг 2 · карты для ${esc(target?.characterName || 'героя')} · осталось: ${state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('card')}<span>Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', 'Сбросить обе', 'Шумные карты всё равно создают шум в локации получателя', 'wait') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
+    }
+  }
+  function renderInventory() {
+    if (isMonster()) { $('#inventory').innerHTML = ''; return; }
+    const colocated = state.players.filter(p => p.role === 'survivor' && p.id !== state.youId && p.position === me().position);
+    $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots} ${state.pendingSearch || supplyChoice !== null ? '· выберите предмет для замены' : ''}</div><div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object">${cardFace(card)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${(state.pendingSearch || supplyChoice !== null) ? `<button data-drop="${index}">Заменить этой картой</button>` : ''}${colocated.length ? `<button data-give="${card.uid}" title="Передать первому союзнику в комнате" ${!canUseFreeAction() || colocated.every(p => p.inventory.length >= p.maxSlots) ? 'disabled' : ''}>Передать</button>` : ''}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
+  }
+  function effectiveType(card) { return card.kind === 'roar' && state.killerLevel >= 4 ? 'instant' : card.type; }
+  function cardDisabled(card) {
+    if (state.pendingHandDiscard) return false;
+    if (state.pendingAttack) return card.kind !== 'stalk' || state.pendingAttack.bonus > 0;
+    if (state.phase !== 'monster' || state.pendingRevealTarget) return true;
+    const type = effectiveType(card);
+    if (state.hand.length - 1 < card.cost) return true;
+    if (type === 'instant' && (state.killerActions < 2 || state.powerPlayed)) return true;
+    if (type === 'power' && (state.killerActions < 2 || state.powerPlayed)) return true;
+    if (['planning', 'hybrid'].includes(type) && state.killerActions === 2 && !state.powerPlayed) return true;
+    return false;
+  }
+  function renderKillerHand() {
+    if (!isMonster()) { $('#killer-hand').innerHTML = ''; return; }
+    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${cardDisabled(card) ? 'disabled' : ''}><span class="killer-card-meta"><b>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${esc(card.name)}</strong><small>${esc(card.text)}</small></button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
+  }
+  function renderSpecialActions() {
+    if (state.pendingHandDiscard) {
+      $('#actions').innerHTML = `<p class="supply-intro">Лимит руки превышен после карты уровня</p><p class="special-note">Нажмите на любую карту в вашей руке ниже, чтобы сбросить именно её. Затем продолжится добор.</p>`; return true;
+    }
+    if (state.pendingRevealTarget) {
+      $('#actions').innerHTML = `<p class="supply-intro">Скрытая угроза раскрыта</p><p class="special-note">Выберите жертву, которая получит страх. Затем выполнится бесплатный поиск.</p>${state.pendingRevealTarget.map(target => actionButton(`reveal:${target.id}`, target.name, 'Внушить страх этой жертве', 'fear', { danger: true })).join('')}`; return true;
+    }
+    if (state.pendingAttack) {
+      const pending = state.pendingAttack;
+      if (isMonster()) $('#actions').innerHTML = `<p class="supply-intro">Столкновение · бонус силы +${pending.bonus}</p><p class="special-note">Защищается ${esc(pending.targetNames[0])}. Вы можете разыграть атакующий вариант «Слежки». Защитника и предмет выбирает команда выживших.</p>`;
+      else {
+        const target = heroById(pending.currentTargetId), ownsTarget = target?.controllerId === state.controllerId;
+        const defenderChoice = pending.targetIds.length > 1 ? `<p class="special-note">Команда выбирает следующего защитника:</p>${pending.targetIds.map(id => { const hero = heroById(id); return actionButton(`defender:${id}`, hero.characterName, `${hero.hp}/2 здоровья · страх ${hero.fear} · защищаться первым`, 'person'); }).join('')}` : '';
+        const defenseItems = ownsTarget ? target.inventory.filter(card => ['revolver', 'ammo', 'fertilizer', 'sword', 'shortSword', 'axe', 'amulet'].includes(card.kind)) : [];
+        const defense = ownsTarget ? `<p class="special-note">${esc(target.characterName)}: ${Math.max(0, 4 - target.fear)} кубика. Выберите один предмет или защищайтесь без него. Патроны автоматически объединяются с револьвером.</p>${defenseItems.map(card => actionButton(`defense:${card.uid}`, card.kind === 'ammo' ? 'Револьвер + патроны · +6' : `${card.name}${card.defense ? ` · +${card.defense}` : ''}`, card.text, card.kind === 'amulet' ? 'shield' : 'card')).join('')}${actionButton('resolve-attack', 'Защищаться без предмета', 'Бросить кубики; капкан в локации всё равно даёт +2', 'shield', { danger: true })}` : `<p class="special-note">Сейчас защищается ${esc(target?.characterName)}. Его игрок выбирает защитную карту.</p>`;
+        $('#actions').innerHTML = `<p class="supply-intro">Столкновение · выбор команды</p>${defenderChoice}${defense}`;
+      }
+      return true;
+    }
+    if (pendingAction?.type === 'discard-cost') {
+      $('#actions').innerHTML = `<p class="supply-intro">Выберите ${pendingAction.cost} карты руки для сброса</p><p class="special-note">Отметьте карты в появившейся панели под действиями, затем подтвердите.</p>${actionButton('confirm-discard', 'Сбросить выбранные карты', 'Применить выбранный эффект', 'card', { danger: true })}${actionButton('cancel-pending', 'Отменить', 'Не сбрасывать карты', 'wait')}`; return true;
+    }
+    if (pendingAction?.type === 'choose-sense') {
+      $('#actions').innerHTML = `<p class="supply-intro">Чутьё · выберите зону</p>${['red', 'blue', 'green'].map(zone => actionButton(`sense:${zone}`, { red: 'Красная зона', blue: 'Синяя зона', green: 'Зелёная зона' }[zone], 'Узнать имена жертв, кроме Анны', 'search')).join('')}${actionButton('cancel-pending', 'Отменить', 'Вернуться к картам', 'wait')}`; return true;
+    }
+    if (pendingAction?.type === 'choose-stalk') {
+      $('#actions').innerHTML = `<p class="supply-intro">Слежка · выберите вариант</p>${actionButton('stalk-attack', 'Атакующая · +1 к силе', state.pendingAttack ? 'Применить к текущей атаке' : 'Доступно только во время столкновения', 'attack', { danger: true, disabled: !state.pendingAttack })}${actionButton('stalk-plan', 'Планирование · скрытность ×0–2', 'Перемещение и раскрытие в следующем ходу', 'card', { disabled: Boolean(state.pendingAttack) })}${actionButton('cancel-pending', 'Отменить', 'Вернуться к картам', 'wait')}`; return true;
+    }
+    if (pendingAction?.type === 'choose-bandage') {
+      const targets = state.players.filter(player => player.role === 'survivor' && player.position === me().position && player.hp < 2);
+      $('#actions').innerHTML = `<p class="supply-intro">Аптечка Марко · выберите пациента</p>${targets.map(target => actionButton(`bandage:${target.id}`, target.name, 'Вылечить одно ранение', 'person')).join('')}${actionButton('cancel-pending', 'Отменить', 'Не использовать аптечку', 'wait')}`; return true;
+    }
+    return false;
+  }
+  function playPendingCard(extra = {}) {
+    const action = { ...pendingAction, ...extra }, card = state.hand.find(value => value.uid === action.cardId);
+    if (!card) return false;
+    if ((action.paymentIds || []).length !== card.cost) { toast(`Выберите ровно ${card.cost} других карт для оплаты.`); return false; }
+    return doAction('play-card', action);
+  }
+  function renderChoicePanels() {
+    let paymentHtml = '', relocationHtml = '';
+    if (pendingAction?.type === 'discard-cost') {
+      const selected = pendingAction.discardIds || [];
+      paymentHtml = `<div class="choice-panel"><strong>Карты для сброса · ${selected.length}/${pendingAction.cost}</strong>${state.hand.map(card => `<label class="card-choice"><input type="checkbox" data-cost-choice="discardIds" value="${card.uid}" ${selected.includes(card.uid) ? 'checked' : ''}><span>${esc(card.name)}<small>${esc(CONTENT.typeNames[effectiveType(card)])}</small></span></label>`).join('')}</div>`;
+    } else if (pendingAction?.cardId) {
+      const card = state.hand.find(value => value.uid === pendingAction.cardId);
+      if (card?.cost > 0) {
+        const selected = pendingAction.paymentIds || [], needsTarget = ['pursuit', 'vanish', 'threat', 'block', 'frenzy', 'roar', 'wild', 'fleeting', 'methodical'].includes(card.kind) || (card.kind === 'stalk' && pendingAction.mode !== 'attack');
+        paymentHtml = `<div class="choice-panel"><strong>Оплата «${esc(card.name)}» · ${selected.length}/${card.cost}</strong><p>Выберите ДРУГИЕ карты руки. Разыгрываемая карта не учитывается.</p>${state.hand.filter(value => value.uid !== card.uid).map(value => `<label class="card-choice"><input type="checkbox" data-cost-choice="paymentIds" value="${value.uid}" ${selected.includes(value.uid) ? 'checked' : ''}><span>${esc(value.name)}<small>${esc(CONTENT.typeNames[effectiveType(value)])}</small></span></label>`).join('')}<button class="choice-confirm" data-confirm-card ${needsTarget ? 'disabled' : ''}>${needsTarget ? 'Сначала выберите цель на плане' : 'Оплатить и разыграть'}</button></div>`;
+      }
+    }
+    let owner = null, required = 0;
+    if (pendingAction?.type === 'use-item' && me()?.inventory.find(card => card.uid === pendingAction.itemId)?.kind === 'barricade') { owner = 'survivors'; required = 1; }
+    if (pendingAction?.type === 'level-barricade') { owner = 'monster'; required = 1; }
+    if (pendingAction?.type === 'play-card') {
+      const card = state.hand.find(value => value.uid === pendingAction.cardId);
+      if (['block', 'frenzy'].includes(card?.kind)) { owner = 'monster'; required = 1; }
+      if (card?.kind === 'stop') { owner = 'monster'; required = MANOR.neighbors[currentPosition()].filter(next => !state.barricades.includes(edgeId(currentPosition(), next))).length; }
+    }
+    if (owner && state.barricadeSupply[owner] === 0 && required > 0) {
+      const needed = Math.max(0, required - state.barricadeSupply[owner]), selected = pendingAction.relocateEdges || [];
+      const options = state.barricadeDetails.filter(value => value.owner === owner).map(value => `<option value="${value.edge}" ${selected.includes(value.edge) ? 'selected' : ''}>${value.edge.split('|').map(id => roomById(id).code).join(' — ')}</option>`).join('');
+      relocationHtml = `<div class="choice-panel"><strong>Запас баррикад пуст · переставьте ${needed}</strong><p>Выберите ${needed} существующих жетонов вашей стороны. Они будут убраны со старых проходов.</p><select multiple data-relocation size="${Math.min(7, Math.max(3, needed + 1))}">${options}</select></div>`;
+    }
+    $('#choice-panels').innerHTML = paymentHtml + relocationHtml;
+  }
+  function renderActions() {
+    const player = me(), active = canAct(), data = character(player);
+    const heroSwitch = !isMonster() ? `<div class="hero-switch" aria-label="Ваши герои">${state.controlledIds.map(id => { const hero = heroById(id), heroData = character(hero); return `<button class="hero-tab ${id === state.youId ? 'selected' : ''}" data-hero="${id}" title="Переключиться: ${esc(hero.characterName)}"><img src="/assets/official/${heroData.portrait}.webp" alt=""><span><b>${esc(heroData.name.split(' ')[0])}</b><small>${hero.hp}/2 ◆ · страх ${hero.fear}</small><em>${id === state.youId ? 'АКТИВЕН' : hero.acted ? 'СХОДИЛ' : 'ЖДЁТ ХОДА'}</em></span></button>`; }).join('')}</div>` : '';
+    $('#identity-card').innerHTML = `${heroSwitch}<div class="identity"><div class="identity-top"><img class="role-portrait" src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><div><span class="role-label">${isMonster() ? 'Сторона убийцы' : 'Активный герой'}</span><h2>${esc(data.name)}</h2><small>Игрок: ${esc(state.controllerName)} · ${esc(data.title)}</small></div></div><p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong>${esc(data.text)}</p>${!isMonster() ? `<div class="hp"><span>Здоровье</span><span class="hp-hearts">${'◆'.repeat(player.hp)}${'◇'.repeat(2 - player.hp)}</span></div><div class="hp"><span>Страх</span><span class="fear-pips">${'●'.repeat(Math.max(0, Math.min(2, player.fear)))}${'○'.repeat(Math.max(0, 2 - player.fear))}</span></div>` : `<div class="hp"><span>Основные действия</span><span class="fear-pips">${'●'.repeat(state.killerActions)}${'○'.repeat(2 - state.killerActions)}</span></div>`}</div>`;
+    $('.action-panel').classList.toggle('your-turn', active || Boolean(state.pendingAttack && heroById(state.pendingAttack.currentTargetId)?.controllerId === state.controllerId));
+    const special = renderSpecialActions();
+    if (isMonster()) {
+      $('#objective-note').innerHTML = `<strong>Одна смерть — ваша победа</strong><br>Мгновенные карты → усиление ИЛИ два действия → планирование. Стоимость оплачивается другими картами.`;
+      if (!special) $('#actions').innerHTML = [
+        actionButton('move', 'Перемещение', 'Одна соседняя локация · сносит баррикаду', 'move', { disabled: !active || state.killerActions < 1, selected: pendingAction?.type === 'move', key: '1' }),
+        actionButton('search', 'Поиск в локации', 'Обнаружить и атаковать всех здесь · 1 действие', 'search', { disabled: !active || state.killerActions < 1, danger: true, key: '2' }),
+        actionButton('end-turn', 'Завершить ход', 'После обычных действий или вместо планирования', 'wait', { disabled: !active, key: '3' }),
+        ...(state.ghostSearchOffer ? [actionButton('ghost-search', 'Поиск Призрака', 'Сбросить 2 карты после «Мимолётного ужаса»', 'search', { danger: true, disabled: state.hand.length < 2 })] : []),
+        ...(state.wildRepeatAvailable ? [actionButton('wild-repeat', 'Повторить ярость', 'Снова перемещение ×1–2 и поиск', 'attack', { danger: true, selected: pendingAction?.type === 'wild-repeat' })] : []),
+        ...(state.panicOffer ? [actionButton('panic-wound', 'Паника → ранение', `${esc(state.panicOffer)} · сбросить 3 карты`, 'attack', { danger: true, disabled: state.hand.length < 3 })] : []),
+        ...(state.maniacBarricades > 0 ? [actionButton('level-barricade', 'Баррикады 4 уровня', `Осталось: ${state.maniacBarricades} · любой соседний проход`, 'barricade', { selected: pendingAction?.type === 'level-barricade' })] : [])
+      ].join('');
+    } else {
+      const room = roomById(player.position), atRadio = room.id === MANOR.radio;
+      const adjacentBarricades = MANOR.neighbors[player.position].filter(id => state.barricades.includes(edgeId(player.position, id)));
+      $('#objective-note').innerHTML = state.radio.complete ? `<strong>Помощь уже в пути</strong><br>Осталось раундов: ${state.radio.countdown}. Не дайте убийце ранить любого дважды.` : `<strong>Два пути к спасению</strong><br>5 ключей + вся команда в К1, или 5 шестерёнок в С1 + 5 раундов.`;
+      if (!special) $('#actions').innerHTML = [
+        actionButton('move', 'Перемещение', player.character === 'william' ? 'До 3 локаций · третий шаг создаёт шум' : 'До 2 локаций · без шума', 'move', { disabled: !active, selected: pendingAction?.type === 'move', key: '1' }),
+        actionButton('search', 'Обыскать комнату', room.search ? `Взять карту поиска · осталось ${state.searchCardsLeft}` : 'Здесь нет знака лупы', 'search', { disabled: !active || !room.search || state.searchCardsLeft < 1, key: '2' }),
+        actionButton('repair', 'Починить передатчик', atRadio ? `${state.radio.progress}/5 · 1 раз за раунд · шум` : 'Только в гостиной (С1)', 'radio', { disabled: !active || !atRadio || state.radio.complete || state.radio.repairedThisRound, key: '3' }),
+        actionButton('clear-fear', 'Справиться со страхом', player.fear ? `Убрать все жетоны страха: ${player.fear}` : 'Страха пока нет', 'fear', { disabled: !active || !player.fear, key: '4' }),
+        actionButton('use-special', 'Особое действие', player.inventory.find(card => card.action === 'main' && canUseItem(card)) ? `Применить «${player.inventory.find(card => card.action === 'main' && canUseItem(card)).name}»` : 'Нужен применимый предмет в рюкзаке', 'card', { disabled: !active || !player.inventory.some(card => card.action === 'main' && canUseItem(card)), key: '5' }),
+        actionButton('unbarricade', 'Убрать баррикаду', adjacentBarricades.length ? `Доступных проходов: ${adjacentBarricades.length} · выберите на плане` : 'Рядом нет баррикад — действие недоступно', 'barricade', { disabled: !active || !adjacentBarricades.length, selected: pendingAction?.type === 'unbarricade', key: '6' }),
+        ...(player.escapeAvailable ? [actionButton('escape', 'Отступить после столкновения', 'Бесплатно переместиться на одну соседнюю локацию', 'move', { selected: pendingAction?.type === 'escape' })] : []),
+        ...(player.character === 'sofia' && player.inventory.some(card => card.kind === 'lantern') ? [actionButton('secret-step', 'Тайный проход Софии', 'Бесплатно: К2, С4 или З4', 'move', { disabled: !canUseFreeAction(), selected: pendingAction?.type === 'secret-step' })] : []),
+        ...(state.marcoChoices.map(kind => actionButton(`marco:${kind}`, `Вернуть: ${kind === 'adrenaline' ? 'Адреналин' : 'Транквилизатор'}`, 'Особое действие Марко · карта из сброса', 'card', { disabled: !active })))
+      ].join('');
+      if (!special && player.acted && !player.freeDone && state.phase === 'survivors' && !state.pendingSearch) $('#actions').insertAdjacentHTML('beforeend', actionButton('finish-free', 'Завершить доп. действия', 'Можно сначала применить бесплатный предмет или обменяться', 'wait', { key: '7' }));
+    }
+    if (state.pendingSearch || ['equipment', 'equipment-target'].includes(state.phase)) renderPending();
+    $('#action-status').textContent = state.pendingHandDiscard ? 'ВЫБОР СБРОСА' : state.phase === 'equipment-target' ? 'ВЫБОР ПОЛУЧАТЕЛЯ' : state.phase === 'equipment' ? 'ВЫБОР ЭКИПИРОВКИ' : state.pendingAttack ? 'СТОЛКНОВЕНИЕ' : active ? 'ВАШ ХОД' : !isMonster() && player.acted && !player.freeDone && state.phase === 'survivors' ? 'ДОПОЛНИТЕЛЬНЫЕ ДЕЙСТВИЯ' : 'ОЖИДАНИЕ ХОДА';
+    $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(p => `<div class="mini-player"><span>${p.id === state.youId ? '→ ' : ''}${esc(p.characterName)} · ${p.hp}/2 ${p.fear ? `· страх ${p.fear}` : ''}<small>${esc(state.lobbyPlayers.find(user => user.id === p.controllerId)?.name || 'Команда')}</small></span><span class="${p.acted ? 'acted' : ''}">${p.acted ? 'сходил' : 'думает'}</span></div>`).join('')}`;
+    renderChoicePanels(); renderInventory(); renderKillerHand(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
+  }
+  function renderGame() {
+    setScreen('game'); $('#phase-title').textContent = state.phase === 'monster' ? 'Ход убийцы' : state.phase === 'equipment-target' ? 'Выбор получателя экипировки' : state.phase === 'equipment' ? 'Экипировка' : state.phase === 'survivors' ? (isMonster() ? 'Выжившие действуют' : 'Ход выживших') : 'Партия окончена';
+    $('#round-number').textContent = state.round; $('#key-count').textContent = `${state.keysFound} / 5`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#strength-count').textContent = state.killerStrength;
+    renderMap(); renderActions();
+    $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
+    const combat = state.lastCombat; $('#combat-result').classList.toggle('hidden', !combat);
+    if (combat) $('#combat-result').innerHTML = `<div><span class="eyebrow">Столкновение · ${esc(combat.target)}</span><strong>${combat.defended ? 'Атака отражена' : 'Ранение'}</strong></div><div class="dice-row">${combat.dice.map(value => `<span class="die">${value}</span>`).join('')}<span class="combat-math">+ ${combat.itemBonus} предмет + ${combat.trapBonus} капкан = <b>${combat.total}</b> против ${combat.strength}</span></div>`;
+    const newest = state.log[0]; if (newest && lastLogId && newest.id !== lastLogId && newest.tone === 'danger') { soundCue(true); const frame = $('#map-frame'); frame.classList.remove('shake'); void frame.offsetWidth; frame.classList.add('shake'); } if (newest) lastLogId = newest.id;
+    if (previousRound !== null && previousRound !== state.round) soundCue(false); previousRound = state.round;
+    if (notesCode !== state.code) { notesCode = state.code; $('#deduction-notes').value = localStorage.getItem(`whisper-notes-${state.code}`) || ''; }
+    if (state.status === 'ended') { $('#ending-title').textContent = state.winner === 'survivors' ? 'Рассвет за дверью' : 'Дом забрал своё'; $('#ending-reason').textContent = state.endReason; $('#ending').classList.remove('hidden'); $('#restart-btn').focus(); } else $('#ending').classList.add('hidden');
+  }
+  function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
+  async function doAction(type, extra = {}) {
+    const response = await emit('game-action', { type, ...extra });
+    if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
+    toast(response.message); soundCue(type === 'search' && isMonster()); pendingAction = null; supplyChoice = null; return true;
+  }
+  function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
+  async function leaveGame() { await emit('leave-game', {}); localStorage.removeItem('whisper-session'); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; previousRound = null; notesCode = null; setScreen('landing'); }
+  function selectMapAction(action) { pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions(); }
+  socket.on('connect', async () => {
+    $('#connection').classList.add('online'); $('#connection span').textContent = 'На связи';
+    const saved = localStorage.getItem('whisper-session');
+    if (saved && !state) try { const session = JSON.parse(saved); if (inviteCode && session.code !== inviteCode) { localStorage.removeItem('whisper-session'); return; } const response = await emit('resume-game', session); if (!response?.ok) { localStorage.removeItem('whisper-session'); setScreen('landing'); } } catch { localStorage.removeItem('whisper-session'); }
+  });
+  socket.on('disconnect', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
+  socket.on('connect_error', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
+  socket.on('state', next => { state = next; if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code)); render(); });
+  $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));
+  $('#room-code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  $('#ready-btn').addEventListener('click', async () => { const response = await emit('toggle-ready', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
+  $('#start-btn').addEventListener('click', async () => { const response = await emit('start-game', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
+  $$('[data-lobby-role]').forEach(button => button.addEventListener('click', async () => { $('#lobby-error').textContent = ''; const response = await emit('select-role', { role: button.dataset.lobbyRole }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Роль занята'; }));
+  $('#character-picker').addEventListener('click', async event => { const button = event.target.closest('[data-character]'); if (!button || button.disabled) return; const response = await emit('select-character', { character: button.dataset.character }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Персонаж недоступен'; else $('#lobby-error').textContent = ''; });
+  $('#identity-card').addEventListener('click', event => { const button = event.target.closest('[data-hero]'); if (button) doAction('select-hero', { heroId: button.dataset.hero }); });
+  $('#choice-panels').addEventListener('change', event => {
+    if (!pendingAction) return;
+    if (event.target.matches('[data-cost-choice]')) {
+      const field = event.target.dataset.costChoice;
+      pendingAction[field] = $$('#choice-panels [data-cost-choice]:checked').filter(input => input.dataset.costChoice === field).map(input => input.value);
+      renderChoicePanels();
+    }
+    if (event.target.matches('[data-relocation]')) { pendingAction.relocateEdges = [...event.target.selectedOptions].map(option => option.value); }
+  });
+  $('#choice-panels').addEventListener('click', event => { if (event.target.closest('[data-confirm-card]')) playPendingCard(); });
+  $('#map-rooms').addEventListener('click', event => {
+    const button = event.target.closest('[data-room]'); if (!button) return;
+    const roomId = button.dataset.room; if (!reachableRooms().includes(roomId)) return toast(`${roomById(roomId).name}: эта локация сейчас недоступна.`);
+    if (pendingAction?.type === 'play-card') {
+      const card = state.hand.find(item => item.uid === pendingAction.cardId);
+      if (card.kind === 'methodical' && pendingAction.step === 'first') { pendingAction = { ...pendingAction, step: 'second', roomId }; renderMap(); renderActions(); toast('Теперь выберите соседнюю локацию.'); return; }
+      if (card.kind === 'methodical' && pendingAction.step === 'second') return playPendingCard({ secondRoomId: roomId });
+      return playPendingCard({ roomId });
+    }
+    if (pendingAction?.type === 'level-barricade' && pendingAction.step !== 'second') { pendingAction = { ...pendingAction, step: 'second', fromId: roomId }; renderMap(); renderActions(); return; }
+    if (pendingAction) return doAction(pendingAction.type, { ...pendingAction, roomId });
+    doAction('move', { roomId });
+  });
+  $('#actions').addEventListener('click', event => {
+    const supply = event.target.closest('[data-supply]');
+    if (supply) { const choice = Number(supply.dataset.supply); if (me().inventory.length >= me().maxSlots && state.supplyChoices[choice].kind !== 'key') { supplyChoice = choice; toast('Теперь нажмите «Заменить» на предмете в рюкзаке.'); renderActions(); } else doAction('choose-supply', { choice }); return; }
+    const button = event.target.closest('[data-action]'); if (!button || button.disabled) return; const type = button.dataset.action;
+    if (type === 'cancel-pending') { pendingAction = null; renderMap(); renderActions(); return; }
+    if (type.startsWith('equip:')) return doAction('choose-equipment-target', { targetId: type.slice(6) });
+    if (type.startsWith('defender:')) return doAction('choose-defender', { targetId: type.slice(9) });
+    if (type.startsWith('defense:')) return doAction('resolve-attack', { defenseItemId: type.slice(8) });
+    if (type === 'confirm-discard') {
+      const action = pendingAction;
+      if ((action.discardIds || []).length !== action.cost) return toast(`Выберите ровно ${action.cost} карт.`);
+      return doAction(action.action, { discardIds: action.discardIds });
+    }
+    if (type === 'ghost-search' || type === 'panic-wound') {
+      pendingAction = { type: 'discard-cost', action: type, cost: type === 'ghost-search' ? 2 : 3, discardIds: [] };
+      renderActions(); return;
+    }
+    if (type.startsWith('reveal:')) return doAction('choose-reveal-target', { targetId: type.slice(7) });
+    if (type.startsWith('sense:')) return playPendingCard({ zone: type.slice(6) });
+    if (type.startsWith('bandage:')) return doAction('use-item', { itemId: pendingAction.itemId, targetId: type.slice(8) });
+    if (type.startsWith('marco:')) {
+      const kind = type.slice(6); if (me().inventory.length >= me().maxSlots) { supplyChoice = { type: 'marco-resource', kind }; toast('Выберите предмет, который заменить.'); renderActions(); } else doAction('marco-resource', { kind }); return;
+    }
+    if (type === 'stalk-attack') return playPendingCard({ mode: 'attack' });
+    if (type === 'stalk-plan') { pendingAction = { ...pendingAction, type: 'play-card', mode: 'planning' }; renderMap(); renderActions(); toast('Выберите текущую локацию или цель на расстоянии до 2.'); return; }
+    if (type === 'keep-search') { const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key'; return needsSpace ? (supplyChoice = -2, toast('Нажмите «Заменить» на предмете в рюкзаке.'), renderActions()) : doAction('resolve-search', { keep: true }); }
+    if (type === 'drop-search') return doAction('resolve-search', { keep: false });
+    if (type === 'supply-skip') return doAction('choose-supply', { choice: -1 });
+    if (type === 'use-special') { const card = me().inventory.find(item => item.action === 'main' && canUseItem(item)); if (!card) return; return $('#inventory').querySelector(`[data-item="${card.uid}"]`)?.click(); }
+    if (['move', 'unbarricade', 'escape', 'secret-step'].includes(type)) return selectMapAction({ type });
+    if (type === 'wild-repeat') return selectMapAction({ type });
+    if (type === 'level-barricade') return selectMapAction({ type, step: 'first' });
+    doAction(type);
+  });
+  $('#inventory').addEventListener('click', event => {
+    const drop = event.target.closest('[data-drop]'); if (drop) { const index = Number(drop.dataset.drop); if (supplyChoice === -2) return doAction('resolve-search', { keep: true, drop: index }); if (typeof supplyChoice === 'object' && supplyChoice) return doAction(supplyChoice.type, { ...supplyChoice, drop: index }); if (supplyChoice !== null) return doAction('choose-supply', { choice: supplyChoice, drop: index }); }
+    const give = event.target.closest('[data-give]'); if (give && !give.disabled) { const target = state.players.find(p => p.role === 'survivor' && p.id !== state.youId && p.position === me().position && p.inventory.length < p.maxSlots); if (target) return doAction('exchange', { itemId: give.dataset.give, targetId: target.id }); }
+    const button = event.target.closest('[data-item]'); if (!button || button.disabled) return; const card = me().inventory.find(item => item.uid === button.dataset.item);
+    if (['barricade', 'whiskey', 'adrenaline', 'axe'].includes(card.kind)) { selectMapAction({ type: 'use-item', itemId: card.uid }); toast(card.kind === 'axe' ? 'Выберите существующую баррикаду.' : 'Выберите цель предмета на плане.'); }
+    else if (card.kind === 'bandage') { const targets = state.players.filter(player => player.role === 'survivor' && player.position === me().position && player.hp < 2); if (targets.length > 1) { pendingAction = { type: 'choose-bandage', itemId: card.uid }; renderActions(); } else if (targets.length) doAction('use-item', { itemId: card.uid, targetId: targets[0].id }); else toast('Здесь нет раненой жертвы.'); }
+    else doAction('use-item', { itemId: card.uid });
+  });
+  $('#killer-hand').addEventListener('click', event => {
+    const button = event.target.closest('[data-card]'); if (!button || button.disabled) return; const card = state.hand.find(value => value.uid === button.dataset.card);
+    if (state.pendingHandDiscard) return doAction('choose-hand-discard', { cardId: card.uid });
+    if (card.kind === 'sense') pendingAction = { type: 'choose-sense', cardId: card.uid };
+    else if (card.kind === 'stalk') pendingAction = { type: 'choose-stalk', cardId: card.uid };
+    else if (['pursuit', 'vanish', 'threat', 'block', 'frenzy', 'roar', 'wild', 'fleeting', 'methodical'].includes(card.kind) || card.cost > 0) pendingAction = { type: 'play-card', cardId: card.uid, paymentIds: [], step: card.kind === 'methodical' ? 'first' : undefined };
+    else return doAction('play-card', { cardId: card.uid, paymentIds: [] });
+    renderMap(); renderActions(); if (pendingAction.type === 'play-card') toast(card.cost ? 'Выберите карты оплаты и, если требуется, цель на плане.' : 'Выберите цель карты на плане.');
+  });
+  $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });
+  $('#sound-btn').addEventListener('click', () => { soundEnabled = !soundEnabled; localStorage.setItem('whisper-sound', soundEnabled ? 'on' : 'off'); if (soundEnabled) ensureAudio(); else if (audio) audio.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, .1); updateSoundButton(); });
+  $('#copy-code').addEventListener('click', async () => { const link = inviteUrl(state.code); try { await navigator.clipboard.writeText(link); toast('Ссылка-приглашение скопирована. Отправьте её другим игрокам.'); } catch { toast(`Ссылка-приглашение: ${link}`); } });
+  $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
+  const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
+  $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
+  document.addEventListener('keydown', event => { if (!state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
+  document.addEventListener('pointerdown', ensureAudio, { once: true });
+  if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
+  updateSoundButton(); renderConnections();
+})();

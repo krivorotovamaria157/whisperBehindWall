@@ -1,0 +1,17 @@
+// Проверяем синтаксис клиентских файлов и собираем статическую копию в dist.
+// Для реальной игры всё равно нужен server.js: статическая копия не содержит серверной логики.
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const root = path.resolve(__dirname, '..');
+for (const file of ['server.js', 'public/game.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
+  execFileSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
+}
+fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
+fs.cpSync(path.join(root, 'public'), path.join(root, 'dist'), { recursive: true });
+const serverUrl = (process.env.WHISPER_SERVER_URL || '').replace(/\/$/, '');
+fs.writeFileSync(
+  path.join(root, 'dist', 'config.js'),
+  `window.WHISPER_CONFIG = ${JSON.stringify({ serverUrl })};\n`
+);
+console.log(`Клиент собран. Backend: ${serverUrl || 'текущий origin (локальный режим)'}.`);

@@ -1,0 +1,203 @@
+// Холодный запуск сервера и двух независимых браузеров; ключевые действия идут через UI.
+const { chromium } = require('@playwright/test');
+const path = require('path');
+const fs = require('fs');
+const assert = require('assert');
+process.env.PORT = '7101';
+const { server, games } = require('../server');
+const root = path.resolve(__dirname, '..');
+const artifacts = path.join(root, '.verification');
+fs.mkdirSync(artifacts, { recursive: true });
+let browser;
+const errors = [];
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+function watch(page) {
+  page.on('pageerror', error => { errors.push(error.message); console.error('PAGE ERROR:', error.stack || error.message); });
+  page.on('console', message => { if (message.type() === 'error') { errors.push(message.text()); console.error('CONSOLE:', message.text()); } });
+  page.on('response', response => { if (response.status() === 404) errors.push(`404 ${response.url()}`); });
+}
+async function until(predicate, message) {
+  const started = Date.now();
+  while (!predicate()) {
+    if (Date.now() - started > 5000) throw new Error(message);
+    await pause(25);
+  }
+}
+function heroes(game) { return [...game.players.values()].filter(player => player.role === 'survivor'); }
+async function selectHero(page, hero) {
+  await page.click(`[data-hero="${hero.id}"]`);
+  await page.waitForSelector(`[data-hero="${hero.id}"].selected`);
+}
+async function finishTeam(page, game) {
+  for (const hero of heroes(game)) {
+    // Сценарий концентрируется на активном герое; остальные основные действия отмечаются в тестовом состоянии.
+    if (!hero.acted) hero.acted = true;
+    if (!hero.freeDone) {
+      await selectHero(page, hero);
+      await page.waitForSelector('[data-action="finish-free"]');
+      await page.click('[data-action="finish-free"]');
+      await until(() => hero.freeDone, `Дополнительные действия не завершены: ${hero.name}`);
+    }
+  }
+}
+async function supply(page, game) {
+  await finishTeam(page, game);
+  const target = heroes(game)[0];
+  await page.waitForSelector(`[data-action="equip:${target.id}"]`);
+  assert.equal(game.supplyChoices.length, 0, 'Карты открылись до выбора получателя');
+  await page.click(`[data-action="equip:${target.id}"]`);
+  await page.waitForSelector('[data-action="supply-skip"]');
+  assert.equal(game.equipmentTargetId, target.id);
+  assert.equal(game.supplyChoices.length, 2);
+  await page.click('[data-action="supply-skip"]');
+}
+async function phase(page, text) {
+  await page.waitForFunction(expected => document.querySelector('#phase-title')?.textContent === expected, text);
+}
+(async () => {
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch('http://127.0.0.1:7101/health')).ok) break; } catch {}
+    await pause(100);
+  }
+  browser = await chromium.launch({ headless: true });
+  const contextA = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+  const contextB = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+  const survivor = await contextA.newPage(), killer = await contextB.newPage();
+  watch(survivor); watch(killer);
+  await survivor.goto('http://127.0.0.1:7101');
+  await survivor.screenshot({ path: path.join(artifacts, 'landing.png'), fullPage: true });
+  await survivor.click('#rules-btn');
+  assert(await survivor.locator('#rules-dialog').isVisible());
+  await survivor.keyboard.press('Escape');
+  assert(!(await survivor.locator('#rules-dialog').isVisible()));
+  await survivor.click('#sound-btn'); await survivor.click('#sound-btn');
+  await survivor.fill('#player-name', 'Эвелин'); await survivor.click('#enter-btn');
+  await survivor.waitForSelector('#lobby:not(.hidden)');
+  assert.equal(await survivor.locator('.character-card').count(), 5);
+  assert.equal(await survivor.locator('.character-card.selected').count(), 3);
+  await survivor.click('[data-character="anna"]');
+  await survivor.click('[data-character="sofia"]');
+  await survivor.waitForSelector('[data-character="sofia"].selected');
+  assert.equal(await survivor.locator('.character-card.selected').count(), 3);
+  const code = (await survivor.locator('#lobby-code').textContent()).trim();
+  assert.match(survivor.url(), new RegExp(`\\?room=${code}$`));
+  await survivor.click('#copy-code');
+  await survivor.screenshot({ path: path.join(artifacts, 'lobby.png'), fullPage: true });
+  const game = games.get(code);
+  game.equipmentDeck.forEach(card => { card.noise = false; });
+  game.searchDeck.sort((a, b) => Number(b.kind === 'key') - Number(a.kind === 'key'));
+  await killer.goto(survivor.url());
+  assert.equal(await killer.locator('#room-code').inputValue(), code);
+  assert(await killer.locator('#join-code-wrap').isVisible());
+  await killer.fill('#player-name', 'Тень'); await killer.check('input[value="monster"]'); await killer.click('#enter-btn');
+  await killer.waitForSelector('#lobby:not(.hidden)');
+  assert.equal(await killer.locator('.character-card').count(), 3);
+  await killer.click('[data-character="ghost"]');
+  await killer.screenshot({ path: path.join(artifacts, 'killer-lobby.png'), fullPage: true });
+  await survivor.click('#ready-btn'); await killer.click('#ready-btn'); await survivor.click('#start-btn');
+  await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
+  assert.equal(await survivor.locator('.map-room').count(), 15);
+  assert.equal(await survivor.locator('.hero-tab').count(), 3);
+  assert.equal(heroes(game).length, 3);
+  assert.equal(heroes(game)[0].controllerId, heroes(game)[1].controllerId);
+  assert.equal(heroes(game)[1].controllerId, heroes(game)[2].controllerId);
+  assert(await survivor.locator('[data-action="unbarricade"]').isDisabled(), 'Пустое снятие баррикады должно быть отключено');
+  assert((await killer.locator('.killer-card small').allTextContents()).every(text => text.trim().length > 20), 'У карт нет полного описания');
+  const marco = heroes(game).find(hero => hero.character === 'marco');
+  await selectHero(survivor, marco);
+  assert.match(await survivor.locator('#inventory').textContent(), /Карты активного героя/);
+  assert.match(await survivor.locator('#inventory').textContent(), /вылечите одно ранение/i);
+  await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
+  const sofia = heroes(game).find(hero => hero.character === 'sofia');
+  await selectHero(survivor, sofia);
+  assert.match(await survivor.locator('#identity-card').textContent(), /София/);
+  await survivor.screenshot({ path: path.join(artifacts, 'survivor-start.png'), fullPage: true });
+  await killer.screenshot({ path: path.join(artifacts, 'killer-start.png'), fullPage: true });
+  await killer.fill('#deduction-notes', 'Начали в К1. Проверить красную зону.');
+  assert.equal(await killer.locator('#deduction-notes').inputValue(), 'Начали в К1. Проверить красную зону.');
+
+  // Произвольный выбор активного героя, тихое движение и экипировка всей команды.
+  await survivor.click('[data-room="k3"]');
+  await until(() => sofia.acted, 'София не переместилась');
+  assert.equal(await survivor.locator('.noise-marker').count(), 0);
+  await supply(survivor, game); await phase(killer, 'Ход убийцы');
+
+  // Два действия, оплата другой картой, планирование Призрака и скрытность.
+  const hunter = [...game.players.values()].find(player => player.role === 'monster');
+  const all = [...hunter.hand, ...game.killerDeck];
+  const vanish = all.find(card => card.kind === 'vanish'), payment = all.find(card => card.uid !== vanish.uid);
+  hunter.hand = [vanish, payment];
+  await killer.click('[data-room="z4"]'); await killer.click('[data-room="z3"]');
+  await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
+  await killer.click('[data-kind="vanish"]');
+  await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
+  await killer.click('[data-room="z2"]');
+  await survivor.waitForSelector('.killer-token.last-seen', { state: 'attached' });
+  assert.equal(game.pendingHandDiscard, false);
+  await survivor.screenshot({ path: path.join(artifacts, 'survivor-stealth.png'), fullPage: true });
+  assert.equal(await survivor.locator('.killer-token:not(.last-seen)').count(), 0);
+  await survivor.setViewportSize({ width: 390, height: 844 });
+  await survivor.screenshot({ path: path.join(artifacts, 'mobile-game.png'), fullPage: true });
+  const dimensions = await survivor.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: innerWidth }));
+  assert(dimensions.scroll <= dimensions.width, `Горизонтальная прокрутка: ${dimensions.scroll}/${dimensions.width}`);
+  await survivor.setViewportSize({ width: 1440, height: 1050 });
+
+  // Раскрытие, обычные действия и явное завершение хода.
+  await selectHero(survivor, sofia);
+  await survivor.click('[data-room="k1"]');
+  await supply(survivor, game); await phase(killer, 'Ход убийцы');
+  await survivor.waitForSelector('.killer-token:not(.last-seen)', { state: 'attached' });
+  await killer.click('[data-room="z1"]'); await killer.click('[data-action="search"]'); await killer.click('[data-action="end-turn"]');
+  await phase(survivor, 'Ход выживших');
+
+  // Шумная карта поиска и скрытая информация.
+  await selectHero(survivor, sofia);
+  await survivor.click('[data-room="k2"]'); await supply(survivor, game);
+  await killer.click('[data-action="end-turn"]'); await phase(survivor, 'Ход выживших');
+  await selectHero(survivor, sofia);
+  await survivor.click('[data-action="search"]'); await survivor.waitForSelector('.actions .item-card');
+  await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
+  await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
+  await killer.waitForSelector('.noise-marker');
+  await killer.screenshot({ path: path.join(artifacts, 'killer-noise.png'), fullPage: true });
+  assert.equal(await killer.locator('.token:not(.killer-token)').count(), 0, 'Убийца видит фишку жертвы');
+
+  // Первое ранение: выбранный герой сам защищается без предмета.
+  for (const hero of heroes(game)) hero.position = hero === sofia ? 'k2' : 'k1';
+  game.killerBonusStrength = 8; sofia.fear = 2;
+  await killer.click('[data-room="k2"]'); await killer.click('[data-action="search"]');
+  await survivor.waitForSelector('[data-action="resolve-attack"]');
+  assert.match(await survivor.locator('#identity-card').textContent(), /София Скотт/, 'При защите должен быть активен сам защитник');
+  await survivor.screenshot({ path: path.join(artifacts, 'defense.png'), fullPage: true });
+  await survivor.click('[data-action="resolve-attack"]');
+  await survivor.waitForSelector('#combat-result:not(.hidden)');
+  assert.equal(sofia.hp, 1);
+  await survivor.screenshot({ path: path.join(artifacts, 'first-wound.png'), fullPage: true });
+  await phase(survivor, 'Ход выживших');
+
+  // Бесплатное отступление, затем основное действие и второе столкновение.
+  await selectHero(survivor, sofia);
+  await survivor.click('[data-action="escape"]'); await survivor.click('[data-room="k3"]'); await survivor.click('[data-room="k1"]');
+  await supply(survivor, game);
+  for (const hero of heroes(game)) hero.position = hero === sofia ? 'k1' : 'k3';
+  game.killerBonusStrength = 8; sofia.fear = 2;
+  await killer.click('[data-room="k1"]'); await killer.click('[data-action="search"]');
+  await survivor.waitForSelector('[data-action="resolve-attack"]');
+  await survivor.click('[data-action="resolve-attack"]');
+  await survivor.waitForSelector('#ending:not(.hidden)');
+  assert.match(await survivor.locator('#ending-title').textContent(), /Дом забрал своё/);
+  assert(heroes(game).filter(hero => hero !== sofia).every(hero => hero.hp === 2));
+  await survivor.screenshot({ path: path.join(artifacts, 'game-over.png'), fullPage: true });
+  const metrics = await survivor.evaluate(() => {
+    const resources = performance.getEntriesByType('resource');
+    return { requests: resources.length + 1, bytes: resources.reduce((sum, entry) => sum + (entry.encodedBodySize || 0), 0) };
+  });
+  console.log(`Загрузка клиента: ${metrics.requests} запросов, ${Math.round(metrics.bytes / 1024)} КиБ ресурсов.`);
+  await survivor.click('#restart-btn'); await survivor.waitForSelector('#landing:not(.hidden)');
+  await killer.click('#restart-btn'); await killer.waitForSelector('#landing:not(.hidden)');
+  assert.equal(errors.length, 0, errors.join('\n'));
+  console.log(`Браузерная проверка пройдена. Комната ${code}; три героя, переключение, инвентарь, экипировка, оплата, 15 комнат, скрытность, шум, защита, отступление, финал и мобильная ширина; ошибок: 0.`);
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+});
