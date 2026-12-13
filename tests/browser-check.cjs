@@ -29,7 +29,8 @@ async function selectHero(page, hero) {
   await page.waitForSelector(`[data-hero="${hero.id}"].selected`);
 }
 async function finishTeam(page, game) {
-  for (const hero of heroes(game)) {
+  const order = heroes(game).sort((a, b) => Number(b.id === game.actingHeroId) - Number(a.id === game.actingHeroId));
+  for (const hero of order) {
     if (!hero.acted) {
       await selectHero(page, hero);
       await page.locator('.map-room.reachable').first().click();

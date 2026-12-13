@@ -268,6 +268,7 @@ test('поиск, общий ключ и отдельный лимит инве�
   m.game.searchDeck = [key, ...m.game.searchDeck.filter(card => card.uid !== key.uid)];
   await act(m, sofia, { type: 'search' }, true);
   assert.equal(m.game.keysFound, 1); assert.deepEqual(sofia.inventory.map(card => card.kind), ['camera']);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'finish-free' })).ok, true);
   johnson.inventory = m.game.equipmentDeck.splice(0, 6); johnson.position = 'k2';
   assert.equal(johnson.inventory.length, 6);
   const next = m.game.searchDeck.find(card => card.kind !== 'key');
@@ -688,6 +689,78 @@ test('аптечка Марко лечит раненого рядом, фото
   assert.equal(m.game.noises.some(noise => noise.roomId === sofia.position), true);
   assert.equal(sofia.inventory.length, 0);
   assert.equal((await emit(socket, 'game-action', { type: 'use-item', itemId: cameraId })).ok, false);
+});
+
+test('Ход одного героя нельзя перебить с другого устройства; скрытые действия имеют собственную нумерацию', async () => {
+  const m = await match(2, { team: ['sofia', 'anna', 'johnson'] });
+  const [sofia, anna] = players(m.game, 'survivor');
+  const first = heroSocket(m, sofia), second = heroSocket(m, anna);
+  assert.equal((await emit(first, 'game-action', { type: 'use-item', itemId: sofia.inventory[0].uid })).ok, true);
+  assert.equal((await emit(second, 'game-action', { type: 'move', roomId: 'k3' })).ok, false);
+  await act(m, sofia, { type: 'move', roomId: 'k2' });
+  await act(m, anna, { type: 'move', roomId: 'k3' });
+  const state = await waitFor(first, view => view.log.some(entry => entry.text.includes('Действие 3')));
+  assert.deepEqual(state.log.filter(entry => /Действие [123] ·/.test(entry.text)).map(entry => entry.text.match(/Действие (\d+)/)[1]), ['3', '2', '1']);
+  assert(!m.killer.latest.log.some(entry => entry.text.includes('Действие 3')));
+});
+
+test('Отрицательные условия выхода: недостаточно ключей, раздельные локации, нет плана', async () => {
+  for (const [count, positions, map] of [[4, ['k1','k1','k1'], true], [5, ['k1','k1','k2'], true],
+    [5, ['z5','z5','z5'], false], [4, ['z5','z5','z5'], true], [5, ['z5','z5','k1'], true]]) {
+    const m = await match();
+    const heroes = players(m.game, 'survivor');
+    heroes.forEach((hero, index) => { hero.position = positions[index]; });
+    if (map) heroes[0].inventory.push(take(m.game, 'map'));
+    m.game.keysFound = count;
+    await toMonster(m); await endMonster(m);
+    assert.equal(m.game.status, 'playing');
+  }
+});
+
+test('Последняя карта экипировки доступна; пустая колода поиска и сброс последней карты сами по себе не заканчивают игру', async () => {
+  const m = await match();
+  m.game.searchDeck = [];
+  players(m.game, 'survivor')[0].position = 'k2';
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'search' })).ok, false);
+  m.game.equipmentDeck.splice(1);
+  await finishTeam(m);
+  await skipEquipment(m);
+  assert.equal(m.game.status, 'playing');
+  await endMonster(m); await finishTeam(m);
+  assert.equal(m.game.winner, 'monster');
+});
+
+test('Четвёртый уровень Маньяка разрешается до следующего раунда; домашнее правило допускает 0–4', async () => {
+  const { doors } = require('../public/manor');
+  for (const n of [0, 1, 2, 3, 4]) {
+    const m = await match(1, { killer: 'maniac' });
+    await toMonster(m);
+    m.game.killerLevel = 3;
+    m.game.killerDiscard.push(...m.game.killerDeck.splice(1));
+    assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, true);
+    assert.equal(m.game.maniacBarricades, 4);
+    assert.equal((await emit(m.killer, 'game-action', { type: 'skip-level-barricades' })).ok, false);
+    assert.equal(m.game.round, 1);
+    m.game.optionalBarricades = n < 4;
+    for (const [fromId, roomId] of doors.slice(0, n)) {
+      assert.equal((await emit(m.killer, 'game-action', { type: 'level-barricade', fromId, roomId })).ok, true);
+    }
+    if (n < 4) assert.equal((await emit(m.killer, 'game-action', { type: 'skip-level-barricades' })).ok, true);
+    assert.equal(m.game.barricades.size, n);
+    assert.equal(m.game.round, 2); assert.equal(m.game.phase, 'survivors');
+    assert.equal(m.game.maniacBarricades, 0);
+  }
+});
+
+test('Смерть до прибытия помощи завершает игру сразу; запросы после финала отклоняются', async () => {
+  const m = await match(); await toMonster(m);
+  const hunter = players(m.game, 'monster')[0], target = players(m.game, 'survivor')[0];
+  m.game.radio.complete = true; m.game.radio.countdown = 1;
+  target.position = hunter.position; target.hp = 1; m.game.killerLevel = 5;
+  assert.equal((await emit(m.killer, 'game-action', { type: 'search' })).ok, true);
+  assert.equal(m.game.winner, 'monster');
+  assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, false);
+  assert.equal(m.game.radio.countdown, 1);
 });
 
 test.after(async () => {

@@ -130,3 +130,9 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .map-caption { font-size: 10px; }
   .map-zoom { min-height: 44px; }
 }
+
+.token.wounded { border: 3px solid #ff5263; box-shadow: 0 0 0 1px #380810; }
+.room-flags span { display: inline-flex; align-items: center; gap: 2px; font: bold 10px/1.1 sans-serif; }
+.room-flags svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.item-art:has(svg) { display: grid; place-items: center; background: radial-gradient(ellipse, #625039, #28241e); }
+.item-art svg { width: 65%; height: 65%; fill: none; stroke: #e5cc99; stroke-width: 1.4; stroke-linejoin: round; }

@@ -38,7 +38,7 @@ async function selectHero(socket, heroId) {
   assert.equal(health.status, 200);
   assert.match(health.headers.get('content-type') || '', /application\/json/);
   const healthBody = await health.json();
-  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-6');
+  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-7');
   const preflight = await fetch(`${base}/socket.io/?EIO=4&transport=polling`, {
     method: 'OPTIONS',
     headers: {
