@@ -60,7 +60,7 @@ async function match(survivorCount = 1, options = {}) {
   for (const socket of [...survivors, killer]) await emit(socket, 'toggle-ready');
   assert.equal((await emit(first, 'start-game')).ok, true);
   for (const socket of [...survivors, killer]) await waitFor(socket, state => state?.status === 'playing');
-  return { survivor: first, survivors, killer, code: created.code, game: games.get(created.code) };
+  return { survivor: first, survivors, killer, code: created.code, token: created.token, game: games.get(created.code) };
 }
 function take(game, kind) {
   let index = game.equipmentDeck.findIndex(card => card.kind === kind);
@@ -126,7 +126,17 @@ async function endMonster(match) {
   await settleHandLimit(match);
   await waitFor(match.survivor, state => state?.phase === 'survivors' || state?.status === 'ended');
 }
-async function toMonster(match) { await finishTeam(match); await skipEquipment(match); }
+async function toMonster(match) {
+  if (match.game.phase === 'escape') {
+    for (const hero of players(match.game, 'survivor').filter(hero => hero.escapeAvailable)) {
+      const owner = await selectHero(match, hero);
+      assert.equal((await emit(owner, 'game-action', { type: 'skip-escape' })).ok, true);
+    }
+    await settleHandLimit(match);
+  }
+  await finishTeam(match);
+  await skipEquipment(match);
+}
 async function nextRound(match) { await skipEquipment(match); await endMonster(match); }
 
 test('лобби: в дуэли один игрок управляет ровно тремя независимыми героями', async () => {
@@ -157,6 +167,7 @@ test('скрытность: убийца не видит позиции, инв�
   for (const projection of projections) {
     assert.equal(Object.hasOwn(projection, 'position'), false);
     assert.equal(Object.hasOwn(projection, 'inventory'), false);
+    assert.equal(Object.hasOwn(projection, 'escapeAvailable'), false);
   }
   assert.equal(m.killer.latest.radio.progress, null);
 });
@@ -181,13 +192,16 @@ test('получатель экипировки выбран до вскрыти
   const m = await match();
   const [anna, , marco] = players(m.game, 'survivor');
   anna.position = 'k2'; marco.position = 'z4';
-  const herb = take(m.game, 'herb');
-  m.game.equipmentDeck = [herb, ...m.game.equipmentDeck.filter(card => card.uid !== herb.uid)];
+  const herb = take(m.game, 'herb'), sword = take(m.game, 'sword');
+  m.game.equipmentDeck = [herb, sword, ...m.game.equipmentDeck];
   await finishTeam(m);
   assert.equal(m.game.equipmentTargetId, null); assert.equal(m.game.supplyChoices.length, 0);
   assert.equal((await emit(m.survivor, 'game-action', { type: 'choose-equipment-target', targetId: marco.id })).ok, true);
   assert.equal(m.game.supplyChoices.length, 2); assert.equal(m.game.equipmentTargetId, marco.id);
-  m.game.supplyChoices.forEach(card => { card.noise = true; });
+  const waiting = await waitFor(m.killer, state => state?.phase === 'equipment');
+  assert.equal(waiting.equipmentTargetId, null);
+  assert.deepEqual(waiting.noises, []);
+  assert.equal(sword.noise, true);
   assert.equal((await emit(m.survivor, 'game-action', { type: 'choose-supply', choice: 0 })).ok, true);
   assert(marco.inventory.some(card => card.uid === herb.uid));
   assert(!anna.inventory.some(card => card.uid === herb.uid));
@@ -207,11 +221,12 @@ test('пустая колода экипировки — поражение до
 test('поиск, общий ключ и отдельный лимит инвентаря активного героя', async () => {
   const m = await match(1, { team: ['sofia', 'johnson', 'marco'] });
   const [sofia, johnson] = players(m.game, 'survivor');
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'search' })).ok, false);
   sofia.position = 'k2';
   const key = m.game.searchDeck.find(card => card.kind === 'key');
   m.game.searchDeck = [key, ...m.game.searchDeck.filter(card => card.uid !== key.uid)];
   await act(m, sofia, { type: 'search' }, true);
-  assert.equal(m.game.keysFound, 1); assert.equal(sofia.inventory.length, 0);
+  assert.equal(m.game.keysFound, 1); assert.deepEqual(sofia.inventory.map(card => card.kind), ['camera']);
   johnson.inventory = m.game.equipmentDeck.splice(0, 6); johnson.position = 'k2';
   assert.equal(johnson.inventory.length, 6);
   const next = m.game.searchDeck.find(card => card.kind !== 'key');
@@ -273,7 +288,25 @@ test('защитник выбирается командой; предметы �
   await settleHandLimit(m);
 });
 
-test('револьвер и патроны применяются только по выбору и дают +6', async () => {
+test('отступление к выходу предшествует проверке победы следующего раунда', async () => {
+  const m = await match(2); await toMonster(m);
+  const hunter = players(m.game, 'monster')[0];
+  const heroes = players(m.game, 'survivor');
+  const target = heroes[1];
+  hunter.position = target.position = 'k2';
+  m.game.keysFound = 5;
+  const currentRound = m.game.round;
+  assert.equal((await emit(m.killer, 'game-action', { type: 'search' })).ok, true);
+  const owner = heroSocket(m, target);
+  assert.equal((await emit(owner, 'game-action', { type: 'resolve-attack' })).ok, true);
+  await waitFor(owner, state => state?.phase === 'escape' && state?.youId === target.id);
+  assert.equal(m.game.round, currentRound); assert.equal(m.game.winner, null);
+  assert.equal((await emit(heroSocket(m, heroes[0]), 'game-action', { type: 'skip-escape' })).ok, false);
+  assert.equal((await emit(owner, 'game-action', { type: 'escape', roomId: 'k1' })).ok, true);
+  assert.equal(m.game.winner, 'survivors');
+});
+
+test('револьвер и патроны применяются только по выбору и дают +4', async () => {
   const m = await match(); await toMonster(m);
   const hunter = players(m.game, 'monster')[0], target = players(m.game, 'survivor')[0];
   for (const hero of players(m.game, 'survivor')) hero.position = hero === target ? 'k2' : 'k1';
@@ -281,22 +314,47 @@ test('револьвер и патроны применяются только �
   const revolver = take(m.game, 'revolver'), ammo = take(m.game, 'ammo'); target.inventory = [revolver, ammo];
   await emit(m.killer, 'game-action', { type: 'search' });
   assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-attack', defenseItemId: ammo.uid })).ok, true);
-  assert.equal(m.game.lastCombat.itemBonus, 6);
+  assert.equal(m.game.lastCombat.itemBonus, 4);
   assert(target.inventory.some(card => card.uid === revolver.uid));
   assert(!target.inventory.some(card => card.uid === ammo.uid));
   await settleHandLimit(m);
 });
 
-test('явно выбранный амулет предотвращает ранение после неудачной защиты', async () => {
-  const m = await match(); await toMonster(m);
+test('владелец решает сбросить амулет при ранении от рёва, в столкновении амулет запрещён', async () => {
+  const m = await match();
   const hunter = players(m.game, 'monster')[0], target = players(m.game, 'survivor')[0];
-  for (const hero of players(m.game, 'survivor')) hero.position = hero === target ? 'k2' : 'k1';
-  hunter.position = 'k2'; target.fear = 2; const amulet = take(m.game, 'amulet'); target.inventory = [amulet];
+  const amulet = take(m.game, 'amulet'); target.inventory = [amulet];
+  target.position = 'z5'; await toMonster(m);
   await emit(m.killer, 'game-action', { type: 'search' });
-  const response = await emit(m.survivor, 'game-action', { type: 'resolve-attack', defenseItemId: amulet.uid });
-  assert.equal(response.ok, true); assert.equal(target.hp, 2); assert.equal(m.game.lastCombat.prevented, true);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-attack', defenseItemId: amulet.uid })).ok, false);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-attack' })).ok, true);
+  assert(target.inventory.includes(amulet));
+  target.hp = 2; target.position = 'z4'; await toMonster(m);
+  const [roar, first, second] = killerCards(m.game, ['roar', 'pursuit', 'sense']);
+  m.game.barricades.set('z4|z5', 'monster');
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: roar.uid, roomId: 'z4', paymentIds: [first.uid, second.uid] })).ok, true);
+  assert.equal(hunter.position, 'z4'); assert.equal(target.hp, 2);
+  await waitFor(m.survivor, state => state?.pendingAmulet?.targetId === target.id);
+  assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, false);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-amulet', use: true })).ok, true);
   assert(!target.inventory.some(card => card.kind === 'amulet'));
   await settleHandLimit(m);
+});
+
+test('отказ от амулета сохраняет карту и немедленно разрешает смертельное ранение', async () => {
+  const m = await match(2);
+  const target = players(m.game, 'survivor')[1];
+  const amulet = take(m.game, 'amulet');
+  target.inventory = [amulet]; target.hp = 1; target.position = 'z5';
+  await toMonster(m);
+  const [roar, first, second] = killerCards(m.game, ['roar', 'pursuit', 'sense']);
+  await emit(m.killer, 'game-action', { type: 'play-card', cardId: roar.uid, roomId: 'z5', paymentIds: [first.uid, second.uid] });
+  const owner = heroSocket(m, target);
+  await waitFor(owner, state => state?.pendingAmulet?.targetId === target.id);
+  assert.equal((await emit(m.survivors[0], 'game-action', { type: 'resolve-amulet', use: false })).ok, false);
+  assert.equal((await emit(owner, 'game-action', { type: 'resolve-amulet', use: false })).ok, true);
+  assert.equal(target.hp, 0); assert(target.inventory.includes(amulet));
+  assert.equal(m.game.winner, 'monster');
 });
 
 test('второе ранение выбранного героя завершает игру, остальные могут быть здоровы', async () => {
@@ -319,11 +377,14 @@ test('планирование Призрака после действий ск
   const m = await match(1, { killer: 'ghost' }); await toMonster(m);
   const hunter = players(m.game, 'monster')[0], [vanish, payment] = killerCards(m.game, ['vanish', 'pursuit']);
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z3' })).ok, false);
-  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' }); await emit(m.killer, 'game-action', { type: 'move', roomId: 'z3' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' });
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z5' })).ok, false);
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z2' })).ok, true);
   await settleHandLimit(m);
   await waitFor(m.survivor, state => state?.killerHidden === true && state?.killerPosition === null);
-  assert.equal(m.survivor.latest.lastKnownKillerPosition, 'z3');
+  assert.equal(m.survivor.latest.players.find(player => player.role === 'monster').position, null);
+  assert.equal(m.survivor.latest.lastKnownKillerPosition, 'z5');
   await toMonster(m);
   await waitFor(m.survivor, state => state?.killerHidden === false && state?.killerPosition === 'z2');
 });
@@ -333,9 +394,10 @@ test('несуществующую баррикаду снять нельзя, �
   assert.equal((await emit(m.survivor, 'game-action', { type: 'unbarricade', roomId: 's1' })).ok, false);
   m.game.maniacBarricades = 1;
   assert.equal((await emit(m.killer, 'game-action', { type: 'level-barricade', fromId: 'k1', roomId: 's1' })).ok, true);
+  m.game.barricades.set('s1|s2', 'monster');
   assert.equal((await emit(m.survivor, 'game-action', { type: 'move', roomId: 's1' })).ok, false);
   await act(m, anna, { type: 'unbarricade', roomId: 's1' });
-  assert.equal(m.game.barricades.size, 0);
+  assert.deepEqual([...m.game.barricades.keys()], ['s1|s2']);
 });
 
 test('при пустом запасе игрок сам выбирает переставляемую баррикаду', async () => {
@@ -360,23 +422,28 @@ test('Уильям шумит на третьем шаге, Джонсон им�
   assert.equal(m.game.radio.progress, 3);
 });
 
-test('Анна игнорирует чутьё и ищет тихо, София с фонарём проходит К2 → С4', async () => {
+test('Чутьё сообщает только имена, Анна ищет тихо, София использует парные тайные проходы', async () => {
   const m = await match(1, { team: ['anna', 'sofia', 'marco'] });
   const [anna, sofia] = players(m.game, 'survivor'); anna.position = 'k2'; sofia.position = 'k3';
   await toMonster(m);
   const [sense] = killerCards(m.game, ['sense']);
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: sense.uid, paymentIds: [], zone: 'red' })).ok, true);
   assert(!m.game.instinct.includes(anna.name)); assert(m.game.instinct.includes(sofia.name));
+  assert(!m.game.instinct.includes('Коридор'));
   await endMonster(m);
   anna.position = 'k2';
   const key = m.game.searchDeck.find(card => card.kind === 'key'); key.noise = true;
   m.game.searchDeck = [key, ...m.game.searchDeck.filter(card => card.uid !== key.uid)];
   await act(m, anna, { type: 'search' }, true);
   assert.equal(m.game.noises.length, 0);
-  sofia.position = 'k2'; const lantern = take(m.game, 'lantern'); sofia.inventory = [lantern];
+  sofia.position = 's1';
   const socket = await selectHero(m, sofia);
-  assert.equal((await emit(socket, 'game-action', { type: 'secret-step', roomId: 's4' })).ok, true);
-  assert.equal(sofia.position, 's4'); assert.equal(sofia.acted, false);
+  assert.equal((await emit(socket, 'game-action', { type: 'secret-step', roomId: 's5' })).ok, false);
+  assert.equal((await emit(socket, 'game-action', { type: 'secret-step', roomId: 'z2' })).ok, true);
+  assert.equal(sofia.position, 'z2'); assert.equal(sofia.acted, true);
+  sofia.inventory = [take(m.game, 'lantern')];
+  assert.equal((await emit(socket, 'game-action', { type: 'secret-step', roomId: 's1' })).ok, true);
+  assert.equal(sofia.position, 's1');
 });
 
 test('Марко начинает с аптечки и возвращает выбранный ресурс из сброса', async () => {
@@ -403,7 +470,7 @@ test('стоимость оплачивается выбранными ДРУГ�
 
 test('скрытая угроза Маньяка: выбор жертвы при раскрытии', async () => {
   const m = await match(1, { killer: 'maniac' }); await toMonster(m);
-  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' }); await emit(m.killer, 'game-action', { type: 'move', roomId: 'z3' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' }); await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
   const [threat, pursuit] = killerCards(m.game, ['threat', 'pursuit']);
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: threat.uid, paymentIds: [pursuit.uid], roomId: 'z2' })).ok, true);
   await settleHandLimit(m); await toMonster(m);
@@ -417,10 +484,34 @@ test('Мимолётный ужас: игрок сам сбрасывает 2 к
   const m = await match(1, { killer: 'ghost' }); m.game.killerLevel = 2; await toMonster(m);
   const hunter = players(m.game, 'monster')[0];
   const [fleeting, pursuit, sense, scream] = killerCards(m.game, ['fleeting', 'pursuit', 'sense', 'scream']);
-  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fleeting.uid, paymentIds: [], roomId: 'z3' })).ok, true);
+  m.game.barricades.set('z4|z5', 'monster');
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fleeting.uid, paymentIds: [], roomId: 'z4' })).ok, true);
+  assert.equal(hunter.position, 'z4'); assert.equal(m.game.barricades.has('z4|z5'), false);
   assert.equal(m.game.ghostSearchOffer, true);
   assert.equal((await emit(m.killer, 'game-action', { type: 'ghost-search', discardIds: [pursuit.uid, sense.uid] })).ok, true);
   assert.equal(m.game.ghostSearchOffer, false); assert.deepEqual(hunter.hand.map(card => card.uid), [scream.uid]);
+});
+
+test('Фатальный удар скрывает Маньяка и при раскрытии заканчивает партию', async () => {
+  const m = await match(1, { killer: 'maniac' });
+  const target = players(m.game, 'survivor')[0];
+  const amulet = take(m.game, 'amulet');
+  target.inventory = [amulet];
+  await emit(m.survivor, 'game-action', { type: 'use-item', itemId: amulet.uid });
+  await toMonster(m);
+  m.game.killerLevel = 3;
+  const hunter = players(m.game, 'monster')[0];
+  const [first, second] = killerCards(m.game, ['pursuit', 'sense']);
+  const fatal = { uid: 'fatal-test', kind: 'fatal', ...require('../public/content').cards.fatal };
+  hunter.hand.push(fatal);
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fatal.uid, paymentIds: [first.uid, second.uid], roomId: 'z2' })).ok, true);
+  assert.equal(hunter.position, 'z2'); assert.equal(m.game.killerHidden, true);
+  target.position = 'z1';
+  await finishTeam(m);
+  await skipEquipment(m);
+  assert.equal(target.hp, 0); assert.equal(m.game.winner, 'monster');
 });
 
 test('атакующая Слежка даёт +1 к силе', async () => {
@@ -448,19 +539,51 @@ test('добор: сверх лимита сбрасываются вытяну�
   await toMonster(m); m.game.killerLevel = 2;
   const recyclePool = [...hunter.hand, ...m.game.killerDeck, ...m.game.killerDiscard];
   killerCards(m.game, ['pursuit', 'sense', 'block']);
-  hunter.hand = [...hunter.hand, ...m.game.killerDeck.splice(0, 2)];
-  m.game.killerDiscard = recyclePool.filter(card => !hunter.hand.some(held => held.uid === card.uid)).slice(0, 3);
+  hunter.hand = [...hunter.hand, ...m.game.killerDeck.splice(0, 1)];
+  m.game.killerDiscard = recyclePool.filter(card => !hunter.hand.some(held => held.uid === card.uid)).slice(0, 5);
+  const originalHand = new Set(hunter.hand.map(card => card.uid));
   m.game.killerDeck = [];
-  assert.equal(hunter.hand.length, 5);
-  assert.equal(m.game.killerLevel, 2); assert.equal(m.game.killerDeck.length, 0); assert.equal(m.game.killerDiscard.length, 3);
+  assert.equal(hunter.hand.length, 4);
+  assert.equal(m.game.killerLevel, 2); assert.equal(m.game.killerDeck.length, 0); assert.equal(m.game.killerDiscard.length, 5);
   assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, true);
   assert.equal(m.game.pendingHandDiscard, true, JSON.stringify({ level: m.game.killerLevel, phase: m.game.phase, hand: hunter.hand.map(card => card.kind), deck: m.game.killerDeck.length, discard: m.game.killerDiscard.length, drawRemaining: m.game.drawRemaining }));
   await waitFor(m.killer, state => state?.pendingHandDiscard);
-  const unlocked = hunter.hand.find(card => card.kind === 'wild'), discard = hunter.hand.find(card => card.uid !== unlocked.uid);
+  const unlocked = hunter.hand.find(card => card.kind === 'wild'), discard = hunter.hand.find(card => !originalHand.has(card.uid) && card.uid !== unlocked.uid);
   assert(unlocked); assert.equal(hunter.hand.length, 6);
+  assert(discard, 'До выбора сброса должны быть на руке и разблокированная, и добранная карты');
   assert.equal((await emit(m.killer, 'game-action', { type: 'choose-hand-discard', cardId: discard.uid })).ok, true);
   await settleHandLimit(m);
   assert(hunter.hand.some(card => card.kind === 'wild')); assert.equal(hunter.hand.length, 5);
+});
+
+test('переподключение в лобби возвращает создателю его место и готовность', async () => {
+  const first = client();
+  const created = await emit(first, 'create-game', { role: 'survivor' });
+  await emit(first, 'toggle-ready');
+  first.close();
+  const restored = client();
+  assert.equal((await emit(restored, 'resume-game', created)).ok, true);
+  const lobby = await waitFor(restored, state => state?.status === 'lobby');
+  assert.equal(lobby.hostId, restored.id);
+  assert.equal(lobby.lobbyPlayers.length, 1);
+  assert.equal(lobby.lobbyPlayers[0].ready, true);
+});
+
+test('после разрыва сохраняются активный герой, карта поиска и право решения', async () => {
+  const m = await match();
+  const hero = players(m.game, 'survivor')[0];
+  hero.position = 'k2';
+  await emit(m.survivor, 'game-action', { type: 'search' });
+  const before = await waitFor(m.survivor, state => state?.pendingSearch);
+  m.survivor.close();
+  await waitFor(m.killer, state => state?.lobbyPlayers.some(user => !user.connected));
+  const restored = client();
+  assert.equal((await emit(restored, 'resume-game', { code: m.code, token: m.token })).ok, true);
+  const after = await waitFor(restored, state => state?.pendingSearch);
+  assert.equal(after.youId, before.youId);
+  assert.deepEqual(after.pendingSearch, before.pendingSearch);
+  assert.deepEqual(after.controlledIds, before.controlledIds);
+  assert.equal((await emit(restored, 'game-action', { type: 'resolve-search', keep: false })).ok, true);
 });
 
 test.after(async () => {

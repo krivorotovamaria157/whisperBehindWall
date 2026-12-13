@@ -1,5 +1,5 @@
 // Холодный запуск сервера и двух независимых браузеров; ключевые действия идут через UI.
-const { chromium } = require('@playwright/test');
+const { chromium, devices } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
 const assert = require('assert');
@@ -59,9 +59,18 @@ async function phase(page, text) {
     try { if ((await fetch('http://127.0.0.1:7101/health')).ok) break; } catch {}
     await pause(100);
   }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
   const contextA = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
-  const contextB = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+  const contextB = await browser.newContext(devices['Pixel 7']);
+  await contextA.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(...args) {
+        super(...args);
+        window.testGameTransport = this;
+      }
+    };
+  });
   const survivor = await contextA.newPage(), killer = await contextB.newPage();
   watch(survivor); watch(killer);
   await survivor.goto('http://127.0.0.1:7101');
@@ -94,6 +103,11 @@ async function phase(page, text) {
   assert.equal(await killer.locator('.character-card').count(), 3);
   await killer.click('[data-character="ghost"]');
   await killer.screenshot({ path: path.join(artifacts, 'killer-lobby.png'), fullPage: true });
+  await killer.reload();
+  await killer.waitForSelector('#lobby:not(.hidden) [data-character="ghost"].selected');
+  assert.equal(game.users.size, 2, 'После перезагрузки должен сохраниться прежний игрок');
+  assert(await killer.evaluate(() => navigator.maxTouchPoints > 0));
+  assert(await killer.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await survivor.click('#ready-btn'); await killer.click('#ready-btn'); await survivor.click('#start-btn');
   await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
   assert.equal(await survivor.locator('.map-room').count(), 15);
@@ -106,7 +120,16 @@ async function phase(page, text) {
   const marco = heroes(game).find(hero => hero.character === 'marco');
   await selectHero(survivor, marco);
   assert.match(await survivor.locator('#inventory').textContent(), /Карты активного героя/);
-  assert.match(await survivor.locator('#inventory').textContent(), /вылечите одно ранение/i);
+  assert.match(await survivor.locator('#inventory').textContent(), /одно ранение/i);
+  // Отключаем сеть одного клиента и возвращаем её без перезагрузки страницы.
+  const owner = game.users.get(marco.controllerId);
+  const oldSocketId = owner.id;
+  await survivor.waitForFunction(() => window.testGameTransport?.readyState === WebSocket.OPEN);
+  await survivor.evaluate(() => window.testGameTransport.close());
+  await until(() => owner.connected && owner.id !== oldSocketId, 'Утрачен игрок при восстановлении соединения');
+  await survivor.waitForSelector(`[data-hero="${marco.id}"].selected`);
+  assert.equal(game.users.size, 2);
+  assert(!marco.acted && !marco.freeDone, 'Обрыв связи не должен расходовать ход');
   await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
   const sofia = heroes(game).find(hero => hero.character === 'sofia');
   await selectHero(survivor, sofia);
@@ -127,7 +150,7 @@ async function phase(page, text) {
   const all = [...hunter.hand, ...game.killerDeck];
   const vanish = all.find(card => card.kind === 'vanish'), payment = all.find(card => card.uid !== vanish.uid);
   hunter.hand = [vanish, payment];
-  await killer.click('[data-room="z4"]'); await killer.click('[data-room="z3"]');
+  await killer.click('[data-room="z4"]'); await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
@@ -173,11 +196,12 @@ async function phase(page, text) {
   await survivor.waitForSelector('#combat-result:not(.hidden)');
   assert.equal(sofia.hp, 1);
   await survivor.screenshot({ path: path.join(artifacts, 'first-wound.png'), fullPage: true });
+  await until(() => game.phase === 'escape', 'Не началась фаза отступления');
+  await survivor.click('[data-action="escape"]');
+  await survivor.click('[data-room="k3"]');
   await phase(survivor, 'Ход выживших');
-
-  // Бесплатное отступление, затем основное действие и второе столкновение.
   await selectHero(survivor, sofia);
-  await survivor.click('[data-action="escape"]'); await survivor.click('[data-room="k3"]'); await survivor.click('[data-room="k1"]');
+  await survivor.click('[data-room="k1"]');
   await supply(survivor, game);
   for (const hero of heroes(game)) hero.position = hero === sofia ? 'k1' : 'k3';
   game.killerBonusStrength = 8; sofia.fear = 2;
