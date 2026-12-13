@@ -26,7 +26,7 @@ const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
 
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-8' }));
+app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-9' }));
 
 const token = () => crypto.randomBytes(24).toString('hex');
 const code = () => {
@@ -493,10 +493,9 @@ function beginMonsterPhase(game) {
 
 function beginEquipment(game) {
   if (game.status !== 'playing') return;
-  if (game.radio.complete && !game.equipmentDeck.length) return beginMonsterPhase(game);
   if (!game.equipmentDeck.length) {
-    endGame(game, 'monster', 'Колода экипировки иссякла до вызова спасателей. Надежда потеряна.');
-    return;
+    addLog(game, 'Колода экипировки пуста. В этом раунде раздача пропущена.', 'neutral', 'survivors');
+    return beginMonsterPhase(game);
   }
   game.phase = 'equipment-target'; game.supplyChoices = []; game.equipmentTargetId = null;
   addLog(game, 'Экипировка: сначала выберите героя-получателя, затем вскройте две карты.', 'neutral', 'survivors');

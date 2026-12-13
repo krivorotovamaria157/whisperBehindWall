@@ -14,7 +14,7 @@ Preserve the server exports `{ server, games }` for acceptance tests. The game i
 ## Runtime and browser contract
 
 - Node.js 18+, Socket.IO v4 namespace `/`, endpoint `/socket.io/`; polling GET/POST with EIO=4 is mandatory, WebSocket upgrade when available.
-- `GET /health` returns JSON `{ "ok": true, "rooms": <number>, "rules": "official-team-web-8" }` with JSON content type.
+- `GET /health` returns JSON `{ "ok": true, "rooms": <number>, "rules": "official-team-web-9" }` with JSON content type.
 - Origin reflection, no credentials; preserve CORS on polling, POST and OPTIONS. Browser callers include `http://localhost:7100`, `http://127.0.0.1:7100`, and `https://whisper-behind-wall-play.kimi.page`.
 - Four-character room codes and cryptographically random resume tokens. A user acts only for their own socket/session and controlled heroes.
 - Client events and acknowledgement callbacks: `create-game`, `join-game`, `resume-game`, `select-role`, `select-character`, `toggle-ready`, `start-game`, `game-action`, `leave-game`.
@@ -32,14 +32,14 @@ Preserve the server exports `{ server, games }` for acceptance tests. The game i
 ## Required rules and decisions
 
 - Silent movement, search decisions, shared keys, exchange and individual inventory limits (normally 3, Johnson 6).
-- Equipment has two phases: `equipment-target` then `equipment`. First the team selects the recipient without revealing cards; then exactly two cards are revealed. The recipient's controller takes one or discards both. A noise symbol on either revealed card creates noise at the recipient's location even when both are discarded. Empty equipment deck defeats the team before rescue, but is skipped after rescue has been called.
+- Equipment has two phases: `equipment-target` then `equipment`. First the team selects the recipient without revealing cards; then exactly two cards are revealed. The recipient's controller takes one or discards both. A noise symbol on either revealed card creates noise at the recipient's location even when both are discarded. When the equipment deck is empty, skip the deal and begin the monster phase.
 - Killer card categories and full effects: instant before basic actions, power instead of two actions, planning after actions/power and ending the turn, Stalk attack mode +1 strength. Cost is paid with explicitly selected OTHER cards (`paymentIds`). Ghost search and panic costs use selected `discardIds`.
 - Draw three at turn end. Newly drawn cards above the five-card hand limit go to discard. When a level-up unlock card pushes the hand above five, set `pendingHandDiscard`; the killer chooses a hand card via `choose-hand-discard`, then drawing continues.
 - Survivor abilities: Anna ignores Sense and searches quietly in the search locations K2/S4/Z4; William moves up to 3 and makes noise on step 3; Marco starts with a bandage and retrieves Adrenaline/Sedative; Johnson has 6 slots and installs 3 gears with a toolbox; Sofia uses the paired passages S1–Z2 or S5–Z5 as a main action, or as a free action with a lantern.
 - Barricades have separate supplies of 7 per side, cannot be duplicated and cannot be removed when absent. Ordinary killer movement removes a blocking barricade; stealth cards pass through. With an empty supply, the player explicitly selects their own existing barricade(s) to relocate; never delete an arbitrary token automatically.
 - Fear/panic, automatic defense dice and traps remain. The team chooses defender order via `choose-defender`. The current defender's controller explicitly selects one defense item or no item through `resolve-attack` with optional `defenseItemId`; the killer cannot choose survivor defense. Revolver + ammo gives +4, consumes ammo and keeps the revolver. When an ordinary wound occurs outside a confrontation, the owner may discard the amulet to prevent it. Fatal Strike bypasses the amulet. A fatal final wound must still acknowledge the action and broadcast the ending.
 - When equipment or defense belongs to another controller, focus that owner's `activeHeroId` on the relevant hero so their displayed portrait and inventory match the decision.
-- Five transmitter gears and exactly five rescue countdown rounds; five keys require the whole living team at K1; map + five keys + whole living team at Z5 opens the secret exit; equipment-deck exhaustion defeat before rescue.
+- Five transmitter gears and exactly five rescue countdown rounds; five keys require the whole living team at K1; map + five keys + whole living team at Z5 opens the secret exit.
 - Ghost hidden movement/reveal/search and level-2 Fleeting search; Maniac hidden threat target and level-4 barricades; attacking Stalk +1.
 
 ## Acceptance cases
@@ -50,7 +50,7 @@ Run the actual implementation, not a mock. Cover at minimum:
 2. Duel creates exactly three independent heroes controlled by one survivor user; two survivor users receive a 2+1 distribution. Killer receives no survivor positions/inventories and `radio.progress` is null before rescue.
 3. Arbitrary hero order and multiple free actions work; each hero must finish before equipment.
 4. Equipment target is chosen before two cards are revealed; the selected recipient takes the item, with noise only for a noisy reveal.
-5. Empty equipment deck causes defeat before rescue and is skipped after rescue.
+5. An empty equipment deck skips the deal both before and after the rescue call.
 6. Search/key/inventory limits, five-gear exact countdown, five-key K1 victory and map secret-exit victory work.
 7. Team chooses defender; no item is consumed without explicit selection; revolver+ammo gives +4; the owner can prevent an eligible wound outside combat or keep the amulet; second wound of one hero ends the game while allies may remain healthy.
 8. Planning cannot be played before actions. After two actions, Vanish hides the killer until the next monster phase.
