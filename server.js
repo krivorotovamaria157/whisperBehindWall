@@ -38,7 +38,10 @@ const code = () => {
 };
 const cleanName = value => String(value || '').trim().replace(/[<>]/g, '').slice(0, 18) || 'Безымянный';
 const alive = game => [...game.players.values()].filter(p => p.role === 'survivor' && p.hp > 0);
-const monster = game => [...game.users.values()].find(p => p.role === 'monster');
+function monster(game) {
+  const actors = game.status === 'ended' ? game.players : game.users;
+  return [...actors.values()].find(player => player.role === 'monster');
+}
 const survivors = game => [...game.players.values()].filter(p => p.role === 'survivor');
 const controllers = game => [...game.users.values()].filter(p => p.role === 'survivor').sort((a, b) => a.joinedAt - b.joinedAt);
 function focusHero(game, heroId) {
@@ -163,8 +166,8 @@ function broadcast(game) {
       hp: p.hp, fear: p.fear, maxSlots: p.role === 'survivor' ? maxSlots(p) : null,
       ...(!isMonster ? { acted: p.acted, freeDone: p.freeDone, escapeAvailable: p.escapeAvailable } : {}),
       ...(isMonster ? { handCount: p.role === 'monster' ? p.hand?.length || 0 : undefined } : { inventory: p.inventory.map(publicItem) }),
-      ...(p.role === 'monster' ? { position: isMonster || !game.killerHidden ? p.position : null }
-        : isMonster ? {} : { position: p.position })
+      ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
+        : isMonster && game.status !== 'ended' ? {} : { position: p.position })
     }));
     const lobbyPlayers = [...game.users.values()].map(user => ({
       id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
@@ -188,7 +191,7 @@ function broadcast(game) {
       barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
       barricadeSupply: { survivors: 7 - barricadeCount(game, 'survivors'), monster: 7 - barricadeCount(game, 'monster') },
       traps: isMonster ? [] : [...game.traps], killerHidden: game.killerHidden,
-      killerPosition: isMonster || !game.killerHidden ? killer?.position ?? null : null,
+      killerPosition: game.status === 'ended' || isMonster || !game.killerHidden ? killer?.position ?? null : null,
       lastKnownKillerPosition: game.lastKnownKillerPosition,
       noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
       flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
@@ -288,17 +291,17 @@ function placeBarricade(game, from, to, owner, relocateEdges = []) {
   addLog(game, `Проход забаррикадирован: ${roomName(from)} — ${roomName(to)}.`, owner === 'monster' ? 'danger' : 'neutral');
   return { ok: true };
 }
-function wound(game, target, amount = 1, source = 'attack') {
+function wound(game, target, amount = 1, source = 'attack', cause = 'Атака', allowAmulet = true) {
   if (target.hp <= 0 || game.status !== 'playing') return;
   const amulet = target.inventory.find(card => card.kind === 'amulet');
-  if (amulet && (source === 'card' || (source === 'panic' && !game.pendingAttack))) {
-    game.pendingAmulet = { targetId: target.id, itemId: amulet.uid, amount };
+  if (allowAmulet && amulet && (source === 'card' || (source === 'panic' && !game.pendingAttack))) {
+    game.pendingAmulet = { targetId: target.id, itemId: amulet.uid, amount, source, cause };
     focusHero(game, target.id);
     return;
   }
   target.hp = Math.max(0, target.hp - amount);
   addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger');
-  if (target.hp <= 0) endGame(game, 'monster', `${target.name} погиб. Убийца победил.`);
+  if (target.hp <= 0) endGame(game, 'monster', `${characterName(monster(game))} побеждает. ${cause}. Смертельное ранение: ${characterName(target)}. Локация: ${roomName(target.position)}.`);
 }
 
 function checkSurvivorVictory(game) {
@@ -306,18 +309,18 @@ function checkSurvivorVictory(game) {
   if (game.radio.complete) {
     game.radio.countdown -= 1;
     if (game.radio.countdown <= 0) {
-      endGame(game, 'survivors', 'Пять раундов пройдено. Служба спасения прибыла в особняк.');
+      endGame(game, 'survivors', `Пять раундов пройдено. Служба спасения прибыла по вызову с передатчика в Гостиной (С1). ${game.rescueCall || ''}`.trim());
       return true;
     }
     addLog(game, `Спасатели прибудут через ${game.radio.countdown} раунд(а).`, 'good');
   }
   if (game.keysFound >= 5 && living.length && living.every(p => p.position === entrance)) {
-    endGame(game, 'survivors', 'Пять ключей повернулись в замке. Вся команда выбежала через главный вход.');
+    endGame(game, 'survivors', 'Пять ключей повернулись в замке. Вся команда выбежала через главный вход в Холле (К1).');
     return true;
   }
   const hasMap = living.some(p => p.inventory.some(card => card.kind === 'map'));
   if (game.keysFound >= 5 && hasMap && living.length && living.every(p => p.position === secret)) {
-    endGame(game, 'survivors', 'План здания привёл всю команду к потайному выходу.');
+    endGame(game, 'survivors', 'План здания привёл всю команду к потайному выходу в Саду (З5).');
     return true;
   }
   return false;
@@ -405,19 +408,19 @@ function defend(game, target, data = {}) {
   if (game.traps.has(target.position)) { trapBonus = 2; game.traps.delete(target.position); }
   return { target: target.name, dice, itemBonus: bonus, trapBonus, used, total: dice.reduce((a, b) => a + b, 0) + bonus + trapBonus };
 }
-function beginAttack(game) {
+function beginAttack(game, cause = 'Поиск в локации') {
   const killer = monster(game);
   let targets = alive(game).filter(p => p.position === killer.position);
   if (!targets.length) return false;
   game.hadCollision = true;
   if (killer.character === 'ghost') for (const target of targets) addFear(game, target);
   if (game.killerLevel >= 5) {
-    for (const target of targets) wound(game, target, 1, 'level');
+    for (const target of targets) wound(game, target, 1, 'level', 'Способность пятого уровня перед атакой');
     if (game.status !== 'playing') return true;
     targets = alive(game).filter(p => p.position === killer.position);
   }
   game.attackBonus = 0;
-  game.pendingAttack = { targetIds: targets.map(p => p.id) };
+  game.pendingAttack = { cause, targetIds: targets.map(p => p.id) };
   focusHero(game, game.pendingAttack.targetIds[0]);
   addLog(game, `Столкновение: ${targets.map(p => p.name).join(', ')}. Команда выбирает защитника и его предмет.`, 'danger');
   return true;
@@ -448,11 +451,12 @@ function resolveAttack(game, callback, target, data = {}) {
     game.killerDiscard.push(...game.killerDeck.splice(0, 2));
     beginEscape(game);
   } else {
-    wound(game, target, 1, 'combat');
+    wound(game, target, 1, 'combat', `Атака после действия «${pending.cause}»${pending.stalk ? ' с картой «Слежка»' : ''}`);
     if (game.status !== 'playing') {
       if (typeof callback === 'function') callback({ ok: true, message: 'Ранение нанесено. Партия окончена.' });
       return;
     }
+    pending.stalk = false;
     if (!pending.targetIds.length) {
       beginEscape(game);
     }
@@ -460,9 +464,9 @@ function resolveAttack(game, callback, target, data = {}) {
   const message = result.defended ? 'Атака отражена.' : 'Ранение нанесено.';
   if (typeof callback === 'function') callback({ ok: true, message });
 }
-function afterReveal(game) {
+function afterReveal(game, kind) {
   game.pendingRevealTarget = null;
-  if (beginAttack(game)) return;
+  if (beginAttack(game, `раскрытие по карте „${killerCatalogCards[kind || 'stalk'].name}“`)) return;
   addLog(game, 'Дополнительный поиск после раскрытия: в локации никого нет.', 'danger');
 }
 function beginMonsterPhase(game) {
@@ -478,11 +482,11 @@ function beginMonsterPhase(game) {
     const effect = game.pendingReveal; game.pendingReveal = null;
     if (effect === 'vanish') for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) addFear(game, target);
     if (effect === 'fatal') {
-      for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) wound(game, target, 2, 'fatal');
+      for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) wound(game, target, 2, 'fatal', 'Карта «Фатальный удар»');
       if (game.status !== 'playing') return;
     }
     if (effect === 'threat') { game.pendingRevealTarget = true; return; }
-    afterReveal(game); return;
+    afterReveal(game, effect); return;
   }
   addLog(game, 'Ход убийцы. Мгновенные карты, затем усиление или два действия.', 'danger');
 }
@@ -529,15 +533,16 @@ function completeSurvivorAction(game, player, callback, message) {
   player.acted = true; player.escapeAvailable = false;
   if (typeof callback === 'function') callback({ ok: true, message });
 }
-function repair(game, player, amount) {
+function repair(game, player, amount, tool = null) {
   if (player.position !== radio) return { ok: false, error: 'Передатчик находится в гостиной (С1).' };
   if (game.radio.complete) return { ok: false, error: 'Передатчик уже работает.' };
   if (game.radio.repairedThisRound) return { ok: false, error: 'Команда может чинить передатчик только один раз за раунд.' };
-  if (monster(game).position === player.position) return { ok: false, error: 'Нельзя чинить передатчик в одной комнате с убийцей.' };
+  if (!game.killerHidden && monster(game).position === player.position) return { ok: false, error: 'Нельзя чинить передатчик в одной комнате с убийцей.' };
   const added = Math.min(amount, 5 - game.radio.progress);
   game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio);
   if (game.radio.progress >= 5) {
     game.radio.complete = true; game.radio.countdown = 5;
+    game.rescueCall = `Последнюю шестерёнку установил персонаж ${characterName(player)} (${tool || 'основное действие «Ремонт»'}).`;
     addLog(game, 'Передатчик работает. Спасатели прибудут через пять раундов.', 'good');
   } else addLog(game, `Ремонт передатчика: ${game.radio.progress}/5.`, 'good', 'survivors');
   return { ok: true, message: `Установлено шестерёнок: ${added}. Всего ${game.radio.progress}/5.` };
@@ -547,7 +552,7 @@ function useSurvivorItem(game, player, data, callback) {
   if (!card || !['main', 'free'].includes(card.action)) return fail(callback, 'Этот предмет сейчас нельзя использовать.');
   if (player.acted && card.action === 'main') return fail(callback, 'Вы уже выполнили основное действие.');
   if (card.kind === 'toolbox') {
-    const result = repair(game, player, player.character === 'johnson' ? 3 : 2); if (!result.ok) return fail(callback, result.error);
+    const result = repair(game, player, player.character === 'johnson' ? 3 : 2, card.name); if (!result.ok) return fail(callback, result.error);
     removeItem(player, card.uid); game.itemDiscard.push(card);
     return completeSurvivorAction(game, player, callback, result.message);
   }
@@ -691,7 +696,7 @@ function handleSurvivorAction(game, player, data, callback) {
   if (type === 'search') {
     const room = manorRooms.find(value => value.id === player.position);
     if (!room?.search) return fail(callback, 'Искать можно только в локациях со знаком ключа: К2, С4 и З4.');
-    if (monster(game).position === player.position) return fail(callback, 'Нельзя искать в одной комнате с убийцей.');
+    if (!game.killerHidden && monster(game).position === player.position) return fail(callback, 'Нельзя искать в одной комнате с убийцей.');
     if (!game.searchDeck.length) return fail(callback, 'Колода поиска пуста.');
     player.pendingSearch = game.searchDeck.shift();
     if (typeof callback === 'function') callback({ ok: true, message: 'Карта найдена. Оставить её или сбросить?' });
@@ -732,7 +737,7 @@ function moveKillerAlongRoute(game, route) {
 }
 function resolveWildRage(game, route) {
   const removed = moveKillerAlongRoute(game, route);
-  const collision = beginAttack(game);
+  const collision = beginAttack(game, 'Дикая ярость');
   game.wildRepeatAvailable = removed && !collision;
 }
 function senseRooms(game, rooms) {
@@ -791,7 +796,7 @@ function playKillerCard(game, killer, card, data, callback) {
   if (!payAndRemoveKillerCard(game, killer, card, data.paymentIds)) return fail(callback, `Выберите ровно ${card.cost} ДРУГИХ карт для оплаты стоимости.`);
   addLog(game, `Убийца разыграл «${card.name}».`, 'danger');
 
-  if (attackMode) game.attackBonus += 1;
+  if (attackMode) { game.attackBonus += 1; game.pendingAttack.stalk = true; }
   else if (card.kind === 'pursuit') {
     game.barricades.delete(edgeId(killer.position, data.roomId)); killer.position = data.roomId; game.lastKnownKillerPosition = data.roomId;
   } else if (card.kind === 'sense') {
@@ -813,9 +818,9 @@ function playKillerCard(game, killer, card, data, callback) {
   } else if (card.kind === 'roar') {
     for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) addFear(game, target);
     moveKillerAlongRoute(game, route);
-    for (const target of alive(game).filter(p => p.position === killer.position)) wound(game, target, 1, 'card');
+    for (const target of alive(game).filter(p => p.position === killer.position)) wound(game, target, 1, 'card', `Карта «${card.name}»`);
   } else if (card.kind === 'soul') {
-    for (const target of alive(game).filter(p => p.fear >= 1)) wound(game, target, 1, 'card');
+    for (const target of alive(game).filter(p => p.fear >= 1)) wound(game, target, 1, 'card', `Карта «${card.name}»`);
   } else if (card.kind === 'fleeting') {
     const rooms = route;
     moveKillerAlongRoute(game, route);
@@ -835,7 +840,10 @@ function handleMonsterAction(game, player, data, callback) {
     if (data.type !== 'choose-hand-discard') return fail(callback, 'После получения карты уровня выберите одну карту руки для сброса.');
     const index = player.hand.findIndex(card => card.uid === data.cardId);
     if (index < 0) return fail(callback, 'Такой карты нет на руке.');
-    game.killerDiscard.push(player.hand.splice(index, 1)[0]); game.pendingHandDiscard = false;
+    const [discarded] = player.hand.splice(index, 1);
+    game.killerDiscard.push(discarded);
+    addLog(game, `Сброс до лимита руки: «${discarded.name}». Эффект карты не применяется.`, 'neutral', 'monster');
+    game.pendingHandDiscard = player.hand.length > 5;
     if (typeof callback === 'function') callback({ ok: true, message: 'Карта сброшена. Лимит руки — пять карт.' });
     if (game.endingMonsterTurn) finishKillerDraw(game);
     return;
@@ -857,7 +865,7 @@ function handleMonsterAction(game, player, data, callback) {
   if (data.type === 'panic-wound' && game.panicOffer) {
     if (!discardKillerCards(game, 3, data.discardIds)) return fail(callback, 'Выберите ровно 3 карты руки для сброса.');
     const target = alive(game).find(p => p.id === game.panicOffer); game.panicOffer = null;
-    if (target) wound(game, target, 1, 'panic');
+    if (target) wound(game, target, 1, 'panic', 'Способность Призрака третьего уровня при панике');
     if (typeof callback === 'function') callback({ ok: true, message: 'Паника превращена в ранение.' });
     return;
   }
@@ -867,7 +875,7 @@ function handleMonsterAction(game, player, data, callback) {
   if (data.type === 'choose-reveal-target' && game.pendingRevealTarget) {
     const target = alive(game).find(p => p.id === data.targetId);
     if (!target) return fail(callback, 'Выберите жертву.');
-    addFear(game, target); afterReveal(game);
+    addFear(game, target); afterReveal(game, 'threat');
     if (typeof callback === 'function') callback({ ok: true, message: `${target.name} получает страх.` });
     return;
   }
@@ -879,7 +887,7 @@ function handleMonsterAction(game, player, data, callback) {
   }
   if (data.type === 'ghost-search' && game.ghostSearchOffer) {
     if (!discardKillerCards(game, 2, data.discardIds)) return fail(callback, 'Выберите ровно 2 карты руки для поиска.');
-    game.ghostSearchOffer = false; beginAttack(game);
+    game.ghostSearchOffer = false; beginAttack(game, 'Мимолётный ужас');
     if (typeof callback === 'function') callback({ ok: true, message: 'Призрак начинает поиск.' });
     return;
   }
@@ -1049,7 +1057,7 @@ io.on('connection', socket => {
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
     if (game.maniacBarricades && player.role !== 'monster' && !game.pendingAmulet) return fail(callback, 'Маньяк размещает баррикады четвёртого уровня.');
     if (game.pendingAmulet) {
-      const { targetId, itemId, amount } = game.pendingAmulet;
+      const { targetId, itemId, amount, source, cause } = game.pendingAmulet;
       const target = game.players.get(targetId);
       if (data.type !== 'resolve-amulet' || player.id !== target.controllerId || typeof data.use !== 'boolean') {
         return fail(callback, 'Дождитесь решения раненого героя.');
@@ -1058,7 +1066,7 @@ io.on('connection', socket => {
       if (data.use) {
         game.itemDiscard.push(removeItem(target, itemId));
         addLog(game, `${target.name} показал амулет и предотвратил ранение.`, 'good');
-      } else wound(game, target, amount);
+      } else wound(game, target, amount, source, cause, false);
       if (typeof callback === 'function') callback({ ok: true });
       broadcast(game); return;
     }
@@ -1133,7 +1141,7 @@ io.on('connection', socket => {
       if (!game.users.size) games.delete(game.code);
       else {
         if (game.hostId === player.id) game.hostId = [...game.users.values()].sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
-        if (game.status === 'playing') endGame(game, player.role === 'monster' ? 'survivors' : 'monster', 'Игрок покинул начатую партию.');
+        if (game.status === 'playing') endGame(game, player.role === 'monster' ? 'survivors' : 'monster', `${player.name} покинул партию. Победа присуждена противоположной стороне.`);
         broadcast(game);
       }
       socket.data.gameCode = null;

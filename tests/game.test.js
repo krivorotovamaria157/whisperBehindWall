@@ -794,3 +794,115 @@ test.after(async () => {
   for (const socket of clients) socket.close();
   await new Promise(resolve => server.close(resolve));
 });
+
+for (const [killer, deck] of Object.entries(require('../public/content').decks)) {
+  for (const [kind] of deck) {
+    test(`Карта ${killer}/${kind}: оплата и эффект`, async () => {
+      const m = await match(1, { killer });
+      await toMonster(m);
+      const game = m.game, hunter = players(game, 'monster')[0];
+      const [first, second, third] = players(game, 'survivor');
+      hunter.position = 'k1';
+      first.position = 'k2'; second.position = 'k1'; third.position = 's4';
+      first.fear = second.fear = kind === 'soul' ? 2 : 1;
+      const card = { ...require('../public/content').cards[kind], kind, uid: 'played' };
+      const payment = Array.from({ length: card.cost }, (_, i) => ({ kind: 'pursuit', uid: 'pay-' + i }));
+      hunter.hand = [card, ...payment];
+      game.killerLevel = card.unlockLevel || 1;
+      game.killerActions = ['planning', 'hybrid'].includes(card.type) ? 0 : 2;
+      if (['pursuit', 'wild'].includes(kind)) game.barricades.set('k1|k2', 'survivors');
+      const action = { type: 'play-card', cardId: card.uid, paymentIds: payment.map(p => p.uid), roomId: 'k2', secondRoomId: 'k1', zone: 'red' };
+      if (card.cost) {
+        assert.equal((await emit(m.killer, 'game-action', { ...action, paymentIds: [] })).ok, false);
+        assert.equal(hunter.hand.length, 1 + card.cost);
+      }
+      const result = await emit(m.killer, 'game-action', action);
+      assert.equal(result.ok, true, result.error);
+      switch (kind) {
+        case 'pursuit': assert.equal(hunter.position, 'k2'); assert(!game.barricades.has('k1|k2')); break;
+        case 'sense': case 'methodical':
+          for (const hero of [first, second]) assert.equal(game.instinct.includes(hero.name), hero.character !== 'anna');
+          assert(!game.instinct.includes(third.name)); break;
+        case 'frenzy': assert.equal(game.killerBonusStrength, 2);
+        case 'block': assert.equal(game.barricades.get('k1|k2'), 'monster'); break;
+        case 'stop': assert(require('../public/manor').doors.filter(pair => pair.includes('k1')).every(pair => game.barricades.has([...pair].sort().join('|')))); break;
+        case 'wild': assert.equal(hunter.position, 'k2'); assert.deepEqual(game.pendingAttack.targetIds, [first.id]); break;
+        case 'roar': assert.equal(hunter.position, 'k2'); assert.deepEqual([first.hp, second.hp, third.hp], [1,2,2]); break;
+        case 'warning': assert.deepEqual([first.fear, second.fear, third.fear], [2,2,1]); break;
+        case 'threat': case 'stalk': case 'vanish': case 'fatal':
+          assert(game.killerHidden); assert.equal(hunter.position, 'k2'); assert.equal(game.pendingReveal, kind === 'stalk' ? null : kind); break;
+        case 'fearTrail': assert.match(game.instinct, /Галерея/); assert.match(game.instinct, /Холл/); assert(!game.instinct.includes(third.name)); break;
+        case 'fleeting': assert.equal(hunter.position, 'k2');
+        case 'scream': assert.deepEqual([first.fear, second.fear, third.fear], [2,2,0]); break;
+        case 'soul':
+          assert.equal(game.phase, 'monster');
+          for (const socket of [m.killer, m.survivor]) {
+            const view = await waitFor(socket, s => s?.players.find(p => p.id === first.id)?.hp === 1);
+            assert.deepEqual(view.players.filter(p => p.role === 'survivor').map(p => p.hp), [1,1,2]);
+          }
+          break;
+        default: assert.fail('Нет проверки эффекта ' + kind);
+      }
+    });
+  }
+}
+
+test('Смерть от карты и уход скрытого убийцы сохраняют позиции на финальной карте', async () => {
+  for (const leaves of [false, true]) {
+    const m = await match(1, { killer: 'ghost' });
+    await toMonster(m);
+    const hunter = players(m.game, 'monster')[0], team = players(m.game, 'survivor');
+    hunter.position = 'z2'; m.game.killerHidden = true;
+    team[0].position = 'k5'; team[0].hp = 1; team[0].fear = 2;
+    if (leaves) await emit(m.killer, 'leave-game');
+    else {
+      const cards = killerCards(m.game, ['sense', 'scream']);
+      hunter.hand = [...cards, { ...require('../public/content').cards.soul, kind:'soul', uid:'soul' }];
+      await emit(m.killer, 'game-action', { type:'play-card', cardId:'soul', paymentIds:cards.map(c => c.uid) });
+    }
+    for (const socket of leaves ? [m.survivor] : [m.survivor, m.killer]) {
+      const end = await waitFor(socket, s => s?.status === 'ended');
+      assert.equal(end.killerPosition, 'z2');
+      assert.deepEqual(end.players.filter(p => p.role === 'survivor').map(p => p.position), team.map(p => p.position));
+      if (!leaves) { assert.match(end.endReason, /Поглощение души/); assert.match(end.endReason, /Библиотека/); }
+    }
+  }
+});
+
+for (const kind of ['herb', 'sedative', 'adrenaline', 'whiskey', 'flare', 'trap', 'axe']) {
+  test(`Предмет выжившего: ${kind}`, async () => {
+    const m = await match(), hero = players(m.game, 'survivor')[0];
+    const card = take(m.game, kind);
+    hero.position = 'k1'; hero.inventory = [card]; hero.hp = 1; hero.fear = 2;
+    if (['axe', 'whiskey'].includes(kind)) m.game.barricades.set('k1|k2', 'monster');
+    const result = await emit(await selectHero(m, hero), 'game-action', { type:'use-item', itemId:card.uid, roomId:'k2' });
+    assert.equal(result.ok, true, result.error);
+    assert(!hero.inventory.includes(card)); assert(m.game.itemDiscard.includes(card));
+    assert.equal(hero.acted, card.action === 'main');
+    switch (kind) {
+      case 'herb': assert.equal(hero.hp, 2); assert(m.game.noises.some(n => n.roomId === 'k1')); break;
+      case 'sedative': assert.equal(hero.fear, 0); break;
+      case 'adrenaline': assert.equal(hero.position, 'k2'); break;
+      case 'whiskey': assert(m.game.noises.some(n => n.roomId === 'k2')); break;
+      case 'flare': assert(m.game.flare); break;
+      case 'trap': assert(m.game.traps.has('k1')); break;
+      case 'axe': assert(!m.game.barricades.has('k1|k2')); break;
+    }
+  });
+}
+
+for (const [kind, bonus, persistent] of [['fertilizer', 2, false], ['axe', 1, false], ['sword', 3, true], ['shortSword', 1, true]]) {
+  test(`Защита предметом: ${kind}`, async () => {
+    const m = await match(), hero = players(m.game, 'survivor')[0];
+    await toMonster(m);
+    const card = take(m.game, kind);
+    hero.position = players(m.game, 'monster')[0].position; hero.inventory = [card];
+    m.game.traps.add(hero.position);
+    await emit(m.killer, 'game-action', { type:'search' });
+    const result = await emit(m.survivor, 'game-action', { type:'resolve-attack', defenseItemId:card.uid });
+    assert.equal(result.ok, true, result.error);
+    assert.equal(m.game.lastCombat.itemBonus, bonus); assert.equal(m.game.lastCombat.trapBonus, 2);
+    assert.equal(hero.inventory.includes(card), persistent);
+    assert(!m.game.traps.has(hero.position));
+  });
+}

@@ -215,6 +215,23 @@ async function phase(page, text) {
   await phase(survivor, 'Ход выживших');
   await selectHero(survivor, sofia);
   await survivor.click('[data-room="k1"]');
+  // The Ghost has just received its level-four card. Pay for it through the hand UI.
+  const frightened = heroes(game).filter(hero => hero !== sofia);
+  for (const hero of frightened) hero.fear = 2;
+  sofia.fear = 0;
+  const soul = { ...require('../public/content').cards.soul, kind: 'soul', uid: 'browser-soul' };
+  const costs = [sense, payment];
+  hunter.hand = [soul, ...costs];
+  game.killerLevel = 4;
+  await supply(survivor, game);
+  await killer.click('[data-kind="soul"]');
+  assert.equal(await killer.locator('[data-action="end-turn"]').count(), 0);
+  for (const card of costs) await killer.check(`[data-cost-choice="paymentIds"][value="${card.uid}"]`);
+  await killer.click('[data-confirm-card]');
+  await until(() => frightened.every(hero => hero.hp === 1), 'Поглощение души должно ранить обеих жертв');
+  await phase(killer, 'Ход убийцы');
+  await killer.click('[data-action="end-turn"]');
+  await phase(survivor, 'Ход выживших');
   await supply(survivor, game);
   for (const hero of heroes(game)) hero.position = hero === sofia ? 'k1' : 'k3';
   game.killerBonusStrength = 8; sofia.fear = 2;
@@ -222,8 +239,15 @@ async function phase(page, text) {
   await survivor.waitForSelector('[data-action="resolve-attack"]');
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#ending:not(.hidden)');
-  assert.match(await survivor.locator('#ending-title').textContent(), /Дом забрал своё/);
-  assert(heroes(game).filter(hero => hero !== sofia).every(hero => hero.hp === 2));
+  for (const page of [survivor, killer]) {
+    await page.waitForSelector('#ending:not(.hidden)');
+    assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);
+    assert.match(await page.locator('#ending-reason').textContent(), /Холл/);
+    assert.equal(await page.locator('.map-room .token').count(), 4);
+    assert.equal(await page.locator('[data-room="k1"] .token.dead').count(), 1);
+    assert.equal(await page.locator('#ending').evaluate(e => getComputedStyle(e).position), 'static');
+  }
+  assert(heroes(game).filter(hero => hero !== sofia).every(hero => hero.hp === 1));
   await survivor.screenshot({ path: path.join(artifacts, 'game-over.png'), fullPage: true });
   const metrics = await survivor.evaluate(() => {
     const resources = performance.getEntriesByType('resource');

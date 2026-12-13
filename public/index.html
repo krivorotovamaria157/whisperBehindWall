@@ -40,7 +40,8 @@
       <section class="character-section" aria-labelledby="character-heading"><div class="section-title"><h2 id="character-heading">Персонаж или команда из трёх героев</h2><span id="character-hint">Способности действуют автоматически или через действия</span></div><div id="character-picker" class="character-picker"></div></section>
     </section>
     <section id="game" class="game screen hidden">
-      <div class="game-statusbar"><div><span class="eyebrow">Особняк «Блэквуд» · базовое издание</span><h1 id="phase-title">Ход выживших</h1></div><div class="round-block"><span>Раунд</span><strong id="round-number">1</strong></div><div class="objective-block"><div><span>Ключи</span><strong id="key-count">0 / 5</strong></div><div><span>Передатчик</span><strong id="radio-count">0 / 5</strong></div><div><span>Сила убийцы</span><strong id="strength-count">5</strong></div></div></div>
+      <div class="game-statusbar"><div><span class="eyebrow">Особняк «Блэквуд» · базовое издание</span><h1 id="phase-title">Ход выживших</h1></div><div class="survivor-list" id="survivor-list"></div><div class="round-block"><span>Раунд</span><strong id="round-number">1</strong></div><div class="objective-block"><div><span>Ключи</span><strong id="key-count">0 / 5</strong></div><div><span>Передатчик</span><strong id="radio-count">0 / 5</strong></div><div><span>Сила убийцы</span><strong id="strength-count">5</strong></div></div></div>
+      <div id="ending" class="ending hidden" role="region" aria-live="polite" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
       <div class="game-layout">
         <div class="map-column">
           <div class="map-frame" id="map-frame">
@@ -57,7 +58,7 @@
           <div id="combat-result" class="combat-result hidden"></div>
           <div class="event-log"><div class="section-title"><h2>Летопись особняка</h2><span>Только известные вам события</span></div><div id="log-items" aria-live="polite"></div></div>
         </div>
-        <aside class="action-panel"><div id="identity-card"></div><div class="objective-note" id="objective-note"></div><div class="section-title"><h2>Действия</h2><span id="action-status"></span></div><div class="actions" id="actions"></div><div id="choice-panels"></div><div id="inventory"></div><div id="killer-hand"></div><div id="deduction-panel" class="hidden"><label for="deduction-notes">Заметки дедукции · только на этом устройстве</label><textarea id="deduction-notes" rows="3" placeholder="Кто мог быть в синей зоне?"></textarea></div><div class="survivor-list" id="survivor-list"></div></aside>
+        <aside class="action-panel"><div id="identity-card"></div><div class="objective-note" id="objective-note"></div><div class="section-title"><h2>Действия</h2><span id="action-status"></span></div><div class="actions" id="actions"></div><div id="choice-panels"></div><div id="inventory"></div><div id="killer-hand"></div><div id="deduction-panel" class="hidden"><label for="deduction-notes">Заметки дедукции · только на этом устройстве</label><textarea id="deduction-notes" rows="3" placeholder="Кто мог быть в синей зоне?"></textarea></div></aside>
       </div>
     </section>
   </main>
@@ -72,7 +73,7 @@
     <div><h3>Шум, страх и герои</h3><p>Шумят отмеченные карты, ремонт и третий шаг Уильяма. Анна не отвечает на «Чутьё», а в К2, С4 и З4 ищет тихо. Тайные проходы соединяют С1 с З2 и С5 с З5. София проходит основным действием, а с «Фонарём» — дополнительным. Другие герои могут пройти с «Фонарём» основным действием. Второе ранение любой жертвы приносит победу убийце.</p></div>
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Дополнительные варианты «Карты навыков», «На распутье» и «Есть план!» не входят в эту версию. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="ending" class="ending hidden" role="dialog" aria-modal="true" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=11"></script><script src="/content.js?v=11"></script><script src="/game.js?v=11"></script>
+
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/game.js?v=12"></script>
 </body>
 </html>

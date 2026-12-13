@@ -144,3 +144,17 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #map-rooms .map-room.reachable .room-name { border-color: #ffd47c; }
 #map-rooms .map-room:focus-visible, #map-rooms .map-room.reachable:hover { background: #f8d17855; }
 #barricade-lines g { stroke-width: 1.4; }
+
+.game-statusbar{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto auto}
+.game-statusbar .survivor-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;margin:0}
+.survivor-list .inventory-title{grid-column:1/-1;margin:0}
+.game-statusbar .mini-player{display:block;padding:4px 0}
+.ending{position:static;display:block;margin-bottom:16px;padding:14px 20px;border:1px solid var(--amber-light)}
+.ending-content{max-width:none;text-align:left}
+.ending h2{font-size:26px;margin:0}
+.ending p:not(.eyebrow){margin:6px 0 12px}
+.finished .action-panel{display:none}
+.finished .game-layout{grid-template-columns:minmax(0,1fr)}
+.token.dead{border:2px solid #ee766d;text-decoration:line-through;background:#331c1a}
+@media(max-width:1050px){.game-statusbar{grid-template-columns:1fr auto auto}.game-statusbar .survivor-list{grid-column:1/-1;grid-row:2}}
+@media(max-width:640px){.game-statusbar{grid-template-columns:1fr auto}.game-statusbar .survivor-list{grid-row:3}.game-statusbar .objective-block{grid-column:1/-1;grid-row:2}}
