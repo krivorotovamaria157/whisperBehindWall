@@ -26,7 +26,7 @@ const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
 
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-5' }));
+app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-6' }));
 
 const token = () => crypto.randomBytes(24).toString('hex');
 const code = () => {
@@ -56,7 +56,7 @@ const shuffle = cards => {
 
 const itemCatalog = {
   key: { name: 'Ключ', kind: 'key', noise: true, text: 'Общий ключ команды. Не занимает слот инвентаря.' },
-  toolbox: { name: 'Ящик с инструментами', action: 'main', noise: true, text: 'Особое действие: установите 2 шестерёнки; Джонсон — 3. Создаёт шум.' },
+  toolbox: { name: 'Ящик с инструментами', action: 'main', noise: true, text: 'В гостиной (С1) установите 2 шестерёнки, а Джонсоном — 3. Занимает основное действие и создаёт шум. Передатчик можно чинить один раз за раунд.' },
   bandage: { name: 'Аптечка Марко', action: 'main', text: 'Марко лечит одно ранение у жертвы в своей локации и снимает с неё весь страх.' },
   camera: { name: 'Фотоаппарат Софии', action: 'free', text: 'София может создать шум в своей локации.' },
   herb: { name: 'Лекарственное растение', action: 'main', text: 'Вылечите одно своё ранение и создайте шум в своей локации.' },
@@ -176,7 +176,7 @@ function broadcast(game) {
       round: game.round, players: others, lobbyPlayers,
       youId: isMonster ? player.id : activeHero?.id || player.id,
       controllerId: player.id, controllerName: player.name, controlledIds: [...player.heroIds],
-      teamCharacters: [...game.teamCharacters], equipmentTargetId: isMonster ? null : game.equipmentTargetId,
+      teamCharacters: [...game.teamCharacters], startingToolbox: Boolean(game.startingToolbox), equipmentTargetId: isMonster ? null : game.equipmentTargetId,
       pendingHandDiscard: isMonster && game.pendingHandDiscard,
       awaitingAmulet: Boolean(amuletTarget),
       pendingAmulet: !isMonster && amuletTarget ? { targetId: amuletTarget.id, controllerId: amuletTarget.controllerId } : null,
@@ -495,18 +495,42 @@ function beginEquipment(game) {
   game.phase = 'equipment-target'; game.supplyChoices = []; game.equipmentTargetId = null;
   addLog(game, 'Экипировка: сначала выберите героя-получателя, затем вскройте две карты.', 'neutral', 'survivors');
 }
-function afterSurvivorAction(game) {
-  if (game.status === 'playing' && alive(game).every(p => p.acted && p.freeDone)) beginEquipment(game);
+function hasOptionalAction(game, hero, team) {
+  const adjacent = neighbors[hero.position];
+  if (hero.inventory.length && team.some(other => other !== hero && other.position === hero.position && other.inventory.length < maxSlots(other))) return true;
+  return hero.inventory.some(card => {
+    switch (card.kind) {
+      case 'lantern': return hero.character === 'sofia' && Boolean(passageExits[hero.position]);
+      case 'sedative': return hero.fear > 0;
+      case 'adrenaline': return adjacent.some(id => !game.barricades.has(edgeId(hero.position, id)));
+      case 'axe': return adjacent.some(id => game.barricades.has(edgeId(hero.position, id)));
+      case 'camera': return hero.character === 'sofia';
+      default: return card.action === 'free';
+    }
+  });
+}
+function advanceSurvivors(game) {
+  const team = alive(game);
+  for (const hero of team) {
+    if (hero.acted && !hero.freeDone && !hero.pendingSearch && !hasOptionalAction(game, hero, team)) hero.freeDone = true;
+  }
+  if (team.every(hero => hero.freeDone)) return beginEquipment(game);
+  for (const owner of controllers(game)) {
+    if (!game.players.get(owner.activeHeroId)?.freeDone) continue;
+    const index = owner.heroIds.indexOf(owner.activeHeroId);
+    const order = owner.heroIds.slice(index + 1).concat(owner.heroIds.slice(0, index + 1));
+    const next = order.find(id => !game.players.get(id).freeDone);
+    if (next) owner.activeHeroId = next;
+  }
 }
 function completeSurvivorAction(game, player, callback, message) {
   player.acted = true; player.escapeAvailable = false;
   if (typeof callback === 'function') callback({ ok: true, message });
-  afterSurvivorAction(game);
 }
 function repair(game, player, amount) {
   if (player.position !== radio) return { ok: false, error: 'Передатчик находится в гостиной (С1).' };
   if (game.radio.complete) return { ok: false, error: 'Передатчик уже работает.' };
-  if (game.radio.repairedThisRound) return { ok: false, error: 'Команду можно чинить передатчик только один раз за раунд.' };
+  if (game.radio.repairedThisRound) return { ok: false, error: 'Команда может чинить передатчик только один раз за раунд.' };
   if (monster(game).position === player.position) return { ok: false, error: 'Нельзя чинить передатчик в одной комнате с убийцей.' };
   const added = Math.min(amount, 5 - game.radio.progress);
   game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio);
@@ -613,7 +637,7 @@ function handleSurvivorAction(game, player, data, callback) {
     if (!player.acted) return fail(callback, 'Сначала выполните основное действие.');
     player.freeDone = true;
     if (typeof callback === 'function') callback({ ok: true, message: 'Дополнительные действия завершены.' });
-    afterSurvivorAction(game); return;
+    return;
   }
   const hasLantern = player.inventory.some(card => card.kind === 'lantern');
   const freePassage = player.character === 'sofia' && hasLantern;
@@ -887,7 +911,7 @@ io.on('connection', socket => {
     const gameCode = code(); const player = makePlayer(socket, data?.name, role);
     const game = {
       code: gameCode, hostId: socket.id, status: 'lobby', phase: 'lobby', round: 1,
-      users: new Map([[socket.id, player]]), players: new Map(), teamCharacters: ['anna', 'william', 'marco'],
+      users: new Map([[socket.id, player]]), players: new Map(), teamCharacters: ['anna', 'william', 'marco'], startingToolbox: false,
       log: [], noises: [], keysFound: 0,
       killerHidden: false, pendingReveal: null, pendingRevealTarget: null, lastKnownKillerPosition: secret,
       barricades: new Map(), traps: new Set(), flare: false,
@@ -967,6 +991,17 @@ io.on('connection', socket => {
     }
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
   });
+  socket.on('set-starting-toolbox', (data, callback) => {
+    const { game, player } = locate(socket);
+    if (!game || game.status !== 'lobby' || player.id !== game.hostId) return fail(callback, 'Домашние правила выбирает хозяин комнаты до начала партии.');
+    if (typeof data?.enabled !== 'boolean') return fail(callback, 'Укажите, включено ли домашнее правило.');
+    if (game.startingToolbox !== data.enabled) {
+      game.startingToolbox = data.enabled;
+      for (const user of game.users.values()) user.ready = false;
+    }
+    if (typeof callback === 'function') callback({ ok: true });
+    broadcast(game);
+  });
   socket.on('toggle-ready', (_data, callback) => {
     const { game, player } = locate(socket);
     if (!game || game.status !== 'lobby') return fail(callback, 'Сейчас нельзя сменить готовность.');
@@ -987,7 +1022,12 @@ io.on('connection', socket => {
     for (const user of teamControllers) { user.heroIds = []; user.activeHeroId = null; }
     game.teamCharacters.forEach((character, index) => {
       const owner = teamControllers[index % teamControllers.length];
-      const hero = makeHero(character, owner.id); game.players.set(hero.id, hero);
+      const hero = makeHero(character, owner.id);
+      if (character === 'johnson' && game.startingToolbox) {
+        const index = game.equipmentDeck.findIndex(card => card.kind === 'toolbox');
+        if (index >= 0) hero.inventory.push(...game.equipmentDeck.splice(index, 1));
+      }
+      game.players.set(hero.id, hero);
       owner.heroIds.push(hero.id); if (!owner.activeHeroId) owner.activeHeroId = hero.id;
     });
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
@@ -1052,7 +1092,12 @@ io.on('connection', socket => {
       if (game.phase === 'equipment' && data.type === 'choose-supply' && player.heroIds.includes(game.equipmentTargetId)) player.activeHeroId = game.equipmentTargetId;
       const hero = game.players.get(player.activeHeroId);
       if (!hero || hero.controllerId !== player.id) return fail(callback, 'Сначала выберите своего активного героя.');
-      handleSurvivorAction(game, hero, data, callback);
+      if (data.actorId && data.actorId !== hero.id) return fail(callback, 'Активный герой сменился. Выберите действие ещё раз.');
+      const survivorTurn = game.phase === 'survivors';
+      handleSurvivorAction(game, hero, data, result => {
+        if (result.ok && survivorTurn && game.phase === 'survivors') advanceSurvivors(game);
+        if (typeof callback === 'function') callback(result);
+      });
     }
     broadcast(game);
   });

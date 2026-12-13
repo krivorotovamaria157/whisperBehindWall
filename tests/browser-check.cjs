@@ -30,13 +30,15 @@ async function selectHero(page, hero) {
 }
 async function finishTeam(page, game) {
   for (const hero of heroes(game)) {
-    // Сценарий концентрируется на активном герое; остальные основные действия отмечаются в тестовом состоянии.
-    if (!hero.acted) hero.acted = true;
+    if (!hero.acted) {
+      await selectHero(page, hero);
+      await page.locator('.map-room.reachable').first().click();
+      await until(() => hero.acted, 'Не завершилось перемещение героя');
+    }
     if (!hero.freeDone) {
       await selectHero(page, hero);
-      await page.waitForSelector('[data-action="finish-free"]');
       await page.click('[data-action="finish-free"]');
-      await until(() => hero.freeDone, `Дополнительные действия не завершены: ${hero.name}`);
+      await until(() => hero.freeDone, 'Не завершился ход героя');
     }
   }
 }
@@ -143,13 +145,19 @@ async function phase(page, text) {
   await survivor.click('[data-room="k3"]');
   await until(() => sofia.acted, 'София не переместилась');
   assert.equal(await survivor.locator('.noise-marker').count(), 0);
+  const hunter = [...game.players.values()].find(player => player.role === 'monster');
+  const pool = [...hunter.hand, ...game.killerDeck];
+  const sense = pool.find(card => card.kind === 'sense');
+  const vanish = pool.find(card => card.kind === 'vanish');
+  const payment = pool.find(card => card !== sense && card !== vanish);
+  hunter.hand = [sense, vanish, payment];
+  game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
   await supply(survivor, game); await phase(killer, 'Ход убийцы');
+  await killer.click('[data-kind="sense"]');
+  await killer.click('[data-action="sense:red"]');
+  await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
 
   // Два действия, оплата другой картой, планирование Призрака и скрытность.
-  const hunter = [...game.players.values()].find(player => player.role === 'monster');
-  const all = [...hunter.hand, ...game.killerDeck];
-  const vanish = all.find(card => card.kind === 'vanish'), payment = all.find(card => card.uid !== vanish.uid);
-  hunter.hand = [vanish, payment];
   await killer.click('[data-room="z4"]'); await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');

@@ -17,7 +17,7 @@ async function selectHero(page, heroId) {
 (async () => {
   const response = await fetch(base);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /game\.js\?v=8/);
+  assert.match(await response.text(), /game\.js\?v=9/);
   browser = await chromium.launch({ headless: true });
   const contextA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const contextB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -56,8 +56,11 @@ async function selectHero(page, heroId) {
   for (const heroId of heroIds) {
     await selectHero(host, heroId);
     await host.click('[data-room="k3"]');
-    await host.waitForSelector('[data-action="finish-free"]');
-    await host.click('[data-action="finish-free"]');
+    await host.waitForFunction(id => !document.querySelector(`[data-hero="${id}"].selected`) ||
+      document.querySelector('[data-action="finish-free"], [data-action^="equip:"]'), heroId);
+    if (await host.locator(`[data-hero="${heroId}"].selected`).count() && await host.locator('[data-action="finish-free"]').count()) {
+      await host.click('[data-action="finish-free"]');
+    }
   }
   await host.waitForSelector(`[data-action="equip:${heroIds[0]}"]`);
   await host.click(`[data-action="equip:${heroIds[0]}"]`);

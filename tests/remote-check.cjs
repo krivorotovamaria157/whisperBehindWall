@@ -38,7 +38,7 @@ async function selectHero(socket, heroId) {
   assert.equal(health.status, 200);
   assert.match(health.headers.get('content-type') || '', /application\/json/);
   const healthBody = await health.json();
-  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-5');
+  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-6');
   const preflight = await fetch(`${base}/socket.io/?EIO=4&transport=polling`, {
     method: 'OPTIONS',
     headers: {
@@ -78,7 +78,10 @@ async function selectHero(socket, heroId) {
   for (const heroId of heroIds) {
     await selectHero(survivor, heroId);
     assert.equal((await emit(survivor, 'game-action', { type: 'move', roomId: 'k3' })).ok, true);
-    assert.equal((await emit(survivor, 'game-action', { type: 'finish-free' })).ok, true);
+    await waitFor(survivor, s => s.players.find(hero => hero.id === heroId)?.acted);
+    if (survivor.latest.youId === heroId && !survivor.latest.players.find(hero => hero.id === heroId).freeDone) {
+      assert.equal((await emit(survivor, 'game-action', { type: 'finish-free', actorId: heroId })).ok, true);
+    }
   }
   await waitFor(survivor, s => s?.phase === 'equipment-target');
   assert.equal(killer.latest.noises.length, 0, 'Тихое движение не должно создавать шум');

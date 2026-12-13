@@ -14,7 +14,7 @@ Preserve the server exports `{ server, games }` for acceptance tests. The game i
 ## Runtime and browser contract
 
 - Node.js 18+, Socket.IO v4 namespace `/`, endpoint `/socket.io/`; polling GET/POST with EIO=4 is mandatory, WebSocket upgrade when available.
-- `GET /health` returns JSON `{ "ok": true, "rooms": <number>, "rules": "official-team-web-5" }` with JSON content type.
+- `GET /health` returns JSON `{ "ok": true, "rooms": <number>, "rules": "official-team-web-6" }` with JSON content type.
 - Origin reflection, no credentials; preserve CORS on polling, POST and OPTIONS. Browser callers include `http://localhost:7100`, `http://127.0.0.1:7100`, and `https://whisper-behind-wall-play.kimi.page`.
 - Four-character room codes and cryptographically random resume tokens. A user acts only for their own socket/session and controlled heroes.
 - Client events and acknowledgement callbacks: `create-game`, `join-game`, `resume-game`, `select-role`, `select-character`, `toggle-ready`, `start-game`, `game-action`, `leave-game`.
