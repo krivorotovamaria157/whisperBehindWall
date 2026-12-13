@@ -26,7 +26,7 @@ const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
 
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-7' }));
+app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-8' }));
 
 const token = () => crypto.randomBytes(24).toString('hex');
 const code = () => {

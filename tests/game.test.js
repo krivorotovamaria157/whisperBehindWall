@@ -371,11 +371,11 @@ test('владелец решает сбросить амулет при ран�
   assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-attack', defenseItemId: amulet.uid })).ok, false);
   assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-attack' })).ok, true);
   assert(target.inventory.includes(amulet));
-  target.hp = 2; target.position = 'z4'; await toMonster(m);
+  target.hp = 2; target.position = 's4'; await toMonster(m);
   const [roar, first, second] = killerCards(m.game, ['roar', 'pursuit', 'sense']);
-  m.game.barricades.set('z4|z5', 'monster');
-  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: roar.uid, roomId: 'z4', paymentIds: [first.uid, second.uid] })).ok, true);
-  assert.equal(hunter.position, 'z4'); assert.equal(target.hp, 2);
+  m.game.barricades.set('s4|z5', 'monster');
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: roar.uid, roomId: 's4', paymentIds: [first.uid, second.uid] })).ok, true);
+  assert.equal(hunter.position, 's4'); assert.equal(target.hp, 2);
   await waitFor(m.survivor, state => state?.pendingAmulet?.targetId === target.id);
   assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, false);
   assert.equal((await emit(m.survivor, 'game-action', { type: 'resolve-amulet', use: true })).ok, true);
@@ -419,7 +419,7 @@ test('планирование Призрака после действий ск
   const m = await match(1, { killer: 'ghost' }); await toMonster(m);
   const hunter = players(m.game, 'monster')[0], [vanish, payment] = killerCards(m.game, ['vanish', 'pursuit']);
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z3' })).ok, false);
-  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 's4' });
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z5' })).ok, false);
   await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z2' })).ok, true);
@@ -512,7 +512,7 @@ test('стоимость оплачивается выбранными ДРУГ�
 
 test('скрытая угроза Маньяка: выбор жертвы при раскрытии', async () => {
   const m = await match(1, { killer: 'maniac' }); await toMonster(m);
-  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' }); await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 's4' }); await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
   const [threat, pursuit] = killerCards(m.game, ['threat', 'pursuit']);
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: threat.uid, paymentIds: [pursuit.uid], roomId: 'z2' })).ok, true);
   await settleHandLimit(m); await toMonster(m);
@@ -526,9 +526,9 @@ test('Мимолётный ужас: игрок сам сбрасывает 2 к
   const m = await match(1, { killer: 'ghost' }); m.game.killerLevel = 2; await toMonster(m);
   const hunter = players(m.game, 'monster')[0];
   const [fleeting, pursuit, sense, scream] = killerCards(m.game, ['fleeting', 'pursuit', 'sense', 'scream']);
-  m.game.barricades.set('z4|z5', 'monster');
-  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fleeting.uid, paymentIds: [], roomId: 'z4' })).ok, true);
-  assert.equal(hunter.position, 'z4'); assert.equal(m.game.barricades.has('z4|z5'), false);
+  m.game.barricades.set('s4|z5', 'monster');
+  assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fleeting.uid, paymentIds: [], roomId: 's4' })).ok, true);
+  assert.equal(hunter.position, 's4'); assert.equal(m.game.barricades.has('s4|z5'), false);
   assert.equal(m.game.ghostSearchOffer, true);
   assert.equal((await emit(m.killer, 'game-action', { type: 'ghost-search', discardIds: [pursuit.uid, sense.uid] })).ok, true);
   assert.equal(m.game.ghostSearchOffer, false); assert.deepEqual(hunter.hand.map(card => card.uid), [scream.uid]);
@@ -546,7 +546,7 @@ test('Фатальный удар скрывает Маньяка и при ра
   const [first, second] = killerCards(m.game, ['pursuit', 'sense']);
   const fatal = { uid: 'fatal-test', kind: 'fatal', ...require('../public/content').cards.fatal };
   hunter.hand.push(fatal);
-  await emit(m.killer, 'game-action', { type: 'move', roomId: 'z4' });
+  await emit(m.killer, 'game-action', { type: 'move', roomId: 's4' });
   await emit(m.killer, 'game-action', { type: 'move', roomId: 'z5' });
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: fatal.uid, paymentIds: [first.uid, second.uid], roomId: 'z2' })).ok, true);
   assert.equal(hunter.position, 'z2'); assert.equal(m.game.killerHidden, true);
@@ -761,6 +761,33 @@ test('Смерть до прибытия помощи завершает игр�
   assert.equal(m.game.winner, 'monster');
   assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, false);
   assert.equal(m.game.radio.countdown, 1);
+});
+
+test('Дверь Оранжерея–Сарай и открытые тропы у Сада', async () => {
+  const { neighbors, doors, doorMarks } = require('../public/manor');
+  assert(neighbors.z4.includes('z3')); assert(!neighbors.z4.includes('z5'));
+  assert.equal(doors.length, 17); assert.equal(Object.keys(doorMarks).length, doors.length);
+  for (const edge of ['z1|z2', 'z2|z3', 'z3|z5']) assert(!doorMarks[edge]);
+  const m = await match();
+  const hero = players(m.game, 'survivor')[0];
+  hero.position = 'z4';
+  m.game.barricades.set('z3|z4', 'monster');
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'move', roomId: 'z3' })).ok, false);
+  assert(!hero.acted);
+  m.game.barricades.clear();
+  await act(m, hero, { type: 'move', roomId: 'z5' });
+});
+
+test('В Гостиной убийца блокирует ремонт и не видит шестерёнки', async () => {
+  const m = await match();
+  const hero = players(m.game, 'survivor')[0];
+  hero.position = players(m.game, 'monster')[0].position = 's1';
+  m.game.radio.progress = 3;
+  await emit(m.survivor, 'game-action', { type: 'select-hero', heroId: hero.id });
+  await waitFor(m.killer, s => s.killerPosition === 's1');
+  assert.equal(m.killer.latest.radio.progress, null);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'repair' })).ok, false);
+  assert.equal(m.game.radio.progress, 3); assert(!hero.acted);
 });
 
 test.after(async () => {

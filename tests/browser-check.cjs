@@ -143,7 +143,11 @@ async function phase(page, text) {
   assert.equal(await killer.locator('#deduction-notes').inputValue(), 'Начали в К1. Проверить красную зону.');
 
   // Произвольный выбор активного героя, тихое движение и экипировка всей команды.
-  await survivor.click('[data-room="k3"]');
+  // A corner of the printed corridor that was outside the old rectangular button.
+  const board = survivor.locator('#map-rooms');
+  await board.scrollIntoViewIfNeeded();
+  const box = await board.boundingBox();
+  await survivor.mouse.click(box.x + box.width * 106 / 413, box.y + box.height * 183 / 320);
   await until(() => sofia.acted, 'София не переместилась');
   assert.equal(await survivor.locator('.noise-marker').count(), 0);
   const hunter = [...game.players.values()].find(player => player.role === 'monster');
@@ -159,7 +163,7 @@ async function phase(page, text) {
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
 
   // Два действия, оплата другой картой, планирование Призрака и скрытность.
-  await killer.click('[data-room="z4"]'); await killer.click('[data-room="z5"]');
+  await killer.click('[data-room="s4"]'); await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);

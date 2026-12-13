@@ -38,7 +38,7 @@ async function selectHero(socket, heroId) {
   assert.equal(health.status, 200);
   assert.match(health.headers.get('content-type') || '', /application\/json/);
   const healthBody = await health.json();
-  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-7');
+  assert.equal(healthBody.ok, true); assert.equal(healthBody.rules, 'official-team-web-8');
   const preflight = await fetch(`${base}/socket.io/?EIO=4&transport=polling`, {
     method: 'OPTIONS',
     headers: {
@@ -91,7 +91,7 @@ async function selectHero(socket, heroId) {
   assert.equal((await emit(survivor, 'game-action', { type: 'choose-supply', choice: -1 })).ok, true);
   await waitFor(killer, s => s?.phase === 'monster');
   assert.equal((await emit(killer, 'game-action', { type: 'move', roomId: 'k1' })).ok, false);
-  assert.equal((await emit(killer, 'game-action', { type: 'move', roomId: 'z4' })).ok, true);
+  assert.equal((await emit(killer, 'game-action', { type: 'move', roomId: 's4' })).ok, true);
   await waitFor(killer, s => s?.killerActions === 1);
   assert.equal((await emit(killer, 'game-action', { type: 'search' })).ok, true);
   assert.equal((await emit(killer, 'game-action', { type: 'end-turn' })).ok, true);

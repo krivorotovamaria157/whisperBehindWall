@@ -136,3 +136,11 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .room-flags svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 .item-art:has(svg) { display: grid; place-items: center; background: radial-gradient(ellipse, #625039, #28241e); }
 .item-art svg { width: 65%; height: 65%; fill: none; stroke: #e5cc99; stroke-width: 1.4; stroke-linejoin: round; }
+
+/* The button itself follows the printed room. Labels and tokens remain keyboard-accessible through it. */
+#map-rooms .map-room { transform: none; padding: 0; border: 0; }
+.room-face { position: absolute; pointer-events: none; }
+#map-rooms .map-room.reachable { background: #e8ba5026; box-shadow: none; }
+#map-rooms .map-room.reachable .room-name { border-color: #ffd47c; }
+#map-rooms .map-room:focus-visible, #map-rooms .map-room.reachable:hover { background: #f8d17855; }
+#barricade-lines g { stroke-width: 1.4; }

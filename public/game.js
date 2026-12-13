@@ -166,10 +166,14 @@
     event.currentTarget.setAttribute('aria-pressed', String(zoomed));
     event.currentTarget.textContent = zoomed ? 'Обычный масштаб' : 'Увеличить план';
   });
+  let previousRoomsMarkup;
   function renderMap() {
     const position = currentPosition(), reachable = reachableRooms();
-    $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => { const [a, b] = edge.split('|'), one = roomById(a), two = roomById(b), x = (one.x + two.x) * 250, y = (one.y + two.y) * 150; return `<g class="${owner}" transform="translate(${x} ${y})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-14-7 14 7M-14 7 14-7"/><rect x="-18" y="-3" width="36" height="6"/></g>`; }).join('');
-    $('#map-rooms').innerHTML = MANOR.rooms.map(room => {
+    $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => {
+      const [x, y, angle] = MANOR.doorMarks[edge];
+      return `<g class="${owner}" transform="translate(${x} ${y}) rotate(${angle})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-9-3 9 3M-9 3 9-3"/><rect x="-12" y="-2" width="24" height="4"/></g>`;
+    }).join('');
+    const roomsMarkup = MANOR.rooms.map(room => {
       const tokens = [];
       if (!isMonster()) {
         state.players.filter(p => p.role === 'survivor' && p.position === room.id).forEach(player => tokens.push(`<span class="token ${player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 1 ? ' · ранен' : ''}">${esc(CONTENT.survivors[player.character].name.slice(0, 1))}</span>`));
@@ -184,9 +188,19 @@
         room.secretPassage && ['passage', 'Проход ' + room.secretPassage],
         room.id === 'z3' && ['tools', 'Склад инструментов · только в варианте «Есть план!»']].filter(Boolean);
       const flags = features.map(([symbol, label]) => `<span title="${label}">${icon(symbol)}${symbol === 'search' ? 'Поиск' : ''}</span>`).join('');
-      const geometry = `left:${room.x * 100}%;top:${room.y * 100}%;width:${room.w * 100}%;height:${room.h * 100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-shade"></span><span class="room-code">${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></button>`;
+      const points = MANOR.outlines[room.id];
+      const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+      const left = Math.min(...xs), top = Math.min(...ys);
+      const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+      const shape = points.map(([x, y]) => `${100*(x-left)/width}% ${100*(y-top)/height}%`).join(',');
+      const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
+      const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-face" style="${face}"><span class="room-shade"></span><span class="room-code">${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
+    if (roomsMarkup !== previousRoomsMarkup) {
+      $('#map-rooms').innerHTML = roomsMarkup;
+      previousRoomsMarkup = roomsMarkup;
+    }
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
     $('#map-instruction').textContent = pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? `«${selectedCard.name}»: выберите золотую цель` : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Клик по золотой локации — перемещение' : 'Выберите действие справа';
     $('#board-name').textContent = isMonster() ? `${state.killerName} · план особняка` : 'Планшет выживших · оригинальный план особняка';
@@ -371,7 +385,8 @@
   }
   function renderGame() {
     setScreen('game'); $('#phase-title').textContent = state.phase === 'escape' ? 'Отступление после столкновения' : state.phase === 'monster' ? 'Ход убийцы' : state.phase === 'equipment-target' ? 'Выбор получателя экипировки' : state.phase === 'equipment' ? 'Экипировка' : state.phase === 'survivors' ? (isMonster() ? 'Выжившие действуют' : 'Ход выживших') : 'Партия окончена';
-    $('#round-number').textContent = state.round; $('#key-count').textContent = `${state.keysFound} / 5`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#strength-count').textContent = state.killerStrength;
+    $('#round-number').textContent = state.round; $('#key-count').textContent = `${state.keysFound} / 5`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? 'Прогресс скрыт' : `${state.radio.progress} / 5`; $('#radio-count').title = state.radio.progress === null ? 'Убийца не видит ход ремонта даже в гостиной. Его присутствие мешает чинить передатчик.' : '';
+    $('#strength-count').textContent = state.killerStrength;
     renderMap(); renderActions();
     $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
     const combat = state.lastCombat; $('#combat-result').classList.toggle('hidden', !combat);

@@ -17,7 +17,7 @@ async function selectHero(page, heroId) {
 (async () => {
   const response = await fetch(base);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /game\.js\?v=10/);
+  assert.match(await response.text(), /game\.js\?v=11/);
   browser = await chromium.launch({ headless: true });
   const contextA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const contextB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -67,8 +67,8 @@ async function selectHero(page, heroId) {
   await host.waitForSelector('[data-action="supply-skip"]'); await host.click('[data-action="supply-skip"]');
   await guest.waitForFunction(() => document.querySelector('#phase-title')?.textContent === 'Ход убийцы');
   assert.equal(await guest.locator('.token:not(.killer-token)').count(), 0);
-  await guest.click('[data-room="z4"]');
-  await host.waitForSelector('[data-room="z4"] .killer-token:not(.last-seen)', { state: 'attached' });
+  await guest.click('[data-room="s4"]');
+  await host.waitForSelector('[data-room="s4"] .killer-token:not(.last-seen)', { state: 'attached' });
   assert.equal(errors.length, 0, errors.join('\n'));
   console.log(`Публичная игра проверена анонимно: ${base}; команда из трёх героев, приглашение ${invite}.`);
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
