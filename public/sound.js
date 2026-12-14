@@ -19,6 +19,10 @@ window.WhisperSound = (() => {
     [38, 45, 62], [31, 46], [33, 52], [33, 50, 58]
   ];
 
+  // A slow upper line keeps the harmony audible on speakers with little bass.
+  const menuChoir = [65, 64, 62, 58, 60, 63, 61, 62];
+  const gameChoir = [62, 63, 62, 60, 57, 58, 61, 57];
+
   function note(bus, at, midi, level, attack, length, cents = 0) {
     const source = context.createOscillator();
     source.frequency.value = 440 * 2 ** ((midi - 69 + cents / 100) / 12);
@@ -44,6 +48,11 @@ window.WhisperSound = (() => {
     note(music, at, bass + 12, .007, 5, span * 2, -6);
     note(music, at + .7, inner, .008, 4, span * 1.8);
     note(music, at + .9, inner, .005, 5, span * 1.7, 7);
+    // Stagger the voices so the swell fills the spaces between the bells.
+    const pitch = (inGame ? gameChoir : menuChoir)[bar];
+    note(music, at + 1.2, pitch, .006, 3.8, span * 1.35, -3);
+    note(music, at + 2, pitch, .0035, 4.5, span * 1.28, 4);
+    note(music, at + 2.4, pitch + 12, .0014, 3.5, span, -2);
     bells.forEach((pitch, i) => {
       const when = at + 2.8 + i * 2.4;
       note(music, when, pitch, .004, .35, 6);
@@ -65,7 +74,7 @@ window.WhisperSound = (() => {
     }
     if (!enabled || !musicEnabled || document.hidden) return;
     music = context.createGain();
-    music.gain.value = inGame ? .48 : .85;
+    music.gain.value = inGame ? 1.22 : 1.45;
     music.connect(duck);
     nextBar = bar = 0;
     scheduleMusic();
@@ -132,7 +141,7 @@ window.WhisperSound = (() => {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
       duck.gain.cancelScheduledValues(now);
-      duck.gain.setTargetAtTime(.22, now, .035);
+      duck.gain.setTargetAtTime(.12, now, .025);
       duck.gain.setTargetAtTime(1, recoverAt, .85);
     }
 
