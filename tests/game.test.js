@@ -984,3 +984,355 @@ test('На распутье: после гибели продолжаем, у п
   assert.equal(next.keys, 1);
   assert.equal(victim.keys, 0);
 });
+
+// Exercise the public lobby and game events across all legal variant settings.
+for (const killer of ['ghost', 'butcher', 'maniac']) {
+  for (const crossroads of [false, true]) {
+    for (const plans of [false, true]) {
+      for (let difficulty = 0; difficulty <= 4; difficulty++) {
+        test(`Variants: ${killer}, difficulty ${difficulty}, crossroads ${crossroads}, plans ${plans}`, async () => {
+          for (const count of crossroads ? [3] : [1, 2, 3]) {
+            const m = await match(count, { killer, variants: { difficulty, crossroads, plans } });
+            try {
+              const team = players(m.game, 'survivor');
+              const hunter = players(m.game, 'monster')[0];
+              assert.equal(m.survivor.latest.routes.length, plans ? 2 : 0);
+              assert.equal(new Set(m.survivor.latest.routes.map(plan => plan.id)).size, plans ? 2 : 0);
+              assert.deepEqual(m.killer.latest.routes, []);
+              if (difficulty) {
+                assert.equal(m.game.phase, 'skills');
+                const choices = difficulty - 1;
+                assert.equal(hunter.offers.length, choices * 2);
+                assert.equal(new Set(team.flatMap(hero => hero.offers)).size, 6);
+                assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, false);
+                for (const skill of hunter.offers.slice(0, choices)) {
+                  const pick = { type: 'skill', heroId: hunter.id, skill };
+                  assert.equal((await emit(m.survivor, 'game-action', pick)).ok, false);
+                  assert.ok((await emit(m.killer, 'game-action', pick)).ok);
+                  assert.equal((await emit(m.killer, 'game-action', pick)).ok, false);
+                }
+                for (const hero of team) {
+                  const owner = heroSocket(m, hero);
+                  const other = m.survivors.find(socket => socket !== owner);
+                  const pick = { type: 'skill', heroId: hero.id, skill: hero.offers[0] };
+                  if (other) assert.equal((await emit(other, 'game-action', pick)).ok, false);
+                  assert.deepEqual(owner.latest.killerSkills, []);
+                  assert.ok((await emit(owner, 'game-action', pick)).ok);
+                  assert.equal((await emit(owner, 'game-action', pick)).ok, false);
+                }
+                await waitFor(m.killer, state => state.phase === 'survivors');
+                await waitFor(m.survivor, state => state.phase === 'survivors');
+                assert.equal(m.survivor.latest.killerSkills.length, choices);
+                assert.ok(m.killer.latest.players.every(p => !p.skill && !p.maxSlots && !p.inventory && !p.keys));
+                assert.equal(hunter.hand.length, hunter.skills.includes('reserve') ? 3 : 2);
+                for (const hero of team) {
+                  assert.equal(hero.fear, Number(hunter.skills.includes('dread') && hero.skill !== 'calm'));
+                }
+              }
+              assert.equal(m.game.phase, 'survivors');
+              for (const hero of team) {
+                await act(m, hero, { type: 'move', roomId: 'k3' });
+                if (!hero.freeDone) assert.ok((await emit(heroSocket(m, hero), 'game-action', { type: 'finish-free' })).ok);
+              }
+              if (crossroads) {
+                const recipient = m.game.players.get(m.game.first);
+                assert.equal(m.game.equipmentTargetId, recipient.id);
+                const owner = heroSocket(m, recipient);
+                const other = m.survivors.find(socket => socket !== owner);
+                const discard = { type: 'choose-supply', choice: -1 };
+                assert.equal((await emit(other, 'game-action', discard)).ok, false);
+                assert.ok((await emit(owner, 'game-action', discard)).ok);
+                assert.equal(m.game.first, team[(team.indexOf(recipient) + 1) % 3].id);
+              } else await skipEquipment(m);
+              await endMonster(m);
+              assert.equal(m.game.round, 2);
+            } finally {
+              for (const socket of [...m.survivors, m.killer]) socket.close();
+            }
+          }
+        });
+      }
+    }
+  }
+}
+
+const individual = { difficulty: 0, crossroads: true, plans: false };
+
+test('Crossroads rejects fewer than four, guest changes and mid-game switches', async () => {
+  const host = client(), guest = client();
+  const created = await emit(host, 'create-game', { name: 'Host', role: 'survivor' });
+  await emit(guest, 'join-game', { code: created.code, role: 'monster', name: 'Guest' });
+  assert.equal((await emit(guest, 'set-variants', individual)).ok, false);
+  assert.equal((await emit(host, 'set-variants', { ...individual, difficulty: 5 })).ok, false);
+  await emit(host, 'toggle-ready');
+  assert.ok((await emit(host, 'set-variants', individual)).ok);
+  assert.ok([...games.get(created.code).users.values()].every(player => !player.ready));
+  for (const socket of [host, guest]) await emit(socket, 'toggle-ready');
+  assert.equal((await emit(host, 'start-game')).ok, false);
+  const m = await match();
+  assert.equal((await emit(m.survivor, 'set-variants', individual)).ok, false);
+});
+
+test('Crossroads: choosing a plan, switching, skipping and locking the reward', async () => {
+  const m = await match(3, { variants: { ...individual, plans: true } });
+  const team = players(m.game, 'survivor');
+  const [a, b] = m.game.routes;
+  m.game.equipmentDeck = [];
+  async function step(plan, expected) {
+    const owner = heroSocket(m, m.game.players.get(m.game.first));
+    const other = m.survivors.find(socket => socket !== owner);
+    for (const [index, route] of m.game.routes.entries()) {
+      team[index].position = route.steps[route.id === m.game.route ? m.game.progress : 0];
+    }
+    await finishTeam(m);
+    assert.equal(m.game.phase, 'plans');
+    const pick = { type: 'plan', plan };
+    assert.equal((await emit(other, 'game-action', pick)).ok, false);
+    assert.equal((await emit(m.killer, 'game-action', pick)).ok, false);
+    assert.ok((await emit(owner, 'game-action', pick)).ok);
+    assert.equal(m.game.progress, expected);
+    assert.equal((await emit(owner, 'game-action', pick)).ok, false);
+    if (m.game.status === 'playing') await endMonster(m);
+  }
+  await step(a.id, 1);
+  await step('skip', 1);
+  assert.equal(m.game.route, a.id);
+  for (let i = 1; i <= b.steps.length; i++) await step(b.id, i);
+  assert.equal(m.game.reward, b.id);
+  await waitFor(m.survivor, state => state.routes.length === 1);
+  if (b.id === 'rescue') assert.equal(m.game.winner, 'survivors');
+  else {
+    await finishTeam(m);
+    assert.equal(m.game.phase, 'monster');
+  }
+});
+
+test('Crossroads: exchange, personal keys, secret exit and spectator restrictions', async () => {
+  const m = await match(3, { variants: individual });
+  const [first, second, third] = players(m.game, 'survivor');
+  first.keys = 1;
+  second.keys = 2;
+  const give = { type: 'give-key', targetId: second.id };
+  second.position = 'k3';
+  assert.equal((await emit(m.survivor, 'game-action', give)).ok, false);
+  second.position = 'k1';
+  assert.ok((await emit(m.survivor, 'game-action', give)).ok);
+  assert.equal(first.keys, 0);
+  assert.equal(second.keys, 3);
+  assert.equal((await emit(m.survivor, 'game-action', give)).ok, false);
+  second.position = 'z5';
+  first.inventory.push(take(m.game, 'map'));
+  m.game.equipmentDeck = [];
+  await finishTeam(m);
+  await endMonster(m);
+  assert.ok(!second.escaped);
+  first.position = second.position;
+  assert.ok((await emit(m.survivor, 'game-action', { type: 'exchange', targetId: second.id, itemId: first.inventory[0].uid })).ok);
+  await finishTeam(m);
+  await endMonster(m);
+  assert.ok(second.escaped);
+  assert.equal((await emit(heroSocket(m, second), 'game-action', { type: 'move', roomId: 's4' })).ok, false);
+  await emit(heroSocket(m, second), 'leave-game');
+  assert.equal(m.game.status, 'playing');
+  assert.ok(third.hp);
+});
+
+test('Crossroads: panic cannot leave a dead defender blocking the round', async () => {
+  const m = await match(3, { killer: 'ghost', variants: individual });
+  const victim = players(m.game, 'survivor')[0];
+  const hunter = players(m.game, 'monster')[0];
+  victim.hp = 1;
+  victim.fear = 2;
+  victim.position = hunter.position;
+  m.game.killerLevel = 3;
+  hunter.hand.push(m.game.killerDeck.shift());
+  m.game.equipmentDeck = [];
+  await finishTeam(m);
+  assert.ok((await emit(m.killer, 'game-action', { type: 'search' })).ok);
+  assert.equal(m.game.pendingAttack.targetIds[0], victim.id);
+  assert.ok((await emit(m.killer, 'game-action', { type: 'panic-wound', discardIds: hunter.hand.map(card => card.uid) })).ok);
+  assert.equal(victim.hp, 0);
+  assert.equal(m.game.pendingAttack, null);
+  assert.equal(m.game.killerLevel, 4);
+  assert.equal(m.game.phase, 'survivors');
+});
+
+for (const deaths of [0, 1, 2, 3]) {
+  test(`Crossroads: rescue and victory credits with ${deaths} deaths`, async () => {
+    const m = await match(3, { killer: 'ghost', variants: individual });
+    const team = players(m.game, 'survivor');
+    m.game.equipmentDeck = [];
+    await finishTeam(m);
+    for (const hero of team.slice(0, deaths)) {
+      hero.hp = 1;
+      hero.fear = 1;
+    }
+    const hunter = players(m.game, 'monster')[0];
+    const payment = killerCards(m.game, ['sense', 'scream']);
+    hunter.hand = [...payment, { ...require('../public/content').cards.soul, kind: 'soul', uid: 'soul' }];
+    const response = await emit(m.killer, 'game-action', {
+      type: 'play-card', cardId: 'soul', paymentIds: payment.map(card => card.uid)
+    });
+    assert.ok(response.ok, response.error);
+    assert.equal(m.game.killerLevel, 1 + deaths);
+    if (deaths < 3) {
+      assert.equal(m.game.status, 'playing');
+      m.game.radio.complete = true;
+      m.game.radio.countdown = 1;
+      await endMonster(m);
+      assert.match(m.game.endReason, /Спасатели/);
+    } else assert.match(m.game.endReason, /Непобедимый/);
+    assert.equal(m.game.winner, ['survivors','survivors','shared','monster'][deaths]);
+    for (const hero of team) assert.equal(m.game.endReason.includes(hero.name), hero.hp > 0);
+    assert.equal(m.game.endReason.includes('Призрак'), deaths >= 2);
+  });
+}
+
+test('Plan victory overrides two deaths and excludes fallen heroes', async () => {
+  const m = await match(3, { variants: { ...individual, plans: true } });
+  const [a, b, last] = players(m.game, 'survivor');
+  m.game.first = a.id;
+  a.hp = b.hp = 0;
+  m.game.routes = [{ id: 'rescue', steps: ['k1'], name: 'Эвакуация' }];
+  m.game.equipmentDeck = [];
+  last.acted = true;
+  const owner = heroSocket(m, last);
+  assert.ok((await emit(owner, 'game-action', { type: 'finish-free' })).ok);
+  assert.equal(m.game.phase, 'plans');
+  assert.ok((await emit(owner, 'game-action', { type: 'plan', plan: 'rescue' })).ok);
+  assert.equal(m.game.winner, 'survivors');
+  assert.ok(m.game.endReason.includes(last.name));
+  assert.ok(!m.game.endReason.includes(a.name) && !m.game.endReason.includes(b.name));
+});
+
+test('Crossroads: token skips eliminated heroes, loot respects capacity, barricade names actor', async () => {
+  const m = await match(3, { variants: individual });
+  const [a, b, last] = players(m.game, 'survivor');
+  m.game.first = a.id;
+  a.hp = 0;
+  b.escaped = true;
+  const owner = heroSocket(m, last);
+  const card = take(m.game, 'map');
+  a.inventory = [card];
+  const loot = { type: 'loot', targetId: a.id, itemId: card.uid };
+  last.position = 'k3';
+  assert.equal((await emit(owner, 'game-action', loot)).ok, false);
+  last.position = 'k1';
+  last.inventory = m.game.equipmentDeck.splice(0, 3);
+  assert.equal((await emit(owner, 'game-action', loot)).ok, false);
+  last.inventory.pop();
+  assert.ok((await emit(owner, 'game-action', loot)).ok);
+  assert.equal((await emit(owner, 'game-action', loot)).ok, false);
+  assert.ok(last.inventory.includes(card));
+  m.game.barricades.set('k1|k2', 'monster');
+  const removed = await emit(owner, 'game-action', { type: 'unbarricade', roomId: 'k2' });
+  assert.ok(removed.ok, removed.error);
+  if (!last.freeDone) await emit(owner, 'game-action', { type: 'finish-free' });
+  assert.equal(m.game.equipmentTargetId, last.id);
+  await waitFor(m.killer, state => state.log.some(entry => entry.text.includes(last.name) && entry.text.includes('баррикаду')));
+});
+
+test('Quiet search, extra slots and a silent equipment deal', async () => {
+  const m = await match();
+  const [, hero] = players(m.game, 'survivor');
+  hero.position = 'k2';
+  hero.skill = 'silent';
+  m.game.searchDeck.unshift(m.game.searchDeck.pop());
+  await act(m, hero, { type: 'search' }, true);
+  assert.equal(m.game.noises.length, 0);
+  hero.skill = 'pack';
+  m.game.reward = 'decoy';
+  m.game.equipmentDeck.unshift(take(m.game, 'key'));
+  await finishTeam(m);
+  await skipEquipment(m);
+  assert.equal(m.game.noises.length, 0);
+  assert.equal(m.survivor.latest.players.find(p => p.id === hero.id).maxSlots, 5);
+});
+
+test('Mechanic and signal stack, capped at five, empty search deck does not block repair', async () => {
+  const m = await match(3, { variants: individual });
+  const [hero] = players(m.game, 'survivor');
+  hero.position = 's1';
+  hero.skill = 'mechanic';
+  m.game.reward = 'signal';
+  m.game.searchDeck = [];
+  await act(m, hero, { type: 'repair' });
+  assert.equal(m.game.radio.progress, 3);
+  assert.ok(!hero.pendingSearch);
+  await finishTeam(m);
+  const owner = heroSocket(m, m.game.players.get(m.game.first));
+  await emit(owner, 'game-action', { type: 'choose-supply', choice: -1 });
+  await endMonster(m);
+  await act(m, hero, { type: 'repair' });
+  assert.equal(m.game.radio.progress, 5);
+  assert.equal(m.game.radio.countdown, 5);
+});
+
+test('Combat modifiers: first use, permanent effects, wound and round thresholds', async () => {
+  for (const round of [5, 6]) {
+    const m = await match(1, { killer: 'ghost' });
+    const [hero] = players(m.game, 'survivor');
+    const hunter = players(m.game, 'monster')[0];
+    await toMonster(m);
+    m.game.round = round;
+    hero.position = hunter.position;
+    hero.skill = round === 5 ? 'lucky' : 'guard';
+    hero.hp = 1;
+    m.game.reward = 'shelter';
+    hunter.skills = ['force', 'night', 'pursuit', 'ambush'];
+    await emit(m.killer, 'game-action', { type: 'search' });
+    const response = await emit(m.survivor, 'game-action', { type: 'resolve-attack' });
+    assert.ok(response.ok, response.error);
+    assert.equal(m.game.lastCombat.strength, round === 5 ? 6 : 7);
+    assert.equal(m.game.lastCombat.itemBonus, round === 5 ? 3 : 2);
+    assert.equal(hunter.spent, true);
+    assert.equal(Boolean(hero.spent), round === 5);
+  }
+});
+
+test('Reconnect during draft preserves private choices and consumes calm only once', async () => {
+  const m = await match(1, { killer: 'ghost', variants: { difficulty: 2, crossroads: false, plans: true } });
+  const host = client();
+  const oldDraft = m.survivor.latest.drafts;
+  assert.ok((await emit(host, 'resume-game', { code: m.code, token: m.token })).ok);
+  await waitFor(host, state => state?.phase === 'skills');
+  assert.deepEqual(host.latest.drafts, oldDraft);
+  const hunter = players(m.game, 'monster')[0];
+  const team = players(m.game, 'survivor');
+  const skills = ['calm', 'mechanic', 'guard'];
+  hunter.offers = ['dread', 'reserve'];
+  for (const [index, hero] of team.entries()) {
+    hero.offers = [skills[index]];
+    assert.ok((await emit(host, 'game-action', { type: 'skill', heroId: hero.id, skill: skills[index] })).ok);
+  }
+  assert.ok((await emit(m.killer, 'game-action', { type: 'skill', skill: 'dread' })).ok);
+  assert.deepEqual(team.map(hero => hero.fear), [0, 1, 1]);
+  assert.ok(team[0].spent);
+  team[0].position = hunter.position;
+  m.game.equipmentDeck = [];
+  for (const hero of team) {
+    hero.acted = true;
+    assert.ok((await emit(host, 'game-action', { type: 'select-hero', heroId: hero.id })).ok);
+    assert.ok((await emit(host, 'game-action', { type: 'finish-free' })).ok);
+  }
+  assert.ok((await emit(m.killer, 'game-action', { type: 'search' })).ok);
+  assert.equal(team[0].fear, 1);
+});
+
+test('Hero and killer first-defense bonuses expire together', async () => {
+  const m = await match(1, { killer: 'ghost' });
+  const [hero] = players(m.game, 'survivor');
+  const hunter = players(m.game, 'monster')[0];
+  hunter.skills = ['ambush'];
+  hero.skill = 'lucky';
+  hero.position = hunter.position;
+  m.game.equipmentDeck = [];
+  for (let turn = 0; turn < 2; turn++) {
+    await finishTeam(m);
+    assert.ok((await emit(m.killer, 'game-action', { type: 'search' })).ok);
+    assert.ok((await emit(m.survivor, 'game-action', { type: 'resolve-attack' })).ok);
+    assert.equal(m.game.lastCombat.strength, turn ? 2 : 4);
+    assert.equal(m.game.lastCombat.itemBonus, turn ? 0 : 2);
+    if (!turn) assert.ok((await emit(m.survivor, 'game-action', { type: 'skip-escape' })).ok);
+  }
+});

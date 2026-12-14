@@ -177,7 +177,7 @@ function setupVariants(game, killer) {
 function chooseSkill(game, user, data, callback) {
   const killer = monster(game);
   const actor = user === killer ? killer : game.players.get(data.heroId);
-  if (data.type !== 'skill' || !actor || (actor !== killer && actor.controllerId !== user.id) ||
+  if (data.type !== 'skill' || !actor || (user !== killer && (actor.role !== 'survivor' || actor.controllerId !== user.id)) ||
       !actor.offers?.includes(data.skill)) return fail(callback, 'Выберите предложенный навык своего персонажа.');
   if (actor === killer) {
     killer.skills.push(data.skill);
@@ -309,7 +309,7 @@ function broadcast(game) {
       ready: p.ready, connected: p.role === 'survivor' ? game.users.get(p.controllerId)?.connected !== false : p.connected,
       escaped: Boolean(p.escaped),
       ...(!isMonster ? { keys: p.keys || 0, silent: p.skill === 'silent', skill: heroSkills[p.skill], spent: p.spent } : {}),
-      hp: p.hp, fear: p.fear, maxSlots: p.role === 'survivor' ? maxSlots(p) : null,
+      hp: p.hp, fear: p.fear, maxSlots: !isMonster && p.role === 'survivor' ? maxSlots(p) : null,
       ...(!isMonster ? { acted: p.acted, freeDone: p.freeDone, escapeAvailable: p.escapeAvailable } : {}),
       ...(isMonster ? { handCount: p.role === 'monster' ? p.hand?.length || 0 : undefined } : { inventory: p.inventory.map(publicItem) }),
       ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
@@ -450,8 +450,9 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
   addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger');
   if (!target.hp && game.crossroads) {
     addLog(game, target.name + ' погибает. Предметы остались в комнате.', 'danger');
-    if (!alive(game).length) return finishCrossroads(game);
+    if (game.panicOffer === target.id) game.panicOffer = null;
     levelUp(game);
+    if (!alive(game).length) return finishCrossroads(game);
     return;
   }
   if (target.hp <= 0) endGame(game, 'monster', `${characterName(monster(game))} побеждает. ${cause}. Смертельное ранение: ${characterName(target)}. Локация: ${roomName(target.position)}.`);
@@ -597,6 +598,7 @@ function beginAttack(game, cause = 'Поиск в локации') {
 function beginEscape(game) {
   game.pendingAttack = null;
   game.phase = 'escape';
+  game.panicOffer = null;
   const participants = alive(game).filter(hero => hero.position === monster(game).position);
   if (!participants.length) return finishMonsterTurn(game);
   for (const hero of participants) hero.escapeAvailable = true;
@@ -1062,10 +1064,18 @@ function handleMonsterAction(game, player, data, callback) {
     if (typeof callback === 'function') callback({ ok: true, message: `Осталось баррикад уровня: ${game.maniacBarricades}.` });
     return;
   }
-  if (data.type === 'panic-wound' && game.panicOffer) {
+  if (data.type === 'panic-wound' && game.phase === 'monster' && game.panicOffer) {
     if (!discardKillerCards(game, 3, data.discardIds)) return fail(callback, 'Выберите ровно 3 карты руки для сброса.');
     const target = alive(game).find(p => p.id === game.panicOffer); game.panicOffer = null;
-    if (target) wound(game, target, 1, 'panic', 'Способность Призрака третьего уровня при панике');
+    if (target) {
+      wound(game, target, 1, 'panic', 'Способность Призрака третьего уровня при панике');
+      if (!target.hp && game.pendingAttack) {
+        const pending = game.pendingAttack;
+        pending.targetIds = pending.targetIds.filter(id => id !== target.id);
+        if (pending.targetIds.length) focusHero(game, pending.targetIds[0]);
+        else beginEscape(game);
+      }
+    }
     if (typeof callback === 'function') callback({ ok: true, message: 'Паника превращена в ранение.' });
     return;
   }
