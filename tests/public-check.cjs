@@ -17,7 +17,7 @@ async function selectHero(page, heroId) {
 (async () => {
   const response = await fetch(base);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /game\.js\?v=13/);
+  assert.match(await response.text(), /game\.js\?v=14/);
   browser = await chromium.launch({ headless: true });
   const contextA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const contextB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

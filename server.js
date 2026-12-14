@@ -106,8 +106,14 @@ const makeEquipmentDeck = () => shuffle([
 const makeKillerDeck = character => shuffle(killerDeckLists[character].flatMap(([kind, count]) =>
   Array.from({ length: count }, () => killerCard(kind))).filter(card => !card.unlockLevel));
 
-function addLog(game, text, tone = 'neutral', audience = 'all') {
-  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience });
+const survivorSounds = {
+  move: 'move', search: 'search', repair: 'repair', toolbox: 'repair', 'secret-step': 'secret-step',
+  exchange: 'exchange', loot: 'exchange', 'give-key': 'key', 'marco-resource': 'exchange',
+  'clear-fear': 'calm', sedative: 'calm', herb: 'heal', bandage: 'heal', trap: 'trap',
+  flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
+};
+function addLog(game, text, tone = 'neutral', audience = 'all', sound) {
+  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound });
   game.log = game.log.slice(0, 32);
 }
 function makePlayer(socket, name, role) {
@@ -250,7 +256,7 @@ function choosePlan(game, user, data, callback) {
     game.route = plan.id;
     if (game.progress === plan.steps.length) {
       game.reward = plan.id;
-      addLog(game, plan.name + ' — ' + plan.reward, 'good', 'survivors');
+      addLog(game, plan.name + ' — ' + plan.reward, 'good', 'survivors', 'plan');
       if (plan.id === 'rescue') {
         if (game.crossroads) finishCrossroads(game, true);
         else endGame(game, 'survivors', 'Выполнен план «Эвакуация».');
@@ -274,7 +280,7 @@ function finishCrossroads(game, planWin = false) {
 function gainKey(game, hero) {
   if (game.crossroads) hero.keys = (hero.keys || 0) + 1;
   else game.keysFound++;
-  addLog(game, game.crossroads ? hero.name + ' получает ключ.' : 'Найден ключ: ' + game.keysFound + '/5.', 'good', game.crossroads ? 'survivors' : 'all');
+  addLog(game, game.crossroads ? hero.name + ' получает ключ.' : 'Найден ключ: ' + game.keysFound + '/5.', 'good', game.crossroads ? 'survivors' : 'all', 'key');
 }
 function maxSlots(player) {
   return (player.character === 'johnson' ? 6 : 3) + (player.skill === 'pack' ? 2 : 0);
@@ -447,9 +453,9 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
     return;
   }
   target.hp = Math.max(0, target.hp - amount);
-  addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger');
+  addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound');
   if (!target.hp && game.crossroads) {
-    addLog(game, target.name + ' погибает. Предметы остались в комнате.', 'danger');
+    addLog(game, target.name + ' погибает. Предметы остались в комнате.', 'danger', 'all', 'death');
     if (game.panicOffer === target.id) game.panicOffer = null;
     levelUp(game);
     if (!alive(game).length) return finishCrossroads(game);
@@ -473,7 +479,7 @@ function checkSurvivorVictory(game) {
     for (const hero of living) {
       if (hero.keys >= 3 && (hero.position === entrance || (hero.position === secret && hero.inventory.some(card => card.kind === 'map')))) {
         hero.escaped = true;
-        addLog(game, hero.name + ' сбежал с тремя ключами.', 'good');
+        addLog(game, hero.name + ' сбежал с тремя ключами.', 'good', 'all', 'escape');
       }
     }
     if (!alive(game).length) finishCrossroads(game);
@@ -592,7 +598,7 @@ function beginAttack(game, cause = 'Поиск в локации') {
   game.attackBonus = 0;
   game.pendingAttack = { cause, targetIds: targets.map(p => p.id) };
   focusHero(game, game.pendingAttack.targetIds[0]);
-  addLog(game, `Столкновение: ${targets.map(p => p.name).join(', ')}. Команда выбирает защитника и его предмет.`, 'danger');
+  addLog(game, `Столкновение: ${targets.map(p => p.name).join(', ')}. Команда выбирает защитника и его предмет.`, 'danger', 'all', 'encounter');
   return true;
 }
 function beginEscape(game) {
@@ -618,7 +624,7 @@ function resolveAttack(game, callback, target, data = {}) {
   if (pending.targetIds.length) focusHero(game, pending.targetIds[0]);
   result.defended = result.total >= currentStrength; result.strength = currentStrength;
   game.lastCombat = result; game.attackBonus = 0;
-  addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger');
+  addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger', 'all', 'combat');
   if (result.defended) {
     game.killerDiscard.push(...game.killerDeck.splice(0, 2));
     beginEscape(game);
@@ -650,7 +656,7 @@ function beginMonsterPhase(game) {
   if (game.flare) game.noises = [{ id: token().slice(0, 8), roomId: killer.position, flare: true }];
   if (game.killerHidden) {
     game.killerHidden = false; game.revealedThisTurn = true; game.lastKnownKillerPosition = killer.position;
-    addLog(game, `Убийца раскрылся: ${roomName(killer.position)}.`, 'danger');
+    addLog(game, `Убийца раскрылся: ${roomName(killer.position)}.`, 'danger', 'all', 'reveal');
     const effect = game.pendingReveal; game.pendingReveal = null;
     if (effect === 'vanish') for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) addFear(game, target);
     if (effect === 'fatal') {
@@ -996,7 +1002,7 @@ function playKillerCard(game, killer, card, data, callback) {
   const relocationsNeeded = Math.max(0, plannedBarricades.length - (7 - barricadeCount(game, 'monster')));
   if (relocationsNeeded && (relocationPlan.length !== relocationsNeeded || new Set(relocationPlan).size !== relocationsNeeded || relocationPlan.some(edge => game.barricades.get(edge) !== 'monster'))) return fail(callback, `Запас пуст: выберите ${relocationsNeeded} своих баррикад для перестановки.`);
   if (!payAndRemoveKillerCard(game, killer, card, data.paymentIds)) return fail(callback, `Выберите ровно ${card.cost} ДРУГИХ карт для оплаты стоимости.`);
-  addLog(game, `Убийца разыграл «${card.name}».`, 'danger');
+  addLog(game, `Убийца разыграл «${card.name}».`, 'danger', 'all', ['block', 'stop', 'frenzy'].includes(card.kind) ? 'build' : card.kind);
 
   if (attackMode) { game.attackBonus += 1; game.pendingAttack.stalk = true; }
   else if (card.kind === 'pursuit') {
@@ -1121,11 +1127,11 @@ function handleMonsterAction(game, player, data, callback) {
     if (!(neighbors[player.position] || []).includes(data.roomId)) return fail(callback, 'Перемещение убийцы — ровно одна соседняя локация.');
     game.barricades.delete(edgeId(player.position, data.roomId));
     player.position = data.roomId; game.lastKnownKillerPosition = player.position; game.killerActions--;
-    addLog(game, `Раунд ${game.round} · Действие убийцы ${2 - game.killerActions}/2 · Перемещение: ${roomName(player.position)}.`, 'danger');
+    addLog(game, `Раунд ${game.round} · Действие убийцы ${2 - game.killerActions}/2 · Перемещение: ${roomName(player.position)}.`, 'danger', 'all', 'hunter');
     if (typeof callback === 'function') callback({ ok: true, message: `${roomName(player.position)}. Осталось действий: ${game.killerActions}.` });
   } else {
     game.killerActions--;
-    addLog(game, `Раунд ${game.round} · Действие убийцы ${2 - game.killerActions}/2 · Поиск в локации ${roomName(player.position)}.`, 'danger');
+    addLog(game, `Раунд ${game.round} · Действие убийцы ${2 - game.killerActions}/2 · Поиск в локации ${roomName(player.position)}.`, 'danger', 'all', 'hunt');
     const collision = beginAttack(game);
     if (typeof callback === 'function') callback({ ok: true, message: collision ? 'Столкновение! Выберите атаку.' : 'В этой локации никого нет.' });
   }
@@ -1344,15 +1350,16 @@ io.on('connection', socket => {
       if (data.actorId && data.actorId !== hero.id) return fail(callback, 'Активный герой сменился. Выберите действие ещё раз.');
       const survivorTurn = game.phase === 'survivors';
       if (survivorTurn && game.actingHeroId && game.actingHeroId !== hero.id) return fail(callback, 'Сначала завершите ход другого героя.');
-      const itemName = hero.inventory.find(card => card.uid === data.itemId)?.name;
+      const usedItem = hero.inventory.find(card => card.uid === data.itemId);
       handleSurvivorAction(game, hero, data, result => {
         if (result.ok && survivorTurn && game.phase === 'survivors') {
           game.actingHeroId = hero.id;
           if (!['finish-free', 'resolve-search'].includes(data.type)) {
             game.survivorActionCount = (game.survivorActionCount || 0) + 1;
             const label = { move: 'Перемещение', search: 'Поиск', repair: 'Ремонт', exchange: 'Обмен', loot: 'Подбор', 'give-key': 'Передача ключа', 'clear-fear': 'Снять страх',
-              'use-item': itemName, 'secret-step': 'Тайный проход', unbarricade: 'Снять баррикаду', 'marco-resource': 'Возврат предмета' }[data.type];
-            addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors');
+              'use-item': usedItem?.name, 'secret-step': 'Тайный проход', unbarricade: 'Снять баррикаду', 'marco-resource': 'Возврат предмета' }[data.type];
+            const effect = data.type === 'use-item' ? usedItem?.kind : data.type;
+            addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect]);
           }
           advanceSurvivors(game);
           if (hero.freeDone || game.phase !== 'survivors') game.actingHeroId = null;

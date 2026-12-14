@@ -1,0 +1,195 @@
+// Short procedural effects. All sources, including ambience, share one mute bus.
+window.WhisperSound = (() => {
+  'use strict';
+  let enabled = localStorage.getItem('whisper-sound') !== 'off';
+  let context, master, noise;
+  const voices = new Set();
+
+  function unlock() {
+    if (!enabled) return;
+    if (!context) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      try {
+        context = new Context();
+      } catch {
+        return;
+      }
+      master = context.createGain();
+      const limiter = context.createDynamicsCompressor();
+      limiter.threshold.value = -15;
+      limiter.ratio.value = 6;
+      master.connect(limiter).connect(context.destination);
+      noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      for (const frequency of [43, 64.5]) {
+        const drone = context.createOscillator();
+        const level = context.createGain();
+        drone.frequency.value = frequency;
+        level.gain.value = .012;
+        drone.connect(level).connect(master);
+        drone.start();
+      }
+    }
+    if (context.state !== 'running') context.resume().catch(() => {});
+  }
+
+  function setEnabled(value) {
+    enabled = value;
+    localStorage.setItem('whisper-sound', enabled ? 'on' : 'off');
+    if (enabled) unlock();
+    if (!master) return;
+    master.gain.setTargetAtTime(enabled ? 1 : 0, context.currentTime, .008);
+    if (!enabled) {
+      for (const source of voices) source.stop(context.currentTime + .03);
+      voices.clear();
+    } else play('ready');
+  }
+
+  function play(effect, delay = 0) {
+    if (!enabled || !context || context.state !== 'running') return;
+    const start = context.currentTime + delay;
+
+    // Pitch sweeps and filtered air share the same attack and decay envelope.
+    function voice(type, from, to, duration, volume, offset = 0, attack = .005) {
+      const at = start + offset;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(volume, at + attack);
+      gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+      gain.connect(master);
+      const air = type === 'noise';
+      const source = air ? context.createBufferSource() : context.createOscillator();
+      const filter = context.createBiquadFilter();
+      if (air) {
+        source.buffer = noise;
+        filter.type = 'bandpass';
+        filter.Q.value = .85;
+      } else {
+        source.type = type;
+        filter.type = 'lowpass';
+        filter.frequency.value = Math.max(900, from * 4);
+      }
+      const pitch = air ? filter.frequency : source.frequency;
+      pitch.setValueAtTime(from, at);
+      pitch.exponentialRampToValueAtTime(to, at + duration);
+      source.connect(filter).connect(gain);
+      voices.add(source);
+      source.onended = () => voices.delete(source);
+      source.start(at);
+      source.stop(at + duration);
+    }
+
+    function hit(at, frequency, volume = .17) {
+      voice('sine', frequency, 38, .32, volume, at);
+      voice('noise', 1250, 130, .2, volume, at);
+    }
+    function rings(notes, step = .1, length = .5, level = .065) {
+      notes.forEach((note, i) => voice('sine', note, note * .993, length, level, step * i));
+    }
+    function rustle(count, interval, frequency = 2900) {
+      for (let i = 0; i < count; i++) {
+        voice('noise', frequency * (.8 + Math.random() * .4), 450, .13, .095, i * interval, .018);
+      }
+    }
+    function footsteps(heavy) {
+      for (const at of [0, .23]) {
+        hit(at, heavy ? 115 : 170, heavy ? .2 : .09);
+        voice('noise', 850, 200, .24, .085, at + .04, .035);
+      }
+    }
+    switch (effect) {
+      case 'roar': {
+        // Uneven motor pulses accelerate, hold at high RPM and coast down.
+        const revs = [58, 68, 61, 90, 142, 175, 185, 171, 190, 186, 152, 108, 65];
+        for (const ratio of [1, 2.013]) {
+          const motor = context.createOscillator();
+          const filter = context.createBiquadFilter();
+          const gain = context.createGain();
+          motor.type = 'sawtooth';
+          filter.frequency.value = 1500;
+          filter.Q.value = 2;
+          revs.forEach((hz, i) => {
+            motor.frequency.linearRampToValueAtTime(hz * ratio, start + i * .105);
+            gain.gain.linearRampToValueAtTime(i && i < revs.length - 1 ? .035 + hz * .00034 : 0, start + i * .105);
+          });
+          motor.connect(filter).connect(gain).connect(master);
+          voices.add(motor);
+          motor.onended = () => voices.delete(motor);
+          motor.start(start);
+          motor.stop(start + 1.28);
+        }
+        voice('noise', 500, 3000, 1.28, .12, 0, .52);
+        break;
+      }
+      case 'break':
+        hit(0, 185, .3);
+        voice('noise', 4400, 180, .55, .33);
+        for (let i = 0; i < 9; i++) {
+          const at = .035 + i * i * .008;
+          voice('triangle', 220 + Math.random() * 700, 95, .13, .13 - i * .011, at);
+          voice('noise', 2700, 400, .09, .16 - i * .014, at);
+        }
+        break;
+      case 'build':
+        for (const at of [0, .19, .39]) {
+          hit(at, 290);
+          voice('triangle', 680, 440, .12, .08, at);
+        }
+        break;
+      case 'move': footsteps(false); break;
+      case 'hunter': case 'pursuit': footsteps(true); break;
+      case 'wild': hit(0, 115); hit(.15, 135); hit(.3, 150); break;
+      case 'search': rustle(4, .085, 1700); hit(.32, 235, .09); break;
+      case 'hunt': voice('noise', 190, 1100, .7, .22, 0, .25); hit(.4, 97); break;
+      case 'secret-step': voice('triangle', 360, 92, .75, .12, 0, .12); hit(.45, 160); break;
+      case 'repair': rustle(5, .065, 4100); rings([820, 1230, 780], .14, .2); break;
+      case 'radio': voice('noise', 2400, 700, .9, .18); rings([740, 988, 740, 988], .17); break;
+      case 'countdown': rings([740, 988]); break;
+      case 'key': rings([1750, 2480, 2080, 3120], .046, .4, .055); break;
+      case 'camera': rustle(2, .085, 5200); hit(.08, 460, .11); rings([1350], .1, .2); break;
+      case 'whiskey': hit(0, 280); rings([1690, 2400, 3100, 1890, 2620], .055, .4); rustle(5, .05, 6200); break;
+      case 'flare': voice('noise', 5200, 240, .55, .31); hit(.01, 200, .27); break;
+      case 'trap': hit(0, 360); rings([1440, 870], .04, .27); break;
+      case 'heal': rustle(2, .075); rings([392, 523, 659], .12, .65); break;
+      case 'calm': voice('noise', 1150, 270, .85, .12, 0, .19); rings([440, 330], .2, .8); break;
+      case 'adrenaline': hit(0, 135); hit(.12, 110); hit(.38, 135); hit(.5, 110); break;
+      case 'exchange': rustle(2, .07); rings([460, 615], .07, .22); break;
+      case 'deal': rustle(3, .11); break;
+      case 'discard': voice('noise', 3600, 490, .21, .14, 0, .035); break;
+      case 'plan': case 'skill': rings([293, 440, 587], .085); break;
+      case 'sense': case 'methodical': case 'fearTrail':
+        rings([740, 732, 370], .105, .68); break;
+      case 'vanish': case 'fleeting': case 'stalk': case 'threat':
+        voice('noise', 2300, 170, .95, .2, 0, .22);
+        voice('sine', 380, 65, .86, .08, 0, .17); break;
+      case 'warning': case 'scream': case 'soul':
+        voice('triangle', 325, 1170, .77, .078, 0, .26);
+        voice('triangle', 349, 1140, .8, .064, 0, .26);
+        voice('noise', 940, 3300, .83, .14, 0, .23); break;
+      case 'fatal': case 'reveal': case 'encounter':
+        voice('sawtooth', 93, 37, .82, .095);
+        voice('noise', 160, 2800, .5, .2, 0, .13); hit(.13, 135); break;
+      case 'dice':
+        for (const at of [0, .045, .082, .119]) voice('triangle', 700 + Math.random() * 600, 310, .05, .13, at);
+        break;
+      case 'fear': hit(0, 87, .12); hit(.18, 83, .1); break;
+      case 'defend': rings([1120, 1680, 2230], .018, .65); hit(0, 230); break;
+      case 'wound': hit(0, 155, .27); voice('noise', 1600, 150, .48, .22, .04); break;
+      case 'death': voice('triangle', 172, 37, 1.4, .17); hit(.28, 95); break;
+      case 'noise': voice('noise', 680, 200, .4, .15); rings([390, 385], .08, .3, .04); break;
+      case 'level': rings([110, 147, 156, 220], .135, .85, .1); break;
+      case 'round': rings([294, 440], .15, .7); break;
+      case 'monster': hit(0, 108); hit(.22, 92); break;
+      case 'start': rings([146, 220, 277, 293], .16, 1.2); break;
+      case 'escape': rings([392, 494, 784], .14, .72); break;
+      case 'victory': rings([294, 370, 440, 587, 740, 880], .16, 1.35, .08); break;
+      case 'defeat': rings([220, 207, 165, 110, 55], .24, 1.5, .1); break;
+      case 'ready': rings([523, 784], .08, .25, .045); break;
+      case 'error': rings([187, 153], .085, .2); break;
+      case 'select': rings([560], .1, .125, .04); break;
+    }
+  }
+  return { unlock, play, setEnabled, get enabled() { return enabled; } };
+})();

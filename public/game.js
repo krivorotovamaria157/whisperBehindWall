@@ -8,7 +8,7 @@
   const inviteCode = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   const socket = io(serverUrl, { reconnectionDelayMax: 4000, transports: serverUrl ? ['polling'] : ['polling', 'websocket'] });
   let state = null, entryMode = 'create', pendingAction = null, supplyChoice = null;
-  let toastTimer, soundEnabled = localStorage.getItem('whisper-sound') !== 'off', audio = null, lastLogId = null, previousRound = null, notesCode = null;
+  let toastTimer, lastLogId = null, notesCode = null;
   const icons = {
     passage: '<path d="M4 20V4h10v16M7 17l4 2V6L7 5zM15 12h6m-3-3 3 3-3 3"/>',
     tools: '<path d="m4 20 9-10-2-2-9 10zM9 6l4-4 5 2 3 4-2 2-4-3-2 2z"/>',
@@ -36,23 +36,86 @@
   function emit(event, data) {
     if (!socket.connected) return Promise.resolve({ ok: false, error: 'Нет связи с сервером.' });
     return new Promise(resolve => socket.timeout(10000).emit(event, data, (error, response) => {
+      if (error || !response?.ok) sound.play('error');
+      else if (['select-role', 'select-character', 'set-variants', 'set-starting-toolbox', 'set-optional-barricades'].includes(event)) sound.play('select');
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
   function setScreen(id) { $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
-  function updateSoundButton() { $('#sound-btn').innerHTML = icon(soundEnabled ? 'sound' : 'mute'); $('#sound-btn').setAttribute('aria-label', soundEnabled ? 'Выключить звук' : 'Включить звук'); }
-  function ensureAudio() {
-    if (!soundEnabled) return;
-    if (!audio) {
-      const Context = window.AudioContext || window.webkitAudioContext; if (!Context) return;
-      const ctx = new Context(), gain = ctx.createGain(), filter = ctx.createBiquadFilter(); gain.gain.value = .015; filter.type = 'lowpass'; filter.frequency.value = 170; filter.connect(gain); gain.connect(ctx.destination);
-      [43, 64.5].forEach((frequency, index) => { const oscillator = ctx.createOscillator(); oscillator.type = index ? 'sine' : 'triangle'; oscillator.frequency.value = frequency; oscillator.connect(filter); oscillator.start(); }); audio = { ctx, gain };
-    }
-    audio.ctx.resume(); audio.gain.gain.setTargetAtTime(.015, audio.ctx.currentTime, .2);
+  const sound = window.WhisperSound;
+  function updateSoundButton() {
+    const button = $('#sound-btn');
+    button.innerHTML = icon(sound.enabled ? 'sound' : 'mute');
+    button.title = sound.enabled ? 'Выключить звук' : 'Включить звук';
+    button.setAttribute('aria-label', button.title);
   }
-  function soundCue(danger = false) {
-    if (!soundEnabled) return; ensureAudio(); if (!audio) return;
-    const { ctx } = audio, oscillator = ctx.createOscillator(), gain = ctx.createGain(); oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(danger ? 95 : 220, ctx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(danger ? 42 : 130, ctx.currentTime + .45); gain.gain.setValueAtTime(.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.05, ctx.currentTime + .03); gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .5); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(); oscillator.stop(ctx.currentTime + .55);
+
+  // Only react to changes in this player's projection. A fresh snapshot is silent.
+  function playChanges(before, next) {
+    if (!before || before.code !== next.code || before.controllerId !== next.controllerId) return;
+    if (next.status === 'lobby') {
+      if (before.lobbyPlayers.length !== next.lobbyPlayers.length) sound.play('ready');
+      else if (next.lobbyPlayers.some(p => p.ready && !before.lobbyPlayers.find(old => old.id === p.id)?.ready)) sound.play('ready');
+      return;
+    }
+    if (before.status === 'lobby' && next.status === 'playing') return sound.play('start');
+    if (before.status !== 'playing') return;
+    if (before.phase === 'skills' && next.phase === 'survivors') sound.play('round');
+
+    const cues = new Set();
+    const previousIds = new Set(before.log.map(entry => entry.id));
+    for (const entry of next.log.slice().reverse()) {
+      if (!previousIds.has(entry.id) && entry.sound === 'combat') {
+        cues.add('dice');
+        if (next.lastCombat?.trapBonus) cues.add('trap');
+        cues.add(next.lastCombat?.defended ? 'defend' : 'wound');
+        continue;
+      }
+      if (entry.sound && !previousIds.has(entry.id)) cues.add(entry.sound);
+    }
+    const removed = before.barricades.some(edge => !next.barricades.includes(edge));
+    const built = next.barricades.some(edge => !before.barricades.includes(edge));
+    if (built) cues.add('build');
+    else if (removed) cues.add('break');
+
+    if (next.status === 'ended') {
+      const won = isMonster() ? ['monster', 'shared'].includes(next.winner)
+        : next.winner !== 'monster' && (!next.crossroads || me()?.hp > 0);
+      cues.add(won ? 'victory' : 'defeat');
+    } else {
+      if (next.players.some(player => player.fear > before.players.find(old => old.id === player.id)?.fear)) cues.add('fear');
+      if (next.phase === 'equipment-target' && before.phase !== next.phase && !isMonster()) cues.add('select');
+      if (next.phase === 'equipment' && before.phase !== next.phase && !isMonster()) cues.add('deal');
+      if (next.phase === 'plans' && before.phase !== next.phase && !isMonster()) cues.add('plan');
+      if (next.phase === 'monster' && before.phase !== next.phase) cues.add('monster');
+      if (next.round !== before.round) cues.add(next.radio.complete ? 'countdown' : 'round');
+      if (next.killerLevel > before.killerLevel) cues.add('level');
+      if (!before.radio.complete && next.radio.complete) cues.add('radio');
+      if (next.noises.some(n => !before.noises.some(old => old.id === n.id))) cues.add('noise');
+    }
+    // Leave room for the outcome after an impact, especially during a long rev.
+    let delay = 0;
+    for (const cue of cues) {
+      sound.play(cue, delay);
+      delay += cue === 'roar' ? .55 : .13;
+    }
+  }
+
+  function playChoice(type, data) {
+    switch (type) {
+      case 'skill': sound.play(type); break;
+      case 'plan': sound.play(data.plan === 'skip' ? 'select' : 'plan'); break;
+      case 'resolve-search': sound.play(data.keep ? 'exchange' : 'discard'); break;
+      case 'choose-supply': sound.play(data.choice < 0 ? 'discard' : 'exchange'); break;
+      case 'choose-hand-discard': sound.play('discard'); break;
+      case 'escape': sound.play('move'); break;
+      case 'resolve-amulet': if (data.use) sound.play('defend'); break;
+      case 'select-hero': case 'choose-defender': case 'finish-free':
+      case 'skip-escape': case 'skip-level-barricades': case 'choose-reveal-target':
+        sound.play('select'); break;
+      case 'ghost-search': sound.play('hunt'); break;
+      case 'wild-repeat': sound.play('wild'); break;
+    }
   }
   function setEntryMode(mode) { entryMode = mode; const creating = mode === 'create'; $('#create-tab').classList.toggle('active', creating); $('#join-tab').classList.toggle('active', !creating); $('#create-tab').setAttribute('aria-selected', creating); $('#join-tab').setAttribute('aria-selected', !creating); $('#join-code-wrap').classList.toggle('hidden', creating); $('#enter-btn').innerHTML = creating ? 'Создать комнату <span>→</span>' : 'Войти по коду <span>→</span>'; $('#form-error').textContent = ''; }
   const sessionKey = 'whisper-session';
@@ -70,7 +133,7 @@
     const saved = JSON.stringify({ code: response.code, token: response.token });
     sessionStorage.setItem(sessionKey, saved);
     localStorage.setItem(sessionKey, saved);
-    ensureAudio();
+    sound.unlock();
   }
   $('#variants').addEventListener('change', async () => {
     const response = await emit('set-variants', {
@@ -503,8 +566,7 @@
     $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
     const combat = state.lastCombat; $('#combat-result').classList.toggle('hidden', !combat);
     if (combat) $('#combat-result').innerHTML = `<div><span class="eyebrow">Столкновение · ${esc(combat.target)}</span><strong>${combat.defended ? 'Атака отражена' : 'Ранение'}</strong></div><div class="dice-row">${combat.dice.map(value => `<span class="die">${value}</span>`).join('')}<span class="combat-math">+ ${combat.itemBonus} предмет + ${combat.trapBonus} капкан = <b>${combat.total}</b> против ${combat.strength}</span></div>`;
-    const newest = state.log[0]; if (newest && lastLogId && newest.id !== lastLogId && newest.tone === 'danger') { soundCue(true); const frame = $('#map-frame'); frame.classList.remove('shake'); void frame.offsetWidth; frame.classList.add('shake'); } if (newest) lastLogId = newest.id;
-    if (previousRound !== null && previousRound !== state.round) soundCue(false); previousRound = state.round;
+    const newest = state.log[0]; if (newest && lastLogId && newest.id !== lastLogId && newest.tone === 'danger') { const frame = $('#map-frame'); frame.classList.remove('shake'); void frame.offsetWidth; frame.classList.add('shake'); } if (newest) lastLogId = newest.id;
     if (notesCode !== state.code) { notesCode = state.code; $('#deduction-notes').value = localStorage.getItem(`whisper-notes-${state.code}`) || ''; }
     if (state.status === 'ended') { $('#ending-title').textContent = state.winner === 'shared' ? 'Совместная победа' : state.winner === 'survivors' ? 'Победа выживших' : `Победа убийцы · ${state.killerName}`; $('#ending-reason').textContent = state.endReason; $('#ending').classList.remove('hidden'); } else $('#ending').classList.add('hidden');
   }
@@ -512,10 +574,10 @@
   async function doAction(type, extra = {}) {
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
-    toast(response.message); soundCue(type === 'search' && isMonster()); pendingAction = null; supplyChoice = null; return true;
+    toast(response.message); playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
-  async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; previousRound = null; notesCode = null; setScreen('landing'); }
+  async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }
   function selectMapAction(action) { pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions(); }
   socket.on('connect', async () => {
     $('#connection').classList.add('online'); $('#connection span').textContent = 'На связи';
@@ -552,7 +614,14 @@
   });
   socket.on('disconnect', () => { pendingAction = null; supplyChoice = null; $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('connect_error', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
-  socket.on('state', next => { state = next; if (state.status === 'ended') pendingAction = null; if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code)); render(); });
+  socket.on('state', next => {
+    const before = state;
+    state = next;
+    if (state.status === 'ended') pendingAction = null;
+    if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
+    render();
+    playChanges(before, next);
+  });
   $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));
   $('#room-code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
   $('#optional-barricades').addEventListener('change', async event => {
@@ -655,13 +724,17 @@
     renderMap(); renderActions(); if (pendingAction.type === 'play-card') toast(card.cost ? 'Выберите карты оплаты и, если требуется, цель на плане.' : 'Выберите цель карты на плане.');
   });
   $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });
-  $('#sound-btn').addEventListener('click', () => { soundEnabled = !soundEnabled; localStorage.setItem('whisper-sound', soundEnabled ? 'on' : 'off'); if (soundEnabled) ensureAudio(); else if (audio) audio.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, .1); updateSoundButton(); });
+  $('#sound-btn').addEventListener('click', () => {
+    sound.setEnabled(!sound.enabled);
+    updateSoundButton();
+  });
   $('#copy-code').addEventListener('click', async () => { const link = inviteUrl(state.code); try { await navigator.clipboard.writeText(link); toast('Ссылка-приглашение скопирована. Отправьте её другим игрокам.'); } catch { toast(`Ссылка-приглашение: ${link}`); } });
   $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
   const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
   $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
   document.addEventListener('keydown', event => { if (!state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
-  document.addEventListener('pointerdown', ensureAudio, { once: true });
+  document.addEventListener('pointerdown', sound.unlock);
+  document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
   updateSoundButton(); renderConnections();
 })();

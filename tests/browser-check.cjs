@@ -76,6 +76,18 @@ async function phase(page, text) {
   });
   const survivor = await contextA.newPage(), killer = await contextB.newPage();
   watch(survivor); watch(killer);
+  for (const page of [survivor, killer]) {
+    await page.addInitScript(() => {
+      window.cues = [];
+      window.addEventListener('DOMContentLoaded', () => {
+        const play = window.WhisperSound.play;
+        window.WhisperSound.play = (cue, delay) => {
+          window.cues.push(cue);
+          play(cue, delay);
+        };
+      });
+    });
+  }
   await survivor.goto('http://127.0.0.1:7101');
   await survivor.screenshot({ path: path.join(artifacts, 'landing.png'), fullPage: true });
   await survivor.click('#rules-btn');
@@ -150,6 +162,8 @@ async function phase(page, text) {
   await survivor.mouse.click(box.x + box.width * 106 / 413, box.y + box.height * 183 / 320);
   await until(() => sofia.acted, 'София не переместилась');
   assert.equal(await survivor.locator('.noise-marker').count(), 0);
+  await survivor.waitForFunction(() => window.cues.includes('move'));
+  assert.equal(await killer.evaluate(() => window.cues.includes('move')), false);
   const hunter = [...game.players.values()].find(player => player.role === 'monster');
   const pool = [...hunter.hand, ...game.killerDeck];
   const sense = pool.find(card => card.kind === 'sense');
@@ -195,6 +209,8 @@ async function phase(page, text) {
   await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
   await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
   await killer.waitForSelector('.noise-marker');
+  assert(await survivor.evaluate(() => window.cues.includes('search')));
+  assert(await killer.evaluate(() => window.cues.includes('noise') && !window.cues.includes('search')));
   await killer.screenshot({ path: path.join(artifacts, 'killer-noise.png'), fullPage: true });
   assert.equal(await killer.locator('.token:not(.killer-token)').count(), 0, 'Убийца видит фишку жертвы');
 
