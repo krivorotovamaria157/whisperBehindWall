@@ -6,6 +6,18 @@ window.WhisperSound = (() => {
   const voices = new Set();
 
   let musicEnabled = localStorage.getItem('whisper-music') !== 'off';
+  // Keep the existing mix at 70%, leaving room to increase it.
+  const defaultVolume = 70;
+  const savedVolume = Number(localStorage.getItem('whisper-music-volume') ?? defaultVolume);
+  let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
+  let musicLevel;
+  function setVolume(value) {
+    if (!Number.isFinite(value)) return;
+    volume = Math.min(100, Math.max(0, value));
+    if (musicLevel) musicLevel.gain.setTargetAtTime(volume / defaultVolume, context.currentTime, .02);
+    localStorage.setItem('whisper-music-volume', String(volume));
+  }
+
   let inGame = false, music, duck, timer, nextBar, bar, recoverAt = 0;
 
   // Eight slow bars in D minor, with a lowered second and a suspended ending.
@@ -113,7 +125,9 @@ window.WhisperSound = (() => {
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
       duck = context.createGain();
-      duck.connect(master);
+      musicLevel = context.createGain();
+      musicLevel.gain.value = volume / defaultVolume;
+      duck.connect(musicLevel).connect(master);
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
@@ -285,5 +299,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { unlock, play, setEnabled, setMusic, setGame, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { unlock, play, setEnabled, setMusic, setGame, setVolume, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

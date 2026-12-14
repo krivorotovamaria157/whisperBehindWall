@@ -43,7 +43,19 @@
   }
   function setScreen(id) { sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
+  const volumeSlider = $('#music-volume');
+  function showVolume() {
+    volumeSlider.value = sound.volume;
+    volumeSlider.setAttribute('aria-valuetext', sound.volume + '%');
+    $('#music-percent').value = sound.volume + '%';
+  }
+  volumeSlider.addEventListener('input', () => {
+    sound.setVolume(volumeSlider.valueAsNumber);
+    showVolume();
+  });
   function updateSoundButton() {
+    volumeSlider.disabled = !sound.enabled || !sound.musicEnabled;
+    showVolume();
     const music = $('#music-btn');
     music.disabled = !sound.enabled;
     music.title = sound.musicEnabled ? 'Выключить музыку' : 'Включить музыку';
