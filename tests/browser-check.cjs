@@ -94,7 +94,13 @@ async function phase(page, text) {
   assert(await survivor.locator('#rules-dialog').isVisible());
   await survivor.keyboard.press('Escape');
   assert(!(await survivor.locator('#rules-dialog').isVisible()));
-  await survivor.click('#sound-btn'); await survivor.click('#sound-btn');
+  await survivor.click('#music-btn');
+  assert.equal(await survivor.getAttribute('#music-btn', 'aria-pressed'), 'false');
+  await survivor.click('#sound-btn');
+  assert(await survivor.isDisabled('#music-btn'));
+  await survivor.click('#sound-btn');
+  assert.equal(await survivor.getAttribute('#music-btn', 'aria-pressed'), 'false');
+  await survivor.click('#music-btn');
   await survivor.fill('#player-name', 'Эвелин'); await survivor.click('#enter-btn');
   await survivor.waitForSelector('#lobby:not(.hidden)');
   assert.equal(await survivor.locator('.character-card').count(), 5);

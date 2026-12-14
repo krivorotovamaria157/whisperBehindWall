@@ -41,9 +41,13 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   function updateSoundButton() {
+    const music = $('#music-btn');
+    music.disabled = !sound.enabled;
+    music.title = sound.musicEnabled ? 'Выключить музыку' : 'Включить музыку';
+    music.setAttribute('aria-pressed', String(sound.musicEnabled));
     const button = $('#sound-btn');
     button.innerHTML = icon(sound.enabled ? 'sound' : 'mute');
     button.title = sound.enabled ? 'Выключить звук' : 'Включить звук';
@@ -724,6 +728,10 @@
     renderMap(); renderActions(); if (pendingAction.type === 'play-card') toast(card.cost ? 'Выберите карты оплаты и, если требуется, цель на плане.' : 'Выберите цель карты на плане.');
   });
   $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });
+  $('#music-btn').addEventListener('click', () => {
+    sound.setMusic(!sound.musicEnabled);
+    updateSoundButton();
+  });
   $('#sound-btn').addEventListener('click', () => {
     sound.setEnabled(!sound.enabled);
     updateSoundButton();

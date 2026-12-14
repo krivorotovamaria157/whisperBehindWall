@@ -5,6 +5,86 @@ window.WhisperSound = (() => {
   let context, master, noise;
   const voices = new Set();
 
+  let musicEnabled = localStorage.getItem('whisper-music') !== 'off';
+  let inGame = false, music, duck, timer, nextBar, bar, recoverAt = 0;
+
+  // Eight slow bars in D minor, with a lowered second and a suspended ending.
+  // [bass, inner voice, distant bells]. No percussion or sharp attacks.
+  const menuScore = [
+    [38, 57, 74, 69], [38, 58, 65], [34, 53, 70, 69], [31, 50],
+    [38, 55, 67, 65], [39, 58, 63], [33, 52, 64, 62], [33, 55]
+  ];
+  const gameScore = [
+    [38, 45], [38, 53, 63], [34, 50], [36, 55],
+    [38, 45, 62], [31, 46], [33, 52], [33, 50, 58]
+  ];
+
+  function note(bus, at, midi, level, attack, length, cents = 0) {
+    const source = context.createOscillator();
+    source.frequency.value = 440 * 2 ** ((midi - 69 + cents / 100) / 12);
+    const envelope = context.createGain();
+    envelope.gain.setValueAtTime(0, at);
+    envelope.gain.linearRampToValueAtTime(level, at + attack);
+    if (attack > 1) envelope.gain.linearRampToValueAtTime(level * .7, at + length * .56);
+    envelope.gain.exponentialRampToValueAtTime(.00001, at + length);
+    source.connect(envelope).connect(bus);
+    source.start(at);
+    source.stop(at + length);
+  }
+
+  function scheduleMusic() {
+    // Use the audio clock for timing. Never catch up missed bars after sleep.
+    const now = context.currentTime;
+    if (nextBar > now + 1) return;
+    const at = Math.max(now + .04, nextBar);
+    const score = inGame ? gameScore : menuScore;
+    const [bass, inner, ...bells] = score[bar];
+    const span = inGame ? 11 : 9;
+    note(music, at, bass, .014, 4, span * 2);
+    note(music, at, bass + 12, .007, 5, span * 2, -6);
+    note(music, at + .7, inner, .008, 4, span * 1.8);
+    note(music, at + .9, inner, .005, 5, span * 1.7, 7);
+    bells.forEach((pitch, i) => {
+      const when = at + 2.8 + i * 2.4;
+      note(music, when, pitch, .004, .35, 6);
+      note(music, when, pitch + 12, .0009, .45, 4, 9);
+      note(music, when + .65, pitch, .0015, .6, 7, -8);
+    });
+    nextBar = at + span;
+    bar = (bar + 1) % score.length;
+  }
+
+  function updateMusic() {
+    if (!context) return;
+    clearInterval(timer);
+    if (music) {
+      const old = music;
+      old.gain.setTargetAtTime(0, context.currentTime, .35);
+      setTimeout(() => old.disconnect(), 2500);
+      music = null;
+    }
+    if (!enabled || !musicEnabled || document.hidden) return;
+    music = context.createGain();
+    music.gain.value = inGame ? .48 : .85;
+    music.connect(duck);
+    nextBar = bar = 0;
+    scheduleMusic();
+    timer = setInterval(scheduleMusic, 500);
+  }
+
+  function setGame(active) {
+    if (active === inGame) return;
+    inGame = active;
+    updateMusic();
+  }
+
+  function setMusic(value) {
+    musicEnabled = value;
+    localStorage.setItem('whisper-music', value ? 'on' : 'off');
+    updateMusic();
+  }
+  document.addEventListener('visibilitychange', updateMusic);
+
   function unlock() {
     if (!enabled) return;
     if (!context) {
@@ -23,14 +103,9 @@ window.WhisperSound = (() => {
       noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-      for (const frequency of [43, 64.5]) {
-        const drone = context.createOscillator();
-        const level = context.createGain();
-        drone.frequency.value = frequency;
-        level.gain.value = .012;
-        drone.connect(level).connect(master);
-        drone.start();
-      }
+      duck = context.createGain();
+      duck.connect(master);
+      updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
   }
@@ -38,6 +113,7 @@ window.WhisperSound = (() => {
   function setEnabled(value) {
     enabled = value;
     localStorage.setItem('whisper-sound', enabled ? 'on' : 'off');
+    if (context) updateMusic();
     if (enabled) unlock();
     if (!master) return;
     master.gain.setTargetAtTime(enabled ? 1 : 0, context.currentTime, .008);
@@ -50,6 +126,15 @@ window.WhisperSound = (() => {
   function play(effect, delay = 0) {
     if (!enabled || !context || context.state !== 'running') return;
     const start = context.currentTime + delay;
+
+    // Hold the lower level across overlapping cues, then ease back in.
+    if (music) {
+      const now = context.currentTime;
+      recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
+      duck.gain.cancelScheduledValues(now);
+      duck.gain.setTargetAtTime(.22, now, .035);
+      duck.gain.setTargetAtTime(1, recoverAt, .85);
+    }
 
     // Pitch sweeps and filtered air share the same attack and decay envelope.
     function voice(type, from, to, duration, volume, offset = 0, attack = .005) {
@@ -191,5 +276,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { unlock, play, setEnabled, get enabled() { return enabled; } };
+  return { unlock, play, setEnabled, setMusic, setGame, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

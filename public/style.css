@@ -170,3 +170,8 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #variant-info:not(:empty) { border-left: 2px solid #b6965b; padding-left: 12px; margin: 12px 0; }
 .noise-warning { color: #ffda38; font: bold 17px/1 sans-serif; text-shadow: 0 1px 3px #000; margin-right: 4px; }
 .actions .draft-row { grid-column: 1/-1; color: #ebcf97; margin: 6px 0; }
+
+#music-btn[aria-pressed=true] .slash{display:none}
+#music-btn:disabled{opacity:.45}
+@media(max-width:480px){.topbar,.top-actions{gap:7px}.brand{gap:5px}.brand span{max-width:90px}.top-actions .icon-btn{width:36px;height:36px}}
+@media(max-width:380px){.brand span{display:none}}
