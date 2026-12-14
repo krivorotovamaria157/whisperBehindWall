@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/assets/official/item-key.webp">
+  <link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -36,6 +37,19 @@
     </section>
     <section id="lobby" class="lobby screen hidden">
       <div class="lobby-heading"><p class="eyebrow">Перед началом</p><h1>Выберите свою историю</h1><p>Код комнаты</p><button class="invitation-code" id="copy-code" title="Скопировать ссылку-приглашение"><span id="lobby-code">----</span><small>Скопировать приглашение</small></button></div>
+      <section class="variants" id="variants">
+        <h2>Варианты игры</h2>
+        <p>Хозяин может сочетать варианты. После изменения все заново подтверждают готовность. Навыки и планы созданы для веб-версии.</p>
+        <div class="variant-grid">
+          <div><label for="difficulty">Навыки и сложность выживания</label>
+            <select id="difficulty"><option value="0">Без навыков</option><option value="1">Лёгкий</option><option value="2">Нормальный</option><option value="3">Сложный</option><option value="4">Убийственный</option></select>
+            <p id="skill-help"></p></div>
+          <div><label><input id="crossroads" type="checkbox"> На распутье · 4 игрока</label>
+            <p>Каждый собирает 3 личных ключа и бежит через К1 или с планом через З5. Экипировка идёт по кругу. Ремонт даёт карту поиска, спасатели забирают всех уцелевших. За каждую гибель убийца получает уровень, а за две — победу. Предметы и ключи можно забрать в комнате погибшего. Победителей может быть несколько.</p></div>
+          <div><label><input id="plans" type="checkbox"> Есть план!</label>
+            <p>Команда получает два маршрута. После раздачи можно отметить одну цель, если герой в нужной комнате. Смена маршрута обнуляет прогресс. Завершите один план ради бонуса или победы. Решает игрок первого героя команды, а в режиме «На распутье» — владелец жетона.</p></div>
+        </div>
+      </section>
       <div class="lobby-grid"><div class="player-roster"><div class="section-title"><h2>Игроки</h2><span id="player-count">1 / 4</span></div><div id="lobby-players"></div><p class="muted lobby-note">Всегда играют один убийца и ровно три героя. Команду представляют 1–3 игрока; в дуэли один человек управляет всеми тремя. Изменение команды сбрасывает готовность выживших.</p></div><div class="lobby-controls"><h2>Ваша роль</h2><div class="lobby-role-buttons"><button data-lobby-role="survivor">Выживший</button><button data-lobby-role="monster">Убийца</button></div><label class="lobby-note"><input type="checkbox" id="starting-toolbox"> Домашнее правило: если в команде есть Джонсон, он начинает с ящиком из колоды экипировки.</label><label class="lobby-note"><input type="checkbox" id="optional-barricades"> Домашнее правило: на четвёртом уровне Маньяк может поставить от 0 до 4 баррикад.</label><button class="primary-btn" id="ready-btn">Я готов <span>✓</span></button><button class="primary-btn hidden" id="start-btn">Начать партию <span>→</span></button><p class="form-error" id="lobby-error" role="alert"></p></div></div>
       <section class="character-section" aria-labelledby="character-heading"><div class="section-title"><h2 id="character-heading">Персонаж или команда из трёх героев</h2><span id="character-hint">Способности действуют автоматически или через действия</span></div><div id="character-picker" class="character-picker"></div></section>
     </section>
@@ -58,7 +72,7 @@
           <div id="combat-result" class="combat-result hidden"></div>
           <div class="event-log"><div class="section-title"><h2>Летопись особняка</h2><span>Только известные вам события</span></div><div id="log-items" aria-live="polite"></div></div>
         </div>
-        <aside class="action-panel"><div id="identity-card"></div><div class="objective-note" id="objective-note"></div><div class="section-title"><h2>Действия</h2><span id="action-status"></span></div><div class="actions" id="actions"></div><div id="choice-panels"></div><div id="inventory"></div><div id="killer-hand"></div><div id="deduction-panel" class="hidden"><label for="deduction-notes">Заметки дедукции · только на этом устройстве</label><textarea id="deduction-notes" rows="3" placeholder="Кто мог быть в синей зоне?"></textarea></div></aside>
+        <aside class="action-panel"><div id="identity-card"></div><div class="objective-note" id="objective-note"></div><div id="variant-info"></div><div class="section-title"><h2>Действия</h2><span id="action-status"></span></div><div class="actions" id="actions"></div><div id="choice-panels"></div><div id="inventory"></div><div id="killer-hand"></div><div id="deduction-panel" class="hidden"><label for="deduction-notes">Заметки дедукции · только на этом устройстве</label><textarea id="deduction-notes" rows="3" placeholder="Кто мог быть в синей зоне?"></textarea></div></aside>
       </div>
     </section>
   </main>
@@ -74,6 +88,6 @@
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Дополнительные варианты «Карты навыков», «На распутье» и «Есть план!» не входят в эту версию. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/game.js?v=12"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/game.js?v=13"></script>
 </body>
 </html>

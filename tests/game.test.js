@@ -57,6 +57,7 @@ async function match(survivorCount = 1, options = {}) {
     for (const character of [...first.latest.teamCharacters]) assert.equal((await emit(first, 'select-character', { character })).ok, true);
     for (const character of options.team) assert.equal((await emit(first, 'select-character', { character })).ok, true);
   }
+  if (options.variants) assert.equal((await emit(first, 'set-variants', options.variants)).ok, true);
   if (options.startingToolbox) assert.equal((await emit(first, 'set-starting-toolbox', { enabled: true })).ok, true);
   for (const socket of [...survivors, killer]) await emit(socket, 'toggle-ready');
   assert.equal((await emit(first, 'start-game')).ok, true);
@@ -102,7 +103,7 @@ async function finishTeam(match, markUnacted = true) {
       assert.equal((await emit(socket, 'game-action', { type: 'finish-free' })).ok, true);
     }
   }
-  await waitFor(match.survivor, state => ['equipment-target', 'monster', 'ended'].includes(state?.phase) || state?.status === 'ended');
+  await waitFor(match.survivor, state => ['equipment-target', 'equipment', 'plans', 'monster', 'ended'].includes(state?.phase) || state?.status === 'ended');
 }
 async function settleHandLimit(match) {
   while (match.killer.latest?.pendingHandDiscard) {
@@ -907,3 +908,79 @@ for (const [kind, bonus, persistent] of [['fertilizer', 2, false], ['axe', 1, fa
     assert(!m.game.traps.has(hero.position));
   });
 }
+
+test('Навыки: закрытый выбор героев, три открытых навыка убийцы и два плана', async () => {
+  const m = await match(1, { variants: { difficulty: 4, plans: true, crossroads: false } });
+  assert.equal(m.survivor.latest.routes.length, 2);
+  assert.deepEqual(m.killer.latest.routes, []);
+  assert.equal(m.killer.latest.drafts[0].cards.length, 6);
+  for (const draft of m.survivor.latest.drafts) {
+    assert.equal(draft.cards.length, 2);
+    assert.ok((await emit(m.survivor, 'game-action', { type: 'skill', heroId: draft.id, skill: draft.cards[0].id })).ok);
+  }
+  for (const card of m.killer.latest.drafts[0].cards.slice(0, 3)) {
+    assert.ok((await emit(m.killer, 'game-action', { type: 'skill', skill: card.id })).ok);
+  }
+  await waitFor(m.survivor, state => state.phase === 'survivors');
+  assert.equal(m.survivor.latest.killerSkills.length, 3);
+  assert.ok(m.killer.latest.players.every(hero => !hero.skill));
+  m.game.equipmentDeck = [];
+  const plan = m.game.routes[0];
+  for (const hero of players(m.game, 'survivor')) hero.position = plan.steps[0];
+  await finishTeam(m);
+  assert.ok((await emit(m.survivor, 'game-action', { type: 'plan', plan: plan.id })).ok);
+  assert.equal(m.game.progress, 1);
+  assert.equal(m.game.phase, 'monster');
+});
+
+test('На распутье: личный ключ, передача жетона, самостоятельный побег', async () => {
+  const m = await match(3, { variants: { difficulty: 0, plans: false, crossroads: true } });
+  const first = m.game.players.get(m.game.first);
+  first.keys = 2;
+  const key = m.game.equipmentDeck.splice(m.game.equipmentDeck.findIndex(card => card.kind === 'key'), 1)[0];
+  m.game.equipmentDeck.unshift(key);
+  await finishTeam(m);
+  assert.equal(m.game.equipmentTargetId, first.id);
+  assert.ok((await emit(heroSocket(m, first), 'game-action', { type: 'choose-supply', choice: 0 })).ok);
+  assert.equal(first.keys, 3);
+  assert.notEqual(m.game.first, first.id);
+  await endMonster(m);
+  assert.ok(first.escaped);
+  assert.equal(m.game.status, 'playing');
+});
+
+test('На распутье: ремонт даёт карту поиска и личный ключ без второго действия', async () => {
+  const m = await match(3, { variants: { difficulty: 0, plans: false, crossroads: true } });
+  const hero = players(m.game, 'survivor')[0];
+  hero.position = 's1';
+  const deck = m.game.searchDeck;
+  deck.unshift(deck.pop());
+  await act(m, hero, { type: 'repair' });
+  assert.equal(hero.pendingSearch.kind, 'key');
+  assert.ok((await emit(m.survivor, 'game-action', { type: 'resolve-search', keep: true })).ok);
+  assert.equal(hero.keys, 1);
+  assert.equal(m.game.keysFound, 0);
+  assert.equal(m.game.radio.progress, 1);
+});
+
+test('На распутье: после гибели продолжаем, у погибшего можно забрать ключ', async () => {
+  const m = await match(3, { variants: { difficulty: 0, plans: false, crossroads: true } });
+  const [victim, next] = players(m.game, 'survivor');
+  const hunter = players(m.game, 'monster')[0];
+  victim.hp = 1;
+  victim.keys = 1;
+  victim.position = hunter.position;
+  m.game.equipmentDeck = [];
+  await finishTeam(m);
+  m.game.killerLevel = 5;
+  assert.ok((await emit(m.killer, 'game-action', { type: 'search' })).ok);
+  assert.equal(victim.hp, 0);
+  assert.equal(m.game.status, 'playing');
+  assert.equal(m.game.pendingAttack, null);
+  await endMonster(m);
+  next.position = victim.position;
+  const response = await emit(heroSocket(m, next), 'game-action', { type: 'loot', targetId: victim.id, itemId: 'key' });
+  assert.ok(response.ok, response.error);
+  assert.equal(next.keys, 1);
+  assert.equal(victim.keys, 0);
+});

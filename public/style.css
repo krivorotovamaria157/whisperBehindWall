@@ -158,3 +158,15 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .token.dead{border:2px solid #ee766d;text-decoration:line-through;background:#331c1a}
 @media(max-width:1050px){.game-statusbar{grid-template-columns:1fr auto auto}.game-statusbar .survivor-list{grid-column:1/-1;grid-row:2}}
 @media(max-width:640px){.game-statusbar{grid-template-columns:1fr auto}.game-statusbar .survivor-list{grid-row:3}.game-statusbar .objective-block{grid-column:1/-1;grid-row:2}}
+
+.variants { margin: 20px 0; padding: 20px; background: #19241e; border: 1px solid #73664e; }
+.variants h2 { margin: 0; }
+.variant-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: 20px; }
+.variants label, #variant-info strong { color: #ebcf97; font-weight: 700; }
+.variants p, #variant-info p { margin: 7px 0 14px; color: #d3d7c8; font-size: 14px; line-height: 1.5; }
+.variants select { display: block; width: 100%; margin-top: 10px; padding: 9px; background: #101914; color: #fff3d4; border: 1px solid #887554; }
+.variants input { width: 18px; height: 18px; vertical-align: middle; accent-color: #efc972; }
+.variants :disabled { opacity: .8; }
+#variant-info:not(:empty) { border-left: 2px solid #b6965b; padding-left: 12px; margin: 12px 0; }
+.noise-warning { color: #ffda38; font: bold 17px/1 sans-serif; text-shadow: 0 1px 3px #000; margin-right: 4px; }
+.actions .draft-row { grid-column: 1/-1; color: #ebcf97; margin: 6px 0; }
