@@ -236,7 +236,6 @@
     }
     if (action.type === 'unbarricade') return MANOR.neighbors[start].filter(id => state.barricades.includes(edgeId(start, id)));
     if (action.type === 'escape') return state.phase === 'escape' && me()?.escapeAvailable ? MANOR.neighbors[start].filter(id => !state.barricades.includes(edgeId(start, id))) : [];
-    if (action.type === 'secret-step') return (MANOR.passageExits[start] || []);
     if (action.type === 'wild-repeat') return MANOR.rooms.filter(room => room.id !== start && distance(start, room.id, 2, true) > 0).map(room => room.id);
     if (action.type === 'level-barricade') return action.step === 'second' ? openDoors(action.fromId) : MANOR.rooms.map(room => room.id).filter(id => openDoors(id).length);
     if (action.type === 'use-item') {
@@ -263,8 +262,63 @@
     event.currentTarget.setAttribute('aria-pressed', String(zoomed));
     event.currentTarget.textContent = zoomed ? 'Обычный масштаб' : 'Увеличить план';
   });
+  function turnToken() {
+    if (state.status !== 'playing') return null;
+    if (state.awaitingAmulet) return state.pendingAmulet?.targetId;
+    if (state.pendingAttack) return state.pendingAttack.currentTargetId;
+    if (state.phase === 'monster' || state.maniacBarricades) return 'killer';
+    if (isMonster()) return null;
+    if (state.phase === 'equipment') return state.equipmentTargetId;
+    if (state.phase === 'escape') return me()?.escapeAvailable ? state.youId : null;
+    if (state.phase === 'survivors') return state.actingHeroId || (myHeroTurn() && !me().freeDone ? state.youId : null);
+    return null;
+  }
+
+  // Rooms are clipped to their floor plans. Move a temporary copy above them.
+  // Read only visible pieces, including their current position mid-animation.
+  function updateRooms(markup) {
+    const board = $('#map-rooms');
+    const animate = state.status === 'playing' && board.dataset.game === state.code &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches && board.animate;
+    const previous = new Map();
+    if (animate) {
+      for (const piece of board.querySelectorAll('[data-piece]:not(.in-transit)')) {
+        previous.set(piece.dataset.piece, piece.getBoundingClientRect());
+      }
+    }
+    board.dataset.game = state.code;
+    board.innerHTML = markup;
+    if (!previous.size) return;
+    const origin = board.getBoundingClientRect();
+    for (const piece of board.querySelectorAll('[data-piece]')) {
+      const from = previous.get(piece.dataset.piece);
+      if (!from) continue;
+      const to = piece.getBoundingClientRect();
+      const dx = from.left - to.left, dy = from.top - to.top;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 1) continue;
+      const copy = piece.cloneNode(true);
+      copy.classList.add('moving-piece');
+      copy.setAttribute('aria-hidden', 'true');
+      copy.style.left = (to.left - origin.left) + 'px';
+      copy.style.top = (to.top - origin.top) + 'px';
+      board.append(copy);
+      piece.classList.add('in-transit');
+      const motion = copy.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
+        { transform: 'translate(0,0)' }
+      ], { duration: Math.min(780, 200 + distance * 1.25), easing: 'cubic-bezier(.35,0,.2,1)' });
+      motion.onfinish = motion.oncancel = () => {
+        copy.remove();
+        piece.classList.remove('in-transit');
+      };
+    }
+  }
+
   let previousRoomsMarkup;
   function renderMap() {
+    const turn = turnToken();
+    const marker = id => 'data-piece="' + esc(id) + '"' + (turn === id ? ' data-turn="active"' : '');
     const position = currentPosition(), reachable = reachableRooms();
     $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => {
       const [x, y, angle] = MANOR.doorMarks[edge];
@@ -273,11 +327,11 @@
     const roomsMarkup = MANOR.rooms.map(room => {
       const tokens = [];
       if (!isMonster() || state.status === 'ended') {
-        state.players.filter(p => p.role === 'survivor' && !p.escaped && p.position === room.id).forEach(player => tokens.push(`<span class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${esc(CONTENT.survivors[player.character].name.slice(0, 1))}</span>`));
-        if (state.killerPosition === room.id) tokens.push('<span class="token killer-token" title="Убийца">△</span>');
+        state.players.filter(p => p.role === 'survivor' && !p.escaped && p.position === room.id).forEach(player => tokens.push(`<span ${marker(player.id)} class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${esc(CONTENT.survivors[player.character].name.slice(0, 1))}</span>`));
+        if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Убийца">△</span>`);
         if (!state.killerPosition && state.lastKnownKillerPosition === room.id) tokens.push('<span class="token killer-token last-seen" title="Последняя известная позиция убийцы">△</span>');
         if (state.traps.includes(room.id)) tokens.push('<span class="room-token" title="Капкан">⌁</span>');
-      } else if (state.killerPosition === room.id) tokens.push('<span class="token killer-token" title="Вы">△</span>');
+      } else if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Вы">△</span>`);
       const noiseCount = state.noises.filter(noise => noise.roomId === room.id).length;
       if (noiseCount) tokens.push(`<span class="noise-marker" title="Шум: ${noiseCount}">${icon('sound')}${noiseCount > 1 ? `<b>×${noiseCount}</b>` : ''}</span>`);
       const features = [room.search && ['search', 'Поиск'], room.radio && ['radio', 'Передатчик'],
@@ -298,7 +352,7 @@
       return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-face" style="${face}"><span class="room-shade"></span><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
-      $('#map-rooms').innerHTML = roomsMarkup;
+      updateRooms(roomsMarkup);
       previousRoomsMarkup = roomsMarkup;
     }
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
@@ -532,7 +586,7 @@
         actionButton('clear-fear', 'Справиться со страхом', player.fear ? `Убрать все жетоны страха: ${player.fear}` : 'Страха пока нет', 'fear', { disabled: !active || !player.fear, key: '4' }),
         actionButton('use-special', 'Особое действие', player.inventory.find(card => card.action === 'main' && canUseItem(card)) ? `Применить «${player.inventory.find(card => card.action === 'main' && canUseItem(card)).name}»` : 'Нужен применимый предмет в рюкзаке', 'card', { disabled: !active || !player.inventory.some(card => card.action === 'main' && canUseItem(card)), key: '5' }),
         actionButton('unbarricade', 'Убрать баррикаду', adjacentBarricades.length ? `Доступных проходов: ${adjacentBarricades.length} · выберите на плане` : 'Рядом нет баррикад — действие недоступно', 'barricade', { disabled: !active || !adjacentBarricades.length, selected: pendingAction?.type === 'unbarricade', key: '6' }),
-        ...(passage && (player.character === 'sofia' || lantern) ? [actionButton('secret-step', 'Тайный проход', `${freePassage ? 'Дополнительное' : 'Основное'} действие · выход в ${roomById(passage[0]).code}`, 'move', { disabled: !(freePassage ? canUseFreeAction() : active), selected: pendingAction?.type === 'secret-step' })] : []),
+        ...(passage && (player.character === 'sofia' || lantern) ? [actionButton('secret-step', 'Тайный проход', `${freePassage ? 'Дополнительное' : 'Основное'} действие · выход в ${roomById(passage[0]).code}`, 'move', { disabled: !(freePassage ? canUseFreeAction() : active) })] : []),
         ...(state.marcoChoices.map(kind => actionButton(`marco:${kind}`, `Вернуть: ${kind === 'adrenaline' ? 'Адреналин' : 'Транквилизатор'}`, 'Особое действие Марко · карта из сброса', 'card', { disabled: !active })))
       ].join('');
       if (!special && player.acted && !player.freeDone && state.phase === 'survivors' && !state.pendingSearch) $('#actions').insertAdjacentHTML('beforeend', actionButton('finish-free', 'Завершить ход героя', 'Можно сначала применить бесплатный предмет или обменяться', 'wait', { key: '7' }));
@@ -572,13 +626,25 @@
       if (state.first) info.push('Жетон первого игрока · ' + heroById(state.first).name);
       if (!isMonster() && (!me().hp || me().escaped)) info.push(me().escaped ? 'Вы сбежали. Наблюдайте за партией.' : 'Ваш герой погиб. Вы наблюдаете за партией.');
     }
-    if (!isMonster()) {
-      info.push(...state.players.filter(hero => hero.skill).map(hero => hero.name + ' · ' + hero.skill + (hero.spent ? ' (использовано)' : '')));
-      for (const route of state.routes) info.push(route.name + ' · ' + route.progress + '/' + route.steps.length + ' · ' +
-        route.steps.map((name,index) => (index < route.progress ? '✓ ' : index === route.progress ? '▷ ' : '') + name).join(' → ') + '. ' + route.reward);
-    }
-    info.push(...state.killerSkills.map(text => 'Убийца · ' + text));
-    $('#variant-info').innerHTML = info.map(text => '<p>' + esc(text) + '</p>').join('');
+    const group = (title, kind, entries) => entries.length
+      ? '<section class="variant-group ' + kind + '"><h3>' + title + '</h3>' + entries.join('') + '</section>' : '';
+    const skillRow = (skill, owner = '', spent = false) => {
+      const [name, detail] = skill.split(' · ');
+      return '<p><strong>' + (owner ? esc(owner) + ' · ' : '') + esc(name) + '</strong>' +
+        (spent ? ' (использовано)' : '') + '<br>' + esc(detail) + '</p>';
+    };
+    const skills = isMonster() ? [] : state.players.filter(hero => hero.skill)
+      .map(hero => skillRow(hero.skill, hero.name, hero.spent));
+    const plans = isMonster() ? [] : state.routes.map(route => {
+      const steps = route.steps.map((name, i) => i < route.progress ? '✓ ' + esc(name) :
+        i === route.progress ? '<b>▷ ' + esc(name) + '</b>' : esc(name)).join(' → ');
+      return '<p><strong>' + esc(route.name) + ' · ' + route.progress + '/' + route.steps.length +
+        '</strong><br>' + steps + '<br>' + esc(route.reward) + '</p>';
+    });
+    $('#variant-info').innerHTML = info.map(text => '<p>' + esc(text) + '</p>').join('') +
+      group('Навыки выживших', 'hero-skills', skills) +
+      group('Навыки убийцы', 'killer-skills', state.killerSkills.map(skill => skillRow(skill))) +
+      group('Планы выживших', 'hero-plans', plans);
     $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
     const combat = state.lastCombat; $('#combat-result').classList.toggle('hidden', !combat);
     if (combat) $('#combat-result').innerHTML = `<div><span class="eyebrow">Столкновение · ${esc(combat.target)}</span><strong>${combat.defended ? 'Атака отражена' : 'Ранение'}</strong></div><div class="dice-row">${combat.dice.map(value => `<span class="die">${value}</span>`).join('')}<span class="combat-math">+ ${combat.itemBonus} предмет + ${combat.trapBonus} капкан = <b>${combat.total}</b> против ${combat.strength}</span></div>`;
@@ -634,6 +700,7 @@
     const before = state;
     state = next;
     if (state.status === 'ended') pendingAction = null;
+    if (state.status === 'lobby') { previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
     if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
     render();
     playChanges(before, next);
@@ -710,7 +777,15 @@
     if (type === 'drop-search') return doAction('resolve-search', { keep: false });
     if (type === 'supply-skip') return doAction('choose-supply', { choice: -1 });
     if (type === 'use-special') { const card = me().inventory.find(item => item.action === 'main' && canUseItem(item)); if (!card) return; return $('#inventory').querySelector(`[data-item="${card.uid}"]`)?.click(); }
-    if (['move', 'unbarricade', 'escape', 'secret-step'].includes(type)) return selectMapAction({ type });
+    if (type === 'secret-step') {
+      const roomId = MANOR.passageExits[me().position]?.[0];
+      if (!roomId) return;
+      pendingAction = null;
+      button.disabled = true;
+      doAction(type, { roomId }).finally(() => { button.disabled = false; });
+      return;
+    }
+    if (['move', 'unbarricade', 'escape'].includes(type)) return selectMapAction({ type });
     if (type === 'wild-repeat') return selectMapAction({ type });
     if (type === 'level-barricade') return selectMapAction({ type, step: 'first' });
     doAction(type);

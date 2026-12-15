@@ -166,7 +166,49 @@ async function phase(page, text) {
   assert(!marco.acted && !marco.freeDone, 'Обрыв связи не должен расходовать ход');
   await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
   const sofia = heroes(game).find(hero => hero.character === 'sofia');
+  // Exercise all four exits via the actual action button, with no board click.
+  const hunterForMap = [...game.players.values()].find(p => p.role === 'monster');
+  const original = { position: sofia.position, inventory: sofia.inventory, skill: sofia.skill };
+  const oldRoutes = game.routes, oldSkills = hunterForMap.skills;
+  const count = game.survivorActionCount;
+  sofia.skill = 'guard';
+  hunterForMap.skills = ['night'];
+  game.routes = [{ id: 'signal', name: 'Усилитель', steps: ['z4', 's4', 's1'], reward: 'Бонус ремонта' }];
+  const activeToken = survivor.locator('.map-room [data-turn="active"]');
+  for (const [from, to, light] of [['s1','z2',false],['z2','s1',true],['s5','z5',true],['z5','s5',false]]) {
+    sofia.position = from;
+    sofia.inventory = light ? [...original.inventory, { kind:'lantern', action:'passive', name:'Фонарь', text:'Проход', uid:'test-light' }] : original.inventory;
+    await selectHero(survivor, sofia);
+    assert.equal(await activeToken.getAttribute('data-piece'), sofia.id);
+    assert.deepEqual(await survivor.locator('.variant-group h3').allTextContents(), ['Навыки выживших','Навыки убийцы','Планы выживших']);
+    assert.equal(await killer.locator('.hero-skills,.hero-plans,[data-turn]').count(), 0);
+    await survivor.click('[data-action="secret-step"]');
+    await survivor.waitForSelector('[data-room="' + to + '"] [data-piece="' + sofia.id + '"]', { state:'attached', timeout:3000 });
+    assert.equal(sofia.position, to);
+    assert.equal(sofia.acted, !light);
+    game.actingHeroId = null;
+    sofia.acted = sofia.freeDone = false;
+    // Refresh the client after resetting the server fixture between independent cases.
+    await survivor.click('[data-hero="' + sofia.id + '"]');
+    await survivor.waitForSelector('[data-hero="' + marco.id + '"]:enabled');
+    await selectHero(survivor, marco);
+  }
+  Object.assign(sofia, original);
+  game.routes = oldRoutes;
+  hunterForMap.skills = oldSkills;
+  game.survivorActionCount = count;
+  await survivor.emulateMedia({ reducedMotion: 'reduce' });
   await selectHero(survivor, sofia);
+  assert.equal(await survivor.locator('.moving-piece').count(), 0);
+  await survivor.emulateMedia({ reducedMotion: 'no-preference' });
+  await survivor.evaluate(() => {
+    window.movedPieces = [];
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.classList?.contains('moving-piece')) window.movedPieces.push(node.dataset.piece);
+      }
+    }).observe(document.querySelector('#map-rooms'), { childList: true });
+  });
   assert.match(await survivor.locator('#identity-card').textContent(), /София/);
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-start.png'), fullPage: true });
   await killer.screenshot({ path: path.join(artifacts, 'killer-start.png'), fullPage: true });
@@ -183,6 +225,8 @@ async function phase(page, text) {
   assert.equal(await survivor.locator('.noise-marker').count(), 0);
   await survivor.waitForFunction(() => window.cues.includes('move'));
   assert.equal(await killer.evaluate(() => window.cues.includes('move')), false);
+  assert(await survivor.evaluate(id => window.movedPieces.includes(id), sofia.id));
+  await survivor.waitForSelector('.moving-piece', { state:'detached' });
   const hunter = [...game.players.values()].find(player => player.role === 'monster');
   const pool = [...hunter.hand, ...game.killerDeck];
   const sense = pool.find(card => card.kind === 'sense');
@@ -191,6 +235,7 @@ async function phase(page, text) {
   hunter.hand = [sense, vanish, payment];
   game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
   await supply(survivor, game); await phase(killer, 'Ход убийцы');
+  assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
   await killer.click('[data-kind="sense"]');
   await killer.click('[data-action="sense:red"]');
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
@@ -278,6 +323,7 @@ async function phase(page, text) {
     await page.waitForSelector('#ending:not(.hidden)');
     assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);
     assert.match(await page.locator('#ending-reason').textContent(), /Холл/);
+    assert.equal(await page.locator('[data-turn],.moving-piece').count(), 0);
     assert.equal(await page.locator('.map-room .token').count(), 4);
     assert.equal(await page.locator('[data-room="k1"] .token.dead').count(), 1);
     assert.equal(await page.locator('#ending').evaluate(e => getComputedStyle(e).position), 'static');

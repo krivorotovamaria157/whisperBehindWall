@@ -184,3 +184,21 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 @media(max-width:850px){.top-actions{gap:9px}.music-volume{margin-left:0;gap:4px}.connection span{display:none}}
 @media(max-width:600px){.brand span{display:none}.topbar,.top-actions{gap:6px}.top-actions .icon-btn{width:36px;height:36px}#leave-btn{max-width:70px;font-size:12px}}
 @media(max-width:420px){.topbar{padding-inline:8px}#music-volume{width:clamp(65px,21vw,88px)}.top-actions{gap:4px}.music-volume{gap:2px}}
+
+/* Active turn stays identifiable with motion disabled. */
+.token[data-turn]{position:relative;z-index:3;outline:2px solid #fff4bf;outline-offset:2px}
+.token[data-turn]::before{content:"";position:absolute;top:-15px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid #ffdc77;filter:drop-shadow(0 1px 2px #000)}
+.token[data-turn]::after{content:"";position:absolute;inset:-6px;border:3px solid #ffd36c;border-radius:inherit;box-shadow:0 0 9px #ffbd38;animation:turn-pulse 1.65s ease-out infinite}
+@keyframes turn-pulse{from{transform:scale(.94);opacity:1}to{transform:scale(1.38);opacity:0}}
+@media(prefers-reduced-motion:reduce){.token[data-turn]::after{animation:none}}
+.token.in-transit{visibility:hidden}
+#map-rooms .moving-piece{position:absolute;z-index:15;pointer-events:none}
+#variant-info:not(:empty){border:0;padding:0}
+.variant-group{--group-color:#abcda7;padding:9px 12px;border-left:3px solid var(--group-color);background:#ffffff05;margin:10px 0}
+.variant-group.killer-skills{--group-color:#f19887}
+.variant-group.hero-plans{--group-color:#ebcf97}
+.variant-group h3{margin:0;color:var(--group-color);font:700 12px/1.5 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#variant-info .variant-group p{margin:7px 0 0;line-height:1.4;overflow-wrap:anywhere}
+#variant-info .variant-group p+p{border-top:1px solid var(--line);padding-top:7px}
+#variant-info .variant-group strong{color:var(--bone)}
+.hero-plans b{color:var(--amber-light)}
