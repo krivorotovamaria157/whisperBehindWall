@@ -47,9 +47,11 @@ async function supply(page, game) {
   await finishTeam(page, game);
   const target = heroes(game)[0];
   await page.waitForSelector(`[data-action="equip:${target.id}"]`);
+  assert.equal(await page.locator('.your-turn #action-status').textContent(), 'Выберите получателя');
   assert.equal(game.supplyChoices.length, 0, 'Карты открылись до выбора получателя');
   await page.click(`[data-action="equip:${target.id}"]`);
   await page.waitForSelector('[data-action="supply-skip"]');
+  assert.equal(await page.locator('.your-turn #action-status').textContent(), 'Взять карту или сбросить?');
   assert.equal(game.equipmentTargetId, target.id);
   assert.equal(game.supplyChoices.length, 2);
   assert.equal(await page.locator('#actions .item-card.just-drawn').count(), 2);

@@ -606,3 +606,6 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .travel-stops { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .travel-stops button { min-height:44px; padding:6px; gap:5px; font-size:12px; overflow-wrap:anywhere }
 }
+
+#action-status{font-size:13px;text-transform:none;letter-spacing:normal;line-height:1.3;text-wrap:balance}
+.your-turn #action-status{padding:4px 9px;border-radius:6px;color:#ffe7b0;background:#20382f;box-shadow:inset 0 1px 3px #0005}

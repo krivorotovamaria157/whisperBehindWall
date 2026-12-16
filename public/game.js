@@ -704,7 +704,7 @@
     showMovement(state.movement);
     followPosition(position);
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
-    $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие справа';
+    $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие в панели действий';
     const here = position && roomById(position);
     const actor = isMonster() ? state.killerName : me().characterName;
     $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}`
@@ -954,11 +954,44 @@
     </div>`;
   }
 
+  function actionPrompt(player, active) {
+    const killer = isMonster();
+    const prompt = (mine, label, waiting) => ({ mine: Boolean(mine), label: mine ? label : waiting });
+    if (state.status === 'ended') return prompt(false, '', 'Партия завершена');
+    if (!killer && state.crossroads && (!player.hp || player.escaped)) return prompt(false, '', 'Вы наблюдаете');
+    if (state.phase === 'skills') return prompt(state.drafts.length, 'Выберите навык', 'Игроки выбирают навыки');
+    if (state.phase === 'plans') return prompt(state.planOwner, 'Выберите этап', 'Команда выбирает этап');
+    if (state.pendingHandDiscard) return prompt(killer, 'Сбросьте карту', 'Убийца сбрасывает карты');
+    if (state.maniacBarricades) return prompt(killer, 'Поставьте баррикаду', 'Убийца ставит баррикады');
+    if (state.phase === 'escape') return prompt(!killer && player.escapeAvailable, 'Отступить или остаться?', 'Выжившие отступают');
+    if (state.awaitingAmulet) return prompt(state.pendingAmulet?.controllerId === state.controllerId, 'Применить амулет?', 'Выжившие решают');
+    if (state.pendingRevealTarget) return prompt(killer, 'Выберите жертву', 'Ход убийцы');
+    if (state.pendingAttack) {
+      const target = heroById(state.pendingAttack.currentTargetId);
+      if (!killer && target?.controllerId === state.controllerId) return prompt(true, 'Выберите защиту');
+      return prompt(!killer && state.pendingAttack.targetIds.length > 1, 'Выберите защитника', 'Столкновение');
+    }
+    if (state.pendingSearch) return prompt(true, 'Оставить находку?');
+    if (state.phase === 'equipment-target') return prompt(!killer, 'Выберите получателя', 'Команда выбирает героя');
+    if (state.phase === 'equipment') {
+      const target = heroById(state.equipmentTargetId);
+      return prompt(active, 'Взять карту или сбросить?', killer ? 'Выжившие выбирают карту' : 'Выбирает ' + target.characterName);
+    }
+    if (killer) return prompt(active, 'Ваш ход · действий ' + state.killerActions + '/2', 'Ход выживших');
+    if (state.phase === 'monster') return prompt(false, '', 'Ход убийцы');
+    if (active) return prompt(true, 'Ваш ход · ' + player.characterName);
+    if (canUseFreeAction()) return prompt(true, 'Бесплатное действие или конец хода');
+    const actor = heroById(state.actingHeroId);
+    return prompt(false, '', actor ? 'Ходит ' + actor.characterName : 'Ход команды');
+  }
+
   function renderActions() {
     const player = me(), active = canAct(), data = character(player);
     const heroSwitch = heroTabs();
     $('#identity-card').innerHTML = `${heroSwitch}<div class="identity"><div class="identity-top"><img class="role-portrait" src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><div><span class="role-label">${isMonster() ? 'Сторона убийцы' : 'Выбранный герой'}</span><h2>${esc(data.name)}</h2><small>Игрок: ${esc(state.controllerName)} · ${esc(data.title)}</small></div></div><p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong>${esc(data.text)}</p>${!isMonster() ? `<div class="hp"><span>Здоровье</span><span class="hp-hearts">${'◆'.repeat(player.hp)}${'◇'.repeat(2 - player.hp)}</span></div><div class="hp"><span>Страх</span><span class="fear-pips">${'●'.repeat(Math.max(0, Math.min(2, player.fear)))}${'○'.repeat(Math.max(0, 2 - player.fear))}</span></div>` : `<div class="hp"><span>Основные действия</span><span class="fear-pips">${'●'.repeat(state.killerActions)}${'○'.repeat(2 - state.killerActions)}</span></div>`}</div>`;
-    $('.action-panel').classList.toggle('your-turn', active || Boolean(state.pendingAttack && heroById(state.pendingAttack.currentTargetId)?.controllerId === state.controllerId));
+    const turn = actionPrompt(player, active);
+    $('.action-panel').classList.toggle('your-turn', turn.mine);
+    $('#action-status').textContent = turn.label;
     const special = renderSpecialActions();
     if (isMonster()) {
       $('#objective-note').innerHTML = `<strong>Одна смерть — ваша победа</strong><br>Мгновенные карты → усиление ИЛИ два действия → планирование. Стоимость оплачивается другими картами.`;
@@ -1003,7 +1036,6 @@
         $('#actions').insertAdjacentHTML('beforeend', controls.join(''));
       }
     }
-    $('#action-status').textContent = state.pendingHandDiscard ? 'ВЫБОР СБРОСА' : state.phase === 'equipment-target' ? 'ВЫБОР ПОЛУЧАТЕЛЯ' : state.phase === 'equipment' ? 'ВЫБОР ЭКИПИРОВКИ' : state.pendingAttack ? 'СТОЛКНОВЕНИЕ' : active ? 'ВАШ ХОД' : !isMonster() && player.acted && !player.freeDone && state.phase === 'survivors' ? 'ДОПОЛНИТЕЛЬНЫЕ ДЕЙСТВИЯ' : 'ОЖИДАНИЕ ХОДА';
     $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(teamCard).join('')}`;
     renderChoicePanels(); renderInventory(); renderKillerHand(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
   }
@@ -1037,7 +1069,6 @@
     const info = [];
     if (state.phase === 'skills' || state.phase === 'plans') {
       $('#phase-title').textContent = state.phase === 'skills' ? 'Выбор навыков' : 'Проверка плана';
-      $('#action-status').textContent = state.drafts.length || (state.phase === 'plans' && state.planOwner) ? 'ВАШ ВЫБОР' : 'ОЖИДАНИЕ';
     }
 
     if (state.crossroads) {
