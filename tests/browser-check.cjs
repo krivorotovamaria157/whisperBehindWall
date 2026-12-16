@@ -341,6 +341,11 @@ async function phase(page, text) {
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');
   assert(await killer.locator('[data-show-targets]').isDisabled());
+  await killer.click('#map-cancel');
+  assert.equal(await killer.locator('.payment').count(), 0);
+  assert(await killer.locator('#map-cancel').isHidden());
+  assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
+  await killer.click('[data-kind="vanish"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
   assert(await killer.locator('[data-show-targets]').isEnabled());
   await killer.click('[data-show-targets]');

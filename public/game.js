@@ -652,6 +652,58 @@
     locateTimer = setTimeout(clearRoutePreview, button.dataset.stop ? 5000 : 3000);
   });
 
+  function renderMapPrompt(reachable) {
+    const action = pendingAction;
+    const card = action?.cardId && state.hand?.find(value => value.uid === action.cardId);
+    const item = action?.itemId && me().inventory?.find(value => value.uid === action.itemId);
+    const twoRooms = action?.type === 'level-barricade' || card?.kind === 'methodical';
+    let hint;
+    if (!action) {
+      hint = !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие в панели действий';
+    } else if (twoRooms) {
+      const first = roomById(action.fromId || action.roomId);
+      const title = card?.name || 'Баррикада';
+      hint = first ? `${title} · 2/2 · ${first.code} → выберите соседнюю комнату` : `${title} · 1/2 · выберите первую комнату`;
+    } else if (action.type === 'choose-sense') {
+      hint = 'Выберите зону в панели действий';
+    } else if (action.type === 'play-card' && card) {
+      hint = card.kind === 'stalk' ? 'Слежка · выберите текущую комнату или цель в пределах 2 шагов' : reachable.length ? `«${card.name}»: выберите золотую цель` : `«${card.name}»: проверьте условия в панели действий`;
+    } else if (item) {
+      hint = item.kind === 'axe' ? 'Выберите комнату за баррикадой' : `«${item.name}»: выберите золотую цель`;
+    } else {
+      const instructions = {
+        move: 'Выберите комнату на плане или в списке.',
+        escape: 'Отступление · выберите соседнюю комнату',
+        unbarricade: 'Выберите комнату за баррикадой',
+        'wild-repeat': 'Дикая ярость · выберите цель повтора'
+      };
+      hint = instructions[action.type] || 'Завершите выбор в панели действий';
+    }
+    $('#map-instruction').textContent = hint;
+    $('#map-cancel').hidden = !action || (!reachable.length && !twoRooms);
+  }
+  function cancelTarget() {
+    const action = pendingAction;
+    if (!action) return;
+    pendingAction = null;
+    renderMap();
+    renderActions();
+    const section = action.cardId || action.itemId ? 'cards' : 'action-heading';
+    if (section !== 'cards') jumpToSection(section);
+    const source = action.cardId ? $('[data-card="' + action.cardId + '"]') :
+      action.itemId ? $('[data-item="' + action.itemId + '"]') : $('[data-action="' + action.type + '"]');
+    source?.focus({ preventScroll: true });
+    if (source && section === 'cards') {
+      source.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  }
+  $('#map-cancel').addEventListener('click', cancelTarget);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || $('#map-cancel').hidden ||
+        event.target.matches('input,textarea,select') || $('dialog[open]') || state?.status !== 'playing') return;
+    event.preventDefault();
+    cancelTarget();
+  });
   function renderMap() {
     const turn = turnToken();
     const marker = id => 'data-piece="' + esc(id) + '"' + (turn === id ? ' data-turn="active"' : '');
@@ -703,8 +755,7 @@
     }
     showMovement(state.movement);
     followPosition(position);
-    const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
-    $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие в панели действий';
+    renderMapPrompt(reachable);
     const here = position && roomById(position);
     const actor = isMonster() ? state.killerName : me().characterName;
     $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}`
@@ -1266,7 +1317,7 @@
     const roomId = button.dataset.room; if (!reachableRooms().includes(roomId)) return toast(`${roomById(roomId).name}: эта локация сейчас недоступна.`);
     if (pendingAction?.type === 'play-card') {
       const card = state.hand.find(item => item.uid === pendingAction.cardId);
-      if (card.kind === 'methodical' && pendingAction.step === 'first') { pendingAction = { ...pendingAction, step: 'second', roomId }; renderMap(); renderActions(); toast('Теперь выберите соседнюю локацию.'); return; }
+      if (card.kind === 'methodical' && pendingAction.step === 'first') { pendingAction = { ...pendingAction, step: 'second', roomId }; renderMap(); renderActions(); return; }
       if (card.kind === 'methodical' && pendingAction.step === 'second') return playPendingCard({ secondRoomId: roomId });
       return playPendingCard({ roomId });
     }
@@ -1289,7 +1340,7 @@
     if (type.startsWith('defense:')) return doAction('resolve-attack', { defenseItemId: type.slice(8) });
     if (type === 'ghost-search' || type === 'panic-wound') {
       pendingAction = { type: 'discard-cost', action: type, cost: type === 'ghost-search' ? 2 : 3, discardIds: [] };
-      renderActions(); focusChoice($('.payment')); return;
+      renderMap(); renderActions(); focusChoice($('.payment')); return;
     }
     if (type.startsWith('reveal:')) return doAction('choose-reveal-target', { targetId: type.slice(7) });
     if (type.startsWith('sense:')) return playPendingCard({ zone: type.slice(6) });
@@ -1298,7 +1349,7 @@
       const kind = type.slice(6); if (me().inventory.length >= me().maxSlots) { setReplacement({ type: 'marco-resource', kind }); } else doAction('marco-resource', { kind }); return;
     }
     if (type === 'stalk-attack') return playPendingCard({ mode: 'attack' });
-    if (type === 'stalk-plan') { pendingAction = { ...pendingAction, type: 'play-card', mode: 'planning' }; renderMap(); renderActions(); toast('Выберите текущую локацию или цель на расстоянии до 2.'); return; }
+    if (type === 'stalk-plan') { pendingAction = { ...pendingAction, type: 'play-card', mode: 'planning' }; renderMap(); renderActions(); jumpToSection('map-frame'); return; }
     if (type === 'keep-search') { const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key'; return needsSpace ? setReplacement(-2) : doAction('resolve-search', { keep: true }); }
     if (type === 'drop-search') return doAction('resolve-search', { keep: false });
     if (type === 'supply-skip') return doAction('choose-supply', { choice: -1 });
@@ -1322,7 +1373,7 @@
     const give = event.target.closest('[data-give]');
     if (give && !give.disabled) return doAction('exchange', { itemId: give.dataset.give, targetId: give.dataset.recipient });
     const button = event.target.closest('[data-item]'); if (!button || button.disabled) return; const card = me().inventory.find(item => item.uid === button.dataset.item);
-    if (['barricade', 'whiskey', 'adrenaline', 'axe'].includes(card.kind)) { selectMapAction({ type: 'use-item', itemId: card.uid }); toast(card.kind === 'axe' ? 'Выберите существующую баррикаду.' : 'Выберите цель предмета на плане.'); }
+    if (['barricade', 'whiskey', 'adrenaline', 'axe'].includes(card.kind)) { selectMapAction({ type: 'use-item', itemId: card.uid }); }
     else if (card.kind === 'bandage') { const targets = bandageTargets(); if (targets.length > 1) { pendingAction = { type: 'choose-bandage', itemId: card.uid }; renderActions(); } else if (targets.length) doAction('use-item', { itemId: card.uid, targetId: targets[0].id }); }
     else doAction('use-item', { itemId: card.uid });
   });
@@ -1341,7 +1392,7 @@
     else return doAction('play-card', { cardId: card.uid, paymentIds: [] });
     renderMap(); renderActions();
     if ($('.payment')) focusChoice($('.payment'));
-    else if (pendingAction.type === 'play-card') toast('Выберите цель карты на плане.');
+    else if (pendingAction.type === 'play-card' && reachableRooms().length) jumpToSection('map-frame');
     else jumpToSection('action-heading');
   });
   $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });

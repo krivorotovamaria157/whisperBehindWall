@@ -626,3 +626,8 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .payment .card-choice:has(:disabled){opacity:.7;cursor:default}
 .payment .card-choice:focus-within{outline:2px solid #93d6d3;outline-offset:1px}
 .payment .choice-confirm{min-height:44px;border-radius:5px;font-size:13px}
+
+.map-prompt{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#map-cancel{flex:none;min-height:44px;padding:7px 12px;border:1px solid #b88d69;border-radius:5px;background:#39251f;color:#ffdec3;font:600 13px Arial,sans-serif}
+#map-cancel:hover,#map-cancel:focus-visible{background:#5b3026;outline:2px solid #f3cb93;outline-offset:1px}
+.map-prompt:has(#map-cancel:not([hidden])) #map-instruction{color:#ffdc95;font-weight:bold}
