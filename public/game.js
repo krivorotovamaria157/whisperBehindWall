@@ -478,9 +478,16 @@
     if (['planning', 'hybrid'].includes(type) && state.killerActions > 0 && !state.powerPlayed) return true;
     return false;
   }
+  const sigils = {
+    instant: '<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>',
+    power: '<path d="m3 12 9-9 9 9-9 9zM8 12l4-4 4 4m-8 4 4-4 4 4"/>',
+    planning: '<path d="M2 12Q12 -2 22 12 12 26 2 12ZM12 1v3m0 16v3"/><circle cx="12" cy="12" r="3"/>',
+    hybrid: '<path d="m12 2 9 10-9 10L3 12zM12 2v20M3 12h18"/><circle cx="12" cy="12" r="5"/>',
+    attack: '<path d="M9 3 3 17M15 5 8 21M21 5l-6 14"/>'
+  };
   function renderKillerHand() {
     if (!isMonster()) { $('#killer-hand').innerHTML = ''; return; }
-    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${cardDisabled(card) ? 'disabled' : ''}><span class="killer-card-meta"><b>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small></button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
+    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${cardDisabled(card) ? 'disabled' : ''}><span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small></button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
   }
   function renderSpecialActions() {
     if (state.crossroads && !isMonster() && (!me().hp || me().escaped)) {
@@ -751,6 +758,18 @@
     if (state.status === 'lobby') { previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
     if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
     render();
+    if (next.status === 'playing' && before?.status === 'playing' && before.code === next.code) {
+      // Only animate newly dealt cards, never a redraw or hero switch.
+      if (isMonster()) {
+        const oldHand = new Set((before.hand || []).map(card => card.uid));
+        for (const card of $$('.killer-card')) {
+          if (!oldHand.has(card.dataset.card)) card.classList.add('just-drawn');
+        }
+      } else if ((next.pendingSearch && next.pendingSearch.uid !== before.pendingSearch?.uid) ||
+                 (next.phase === 'equipment' && before.phase !== 'equipment')) {
+        for (const card of $$('#actions .item-card')) card.classList.add('just-drawn');
+      }
+    }
     playChanges(before, next);
   });
   $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));

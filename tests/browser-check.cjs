@@ -52,6 +52,7 @@ async function supply(page, game) {
   await page.waitForSelector('[data-action="supply-skip"]');
   assert.equal(game.equipmentTargetId, target.id);
   assert.equal(game.supplyChoices.length, 2);
+  assert.equal(await page.locator('#actions .item-card.just-drawn').count(), 2);
   await page.click('[data-action="supply-skip"]');
 }
 async function phase(page, text) {
@@ -146,6 +147,8 @@ async function phase(page, text) {
   await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
   assert.equal(await survivor.locator('.map-room').count(), 15);
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
+  assert.equal(await killer.locator('.killer-card-meta svg').count(), 2);
+  assert.equal(await killer.locator('.just-drawn').count(), 0);
   assert.equal(heroes(game).length, 3);
   assert.equal(heroes(game)[0].controllerId, heroes(game)[1].controllerId);
   assert.equal(heroes(game)[1].controllerId, heroes(game)[2].controllerId);
