@@ -585,7 +585,7 @@ test('атакующая Слежка даёт +1 к силе', async () => {
 test('добор: сверх лимита сбрасываются вытянутые карты, после карты уровня выбирает игрок', async () => {
   const m = await match(); await toMonster(m);
   const hunter = players(m.game, 'monster')[0];
-  hunter.hand = m.game.killerDeck.splice(0, 4);
+  hunter.hand.push(...m.game.killerDeck.splice(0, 4 - hunter.hand.length));
   const drawn = m.game.killerDeck.slice(0, 3).map(card => card.uid);
   await endMonster(m);
   assert.equal(hunter.hand.length, 5);
@@ -593,9 +593,9 @@ test('добор: сверх лимита сбрасываются вытяну�
 
   await toMonster(m); m.game.killerLevel = 2;
   const recyclePool = [...hunter.hand, ...m.game.killerDeck, ...m.game.killerDiscard];
-  killerCards(m.game, ['pursuit', 'sense', 'block']);
-  hunter.hand = [...hunter.hand, ...m.game.killerDeck.splice(0, 1)];
-  m.game.killerDiscard = recyclePool.filter(card => !hunter.hand.some(held => held.uid === card.uid)).slice(0, 5);
+  // Only the hand size matters here. Keep the deal independent of the shuffled card kinds.
+  hunter.hand = recyclePool.slice(0, 4);
+  m.game.killerDiscard = recyclePool.slice(4, 9);
   const originalHand = new Set(hunter.hand.map(card => card.uid));
   m.game.killerDeck = [];
   assert.equal(hunter.hand.length, 4);
