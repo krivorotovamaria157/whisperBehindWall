@@ -436,8 +436,7 @@
       routeList.replaceChildren();
       return;
     }
-    const start = roomById(position);
-    $('#route-summary').textContent = `${start.code} · ${start.name} → куда пойти? (${moves.length})`;
+    $('#route-summary').textContent = `Куда пойти? · Вариантов: ${moves.length}`;
     const html = moves.map(id => ({
       room: roomById(id),
       steps: isMonster() ? 1 : distance(position, id, 3)
@@ -458,6 +457,26 @@
     routes.open = false;
     $('#map-rooms').querySelector(`[data-room="${id}"]`)?.click();
   });
+
+  // Only follow the local selection. Other players' updates must preserve manual panning.
+  let lastMapFocus = '';
+  function followPosition(position) {
+    const key = [state.code, state.youId, position].join('/');
+    if (lastMapFocus === key) return;
+    lastMapFocus = key;
+    if (!position || state.status !== 'playing' || pan?.dragging) return;
+    const room = $('.map-room.current');
+    const piece = room?.querySelector(isMonster() ? '.killer-token' : '.token.self');
+    if (!piece) return;
+    const view = mapView.getBoundingClientRect();
+    const fits = element => {
+      const box = element.getBoundingClientRect();
+      return box.left >= view.left + 6 && box.right <= view.left + mapView.clientWidth - 6 &&
+        box.top >= view.top + 6 && box.bottom <= view.top + mapView.clientHeight - 6;
+    };
+    if (fits(piece) && fits(room.querySelector('.room-name'))) return;
+    centerPosition(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+  }
 
   function renderMap() {
     const turn = turnToken();
@@ -508,9 +527,13 @@
       updateRooms(roomsMarkup);
       previousRoomsMarkup = roomsMarkup;
     }
+    followPosition(position);
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
     $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие справа';
-    $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}` : isMonster() ? `${state.killerName} · план особняка` : 'Планшет выживших · оригинальный план особняка';
+    const here = position && roomById(position);
+    const actor = isMonster() ? state.killerName : me().characterName;
+    $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}`
+      : here ? `${actor} · ${here.code} · ${here.name}` : 'План особняка';
     $('#map-legend').innerHTML = `${$('.killer-token.last-seen') ? '<span>? · последняя известная позиция убийцы</span>' : ''}<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span class="legend-item">${icon('radio', 'legend-noise')} Передатчик</span><span class="legend-item">${icon('passage', 'legend-noise')} Тайный проход</span><span class="legend-item">${icon('tools', 'legend-noise')} Сарай</span><span class="legend-item">${icon('sound', 'legend-noise')} Шум</span><span><b class="noise-warning">▲</b> Предупреждение о шуме</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
   }
   function warning(text) {
@@ -927,7 +950,7 @@
     const before = state;
     state = next;
     if (state.status === 'ended') pendingAction = null;
-    if (state.status === 'lobby') { previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
+    if (state.status === 'lobby') { lastMapFocus = ''; previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
     if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
     render();
     if (next.status === 'playing' && before?.status === 'playing' && before.code === next.code) {

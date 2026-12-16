@@ -294,9 +294,15 @@ async function phase(page, text) {
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
 
   // Два действия, оплата другой картой, планирование Призрака и скрытность.
+  await killer.emulateMedia({ reducedMotion: 'reduce' });
+  await killer.click('#map-zoom');
   await checkMoves(killer);
   await killer.click('[data-move-to="s4"]');
   await killer.waitForSelector('[data-room="s4"] .killer-token');
+  assert(await killerInView(), 'A move from the list should bring the destination into view');
+  assert.match(await killer.locator('#board-name').textContent(), /С4 · Кладовая/);
+  await killer.click('#map-zoom');
+  await killer.emulateMedia({ reducedMotion: 'no-preference' });
   await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');
