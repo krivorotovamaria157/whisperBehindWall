@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
   <link rel="icon" href="/assets/official/item-key.webp">
-  <link rel="stylesheet" href="/style.css?v=22">
+  <link rel="stylesheet" href="/style.css?v=23">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
             <div class="map-viewport" id="map-viewport" role="region" aria-label="Игровая карта" tabindex="0">
             <div class="manor-map" id="manor-map">
               <img class="board-image" src="/assets/official/manor-board.webp" alt="Оригинальный план особняка: красная, синяя и зелёная зоны, 15 локаций">
-              <svg id="connections" viewBox="0 0 413 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wall-red"><stop stop-color="#c7aa81"/><stop offset=".5" stop-color="#6e5243"/><stop offset="1" stop-color="#b59572"/></linearGradient><linearGradient id="wall-blue"><stop stop-color="#9cacaa"/><stop offset=".5" stop-color="#4c696e"/><stop offset="1" stop-color="#8da3a1"/></linearGradient><linearGradient id="wall-green"><stop stop-color="#93a381"/><stop offset=".5" stop-color="#415e4d"/><stop offset="1" stop-color="#819776"/></linearGradient><radialGradient id="room-vignette"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#050b08" stop-opacity=".72"/></radialGradient></defs><g id="connection-lines"></g><g id="barricade-lines"></g></svg>
+              <svg id="connections" viewBox="0 0 413 320" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="board-detail" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.1" result="soft"/><feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.38" k3="-0.38"/></filter><linearGradient id="wall-red"><stop stop-color="#c7aa81"/><stop offset=".5" stop-color="#6e5243"/><stop offset="1" stop-color="#b59572"/></linearGradient><linearGradient id="wall-blue"><stop stop-color="#9cacaa"/><stop offset=".5" stop-color="#4c696e"/><stop offset="1" stop-color="#8da3a1"/></linearGradient><linearGradient id="wall-green"><stop stop-color="#93a381"/><stop offset=".5" stop-color="#415e4d"/><stop offset="1" stop-color="#819776"/></linearGradient><radialGradient id="room-vignette"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#050b08" stop-opacity=".72"/></radialGradient></defs><g id="connection-lines"></g><g id="barricade-lines"></g></svg>
               <div id="map-rooms"></div>
             </div>
             </div>
@@ -100,6 +100,6 @@
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Дополнительные варианты «Карты навыков», «На распутье» и «Есть план!» не входят в эту версию. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/sound.js?v=5"></script><script src="/game.js?v=23"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/sound.js?v=5"></script><script src="/game.js?v=24"></script>
 </body>
 </html>

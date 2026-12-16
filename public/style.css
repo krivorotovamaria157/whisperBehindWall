@@ -451,3 +451,49 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .token-layer .token { width:27px; height:27px; border-width:2px }
   .token-layer .token[data-turn]::before { display:none }
 }
+
+/* Keep room information sharp at every board scale. */
+.manor-map { container-type:inline-size }
+.board-image { filter:url(#board-detail) }
+.map-room { --zone:#ee9b87 }
+.map-room.zone-blue { --zone:#96d6ed }
+.map-room.zone-green { --zone:#b0d98f }
+#map-rooms .map-room.reachable { background:#ffc34a12 }
+.room-edge { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke:var(--zone); stroke-width:1.6; opacity:.46 }
+.room-edge polygon { vector-effect:non-scaling-stroke }
+.reachable .room-edge { stroke:#ffda79; stroke-width:4; opacity:.96 }
+.map-room:is(:hover,:focus-visible) .room-edge { stroke:#fff5cb; opacity:1; stroke-width:5 }
+.map-room .room-name {
+  top:var(--label-y); left:var(--label-x); bottom:auto; transform:translate(-50%,-50%);
+  display:flex; align-items:center; justify-content:center; gap:5px; min-width:var(--plate);
+  padding:0 6px; height:clamp(22px,3.55cqw,52px); border:1px solid #736956;
+  border-radius:4px; background:#0c1411; color:#fff6e2; box-shadow:0 2px 4px #000b;
+  font:600 clamp(11px,1.66cqw,23px)/1 Arial,sans-serif; letter-spacing:0;
+}
+.room-name .room-code { position:static; background:none; padding:0 4px 0 0; border:0; border-right:1px solid #ffffff50; color:var(--zone); font:bold .92em Arial; letter-spacing:0 }
+#map-rooms .reachable .room-name { background:#ffe3a2; color:#251b0e; text-shadow:none; border-color:#ffeab3 }
+.reachable .room-name .room-code { color:#5f3d16; border-color:#70502377; text-shadow:none }
+.room-face .room-flags { right:50%; transform:translateX(50%); top:0; width:max-content; border:1px solid #a68e61; border-radius:4px; background:#121913; padding:2px 5px }
+[data-room="k2"] .room-flags { right:60% }
+[data-room="s4"] .room-flags { top:8%; right:56% }
+[data-room="z4"] .room-flags { top:5% }
+[data-room="z2"] .room-flags { right:12% }
+[data-room="z5"] .room-flags { top:12% }
+[data-room="s5"] .room-flags { top:15% }
+@container (max-width:720px) {
+  .map-room .room-name { gap:3px; padding:0 3px }
+  .room-name .room-code { padding-right:3px }
+}
+
+/* Keep pieces above the printed plaques in shallow rooms. */
+[data-room="k5"] .token-layer { top:0; bottom:54% }
+[data-room="k3"] .token-layer { top:0; bottom:37% }
+[data-room="s3"] .token-layer { top:3%; bottom:37% }
+[data-room="k2"] .token-layer { bottom:30% }
+[data-room="z2"] .room-flags { right:0; transform:none }
+[data-room="z3"] .room-flags { right:0; transform:none }
+[data-room="z4"] .room-flags,[data-room="s4"] .room-flags { top:-6%; right:65% }
+[data-room="z4"] .room-face:has(.token-layer:not(:empty)) .room-flags span,
+[data-room="s4"] .room-face:has(.token-layer:not(:empty)) .room-flags span { font-size:0; gap:0 }
+[data-room="z4"] .room-face:has(.token-layer:not(:empty)) .room-flags,
+[data-room="s4"] .room-face:has(.token-layer:not(:empty)) .room-flags { right:auto; left:0; transform:none; padding:2px }

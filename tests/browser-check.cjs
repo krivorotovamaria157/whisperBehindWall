@@ -149,6 +149,13 @@ async function phase(page, text) {
   await survivor.click('#ready-btn'); await killer.click('#ready-btn'); await survivor.click('#start-btn');
   await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
   assert.equal(await survivor.locator('.map-room').count(), 15);
+  for (const page of [survivor, killer]) {
+    assert.equal(await page.locator('.room-edge polygon').count(), 15);
+    assert.equal(await page.locator('.room-name .room-code').count(), 15);
+    const clipped = await page.locator('.room-name').evaluateAll(labels =>
+      labels.filter(label => label.scrollWidth > label.clientWidth + 1).map(label => label.textContent));
+    assert.deepEqual(clipped, []);
+  }
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
   for (const page of [survivor, killer]) {
     assert.equal(await page.locator('.mini-head img').count(), 3);

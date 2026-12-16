@@ -378,6 +378,12 @@
     }
   }
 
+  // Centre and width of each printed nameplate in board coordinates.
+  const plates = {
+    s1:[49,79,54], s2:[176,98,57], s3:[255,55,53], s4:[336,75,53], s5:[270,190,51],
+    k1:[49,174,48], k2:[52,245,53], k3:[176,147,58], k4:[180,206,56], k5:[180,249,56],
+    z1:[116,300,66], z2:[222,298,59], z3:[332,298,54], z4:[251,248,60], z5:[366,201,38]
+  };
   let previousRoomsMarkup;
   function renderMap() {
     const turn = turnToken();
@@ -416,9 +422,11 @@
       const left = Math.min(...xs), top = Math.min(...ys);
       const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
       const shape = points.map(([x, y]) => `${100*(x-left)/width}% ${100*(y-top)/height}%`).join(',');
+      const [cx, cy, plate] = plates[room.id];
+      const label = `--label-x:${100*(cx-left)/width}%;--label-y:${100*(cy-top)/height}%;--plate:${100*plate/width}%`;
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-face" style="${face}"><span class="room-shade"></span><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup);
