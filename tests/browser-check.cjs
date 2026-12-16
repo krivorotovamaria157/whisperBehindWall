@@ -156,6 +156,16 @@ async function phase(page, text) {
       labels.filter(label => label.scrollWidth > label.clientWidth + 1).map(label => label.textContent));
     assert.deepEqual(clipped, []);
   }
+  async function checkMoves(page) {
+    await page.click('#route-summary');
+    const choices = await page.locator('[data-move-to]').evaluateAll(nodes => nodes.map(n => n.dataset.moveTo).sort());
+    const rooms = await page.locator('.map-room.reachable').evaluateAll(nodes => nodes.map(n => n.dataset.room).sort());
+    assert.deepEqual(choices, rooms);
+    assert(choices.length > 0);
+  }
+  assert.equal(await killer.locator('[data-move-to]').count(), 0);
+  await checkMoves(survivor);
+  await survivor.click('#route-summary');
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
   for (const page of [survivor, killer]) {
     assert.equal(await page.locator('.mini-head img').count(), 3);
@@ -284,7 +294,10 @@ async function phase(page, text) {
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
 
   // Два действия, оплата другой картой, планирование Призрака и скрытность.
-  await killer.click('[data-room="s4"]'); await killer.click('[data-room="z5"]');
+  await checkMoves(killer);
+  await killer.click('[data-move-to="s4"]');
+  await killer.waitForSelector('[data-room="s4"] .killer-token');
+  await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   await killer.click('[data-kind="vanish"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);

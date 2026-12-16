@@ -426,11 +426,45 @@
     z1:[116,300,66], z2:[222,298,59], z3:[332,298,54], z4:[251,248,60], z5:[366,201,38]
   };
   let previousRoomsMarkup;
+  const routes = $('#move-routes');
+  const routeList = $('#route-list');
+  function renderRoutes(position, reachable) {
+    const moves = canAct() && (!pendingAction || pendingAction.type === 'move') ? reachable : [];
+    routes.classList.toggle('hidden', !moves.length);
+    if (!moves.length) {
+      routes.open = false;
+      routeList.replaceChildren();
+      return;
+    }
+    const start = roomById(position);
+    $('#route-summary').textContent = `${start.code} · ${start.name} → куда пойти? (${moves.length})`;
+    const html = moves.map(id => ({
+      room: roomById(id),
+      steps: isMonster() ? 1 : distance(position, id, 3)
+    })).sort((a, b) => a.steps - b.steps).map(({ room, steps }) => {
+      const noisy = steps === 3 && !state.flare;
+      const blocked = isMonster() && state.barricades.includes(edgeId(position, room.id));
+      const effect = blocked ? 'Снести баррикаду' : noisy ? warning('Шум') + ' Шум' : '';
+      const length = steps ? steps + (steps === 1 ? ' шаг' : ' шага') : 'Остаться';
+      return `<button type="button" class="route-option zone-${room.zone}" data-move-to="${room.id}">
+        <b>${room.code}</b><span>${esc(room.name)}<small>${length}${effect ? ' · ' + effect : ''}</small></span>
+      </button>`;
+    }).join('');
+    if (routeList.innerHTML !== html) routeList.innerHTML = html;
+  }
+  routeList.addEventListener('click', event => {
+    const id = event.target.closest('[data-move-to]')?.dataset.moveTo;
+    if (!id || !canAct() || (pendingAction && pendingAction.type !== 'move') || !reachableRooms().includes(id)) return;
+    routes.open = false;
+    $('#map-rooms').querySelector(`[data-room="${id}"]`)?.click();
+  });
+
   function renderMap() {
     const turn = turnToken();
     const marker = id => 'data-piece="' + esc(id) + '"' + (turn === id ? ' data-turn="active"' : '');
     const position = currentPosition(), reachable = reachableRooms();
     $('#map-center').disabled = !position;
+    renderRoutes(position, reachable);
     $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => {
       const [x, y, angle] = MANOR.doorMarks[edge];
       return `<g class="${owner}" transform="translate(${x} ${y}) rotate(${angle})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-9-3 9 3M-9 3 9-3"/><rect x="-12" y="-2" width="24" height="4"/></g>`;
@@ -475,7 +509,7 @@
       previousRoomsMarkup = roomsMarkup;
     }
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
-    $('#map-instruction').textContent = pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Клик по золотой локации — перемещение' : 'Выберите действие справа';
+    $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие справа';
     $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}` : isMonster() ? `${state.killerName} · план особняка` : 'Планшет выживших · оригинальный план особняка';
     $('#map-legend').innerHTML = `${$('.killer-token.last-seen') ? '<span>? · последняя известная позиция убийцы</span>' : ''}<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span class="legend-item">${icon('radio', 'legend-noise')} Передатчик</span><span class="legend-item">${icon('passage', 'legend-noise')} Тайный проход</span><span class="legend-item">${icon('tools', 'legend-noise')} Сарай</span><span class="legend-item">${icon('sound', 'legend-noise')} Шум</span><span><b class="noise-warning">▲</b> Предупреждение о шуме</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
   }

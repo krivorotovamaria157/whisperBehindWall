@@ -515,3 +515,33 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .map-tools button { flex:1; min-height:44px }
   .map-viewport.is-zoomed { max-height:60dvh }
 }
+
+/* The same legal moves are available when the far side of the map is offscreen. */
+#move-routes { margin:0 0 10px; background:#0d1712; border:1px solid #63583d; border-radius:5px }
+#move-routes summary {
+  display:flex; gap:10px; align-items:center; min-height:44px; padding:8px 12px;
+  cursor:pointer; color:#f0d7a4; font:600 14px/1.35 Arial,sans-serif; list-style:none;
+}
+#move-routes summary::-webkit-details-marker { display:none }
+#move-routes summary::after { content:''; width:8px; height:8px; margin:0 3px 4px auto; transform:rotate(45deg); border:solid currentColor; border-width:0 2px 2px 0 }
+#move-routes[open] summary::after { transform:rotate(225deg); margin-bottom:-3px }
+#move-routes p { margin:0; padding:0 12px 9px; color:#c2cbbc; font:13px/1.35 Arial,sans-serif }
+#route-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:6px; padding:0 8px 8px }
+.route-option {
+  display:flex; align-items:center; text-align:left; padding:8px; gap:8px; background:#202b23;
+  border:1px solid #555d47; border-radius:4px; color:#fff1cf; font:600 13px/1.3 Arial,sans-serif;
+}
+.route-option>b { padding:5px; background:#111713; color:#ffad98; border-bottom:2px solid currentColor }
+.route-option.zone-blue>b { color:#a0dbef }
+.route-option.zone-green>b { color:#bcdd99 }
+.route-option small { display:block; font-size:12px; font-weight:400; margin-top:3px; color:#d5d2c1 }
+.route-option:hover,.route-option:focus-visible,#move-routes summary:hover { background:#393429; border-color:#ffdc91 }
+.route-option:active { background:#51442c }
+
+@media (max-width:480px) {
+  #route-list { grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 5px 5px; gap:4px }
+  .route-option { padding:6px 4px; gap:5px; min-height:48px; font-size:12px }
+  .route-option>b { padding:3px }
+  .route-option small { font-size:11px }
+  .route-option span { overflow-wrap:anywhere }
+}
