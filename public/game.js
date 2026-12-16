@@ -478,6 +478,49 @@
     centerPosition(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
   }
 
+  const legend = $('#map-legend');
+  function renderLegend() {
+    const supply = state.barricadeSupply;
+    const sighting = Boolean($('.killer-token.last-seen'));
+    const key = [supply.survivors, supply.monster, sighting].join('/');
+    if (legend.dataset.key === key) return;
+    legend.dataset.key = key;
+    const label = (symbol, title) => `<span class="legend-item">${icon(symbol, 'legend-noise')}${title}</span>`;
+    const endpoint = id => {
+      const room = roomById(id);
+      return `<button type="button" data-locate="${id}" aria-label="Показать на плане: ${room.code} ${room.name}"><b>${room.code}</b> ${room.name}</button>`;
+    };
+    const pairs = MANOR.rooms.filter(room => room.secretPassage && room.zone === 'blue').map(room =>
+      `<div class="passage-pair"><strong>${room.secretPassage}</strong>${endpoint(room.id)}<span aria-hidden="true">↔</span>${endpoint(MANOR.passageExits[room.id][0])}</div>`);
+    const wasOpen = legend.querySelector('details')?.open;
+    legend.innerHTML = `<div class="legend-signs"><span class="legend-zones" title="К — красная зона, С — синяя, З — зелёная" aria-label="Красная, синяя и зелёная зоны"><i class="zone-dot red"></i>К<i class="zone-dot blue"></i>С<i class="zone-dot green"></i>З</span>
+      ${label('search', 'Поиск')}${label('radio', 'Передатчик')}${label('tools', 'Склад')}${label('sound', 'Шум')}
+      <span class="legend-item">${warning('Действие создаст шум')}Будет шум</span>
+      ${sighting ? '<span class="legend-item"><b>?</b> Последняя известная позиция убийцы</span>' : ''}
+    </div>
+    <div class="legend-reserve">Баррикады <span>Выжившие <b>${supply.survivors}/7</b></span><span>Убийца <b>${supply.monster}/7</b></span></div>
+    <details class="passage-guide" ${wasOpen ? "open" : ""}><summary>${icon('passage','legend-noise')}Тайные проходы</summary>
+      <p>Нажмите на название, чтобы найти комнату на плане без перемещения.</p>
+      ${pairs.join('')}
+    </details>`;
+  }
+  let locateTimer;
+  legend.addEventListener('click', event => {
+    const button = event.target.closest('[data-locate]');
+    if (!button) return;
+    const room = $('#map-rooms').querySelector(`[data-room="${button.dataset.locate}"]`);
+    const face = room.querySelector('.room-face').getBoundingClientRect();
+    const view = mapView.getBoundingClientRect();
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    mapView.scrollIntoView({block:'nearest', behavior});
+    mapView.scrollBy({ left:face.left + face.width / 2 - view.left - mapView.clientWidth / 2,
+      top:face.top + face.height / 2 - view.top - mapView.clientHeight / 2, behavior });
+    clearTimeout(locateTimer);
+    $('.map-room.located')?.classList.remove('located');
+    room.classList.add('located');
+    locateTimer = setTimeout(() => room.classList.remove('located'), 3000);
+  });
+
   function renderMap() {
     const turn = turnToken();
     const marker = id => 'data-piece="' + esc(id) + '"' + (turn === id ? ' data-turn="active"' : '');
@@ -511,7 +554,7 @@
       const noisyMove = reachable.includes(room.id) && !isMonster() && !state.flare &&
         ((!pendingAction || pendingAction.type === 'move') && me().character === 'william' && distance(position, room.id, 3) === 3 ||
           pendingAction?.type === 'use-item' && me().inventory.some(card => card.uid === pendingAction.itemId && card.kind === 'whiskey'));
-      const flags = features.map(([symbol, label]) => `<span title="${label}">${icon(symbol)}${symbol === 'search' ? 'Поиск' : symbol === 'tools' ? 'Склад' : ''}</span>`).join('');
+      const flags = features.map(([symbol, label]) => `<span title="${label}">${icon(symbol)}${symbol === 'search' ? 'Поиск' : symbol === 'tools' ? 'Склад' : symbol === 'passage' ? '<b class="passage-mark">' + room.secretPassage + '</b>' : ''}</span>`).join('');
       const points = MANOR.outlines[room.id];
       const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
       const left = Math.min(...xs), top = Math.min(...ys);
@@ -534,7 +577,7 @@
     const actor = isMonster() ? state.killerName : me().characterName;
     $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}`
       : here ? `${actor} · ${here.code} · ${here.name}` : 'План особняка';
-    $('#map-legend').innerHTML = `${$('.killer-token.last-seen') ? '<span>? · последняя известная позиция убийцы</span>' : ''}<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span class="legend-item">${icon('radio', 'legend-noise')} Передатчик</span><span class="legend-item">${icon('passage', 'legend-noise')} Тайный проход</span><span class="legend-item">${icon('tools', 'legend-noise')} Сарай</span><span class="legend-item">${icon('sound', 'legend-noise')} Шум</span><span><b class="noise-warning">▲</b> Предупреждение о шуме</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
+    renderLegend();
   }
   function warning(text) {
     return `<b class="noise-warning" title="${esc(text)}" role="img" aria-label="${esc(text)}">▲</b>`;

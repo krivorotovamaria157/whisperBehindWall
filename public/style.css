@@ -548,3 +548,37 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 
 #board-name { color:#f0d7a4; font:600 16px/1.3 Georgia,serif; letter-spacing:0; text-transform:none }
 @media(max-width:680px) { #board-name { font-size:15px } }
+
+/* Legend and passage finder */
+.map-legend { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; font:12px/1.35 Arial,sans-serif; color:#d5cebc }
+.legend-signs,.legend-reserve { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
+.legend-signs .legend-noise,.passage-guide .legend-noise { width:16px; height:16px; color:#f0d39d }
+.legend-reserve { padding:6px 9px; gap:6px 12px; background:#101813; border-radius:4px }
+.legend-reserve b { color:#f5ddac; font-variant-numeric:tabular-nums }
+.passage-guide { grid-column:1/-1; border-top:1px solid #53604c }
+.passage-guide summary { display:flex; align-items:center; gap:7px; color:#edd39c; font-weight:bold; min-height:40px; cursor:pointer; list-style:none }
+.passage-guide summary::-webkit-details-marker { display:none }
+.passage-guide summary::after { content:'+'; margin-left:auto; font-size:18px }
+.passage-guide[open] summary::after { content:'−' }
+.passage-guide p { margin:0 0 8px }
+.passage-pair { display:grid; grid-template-columns:20px 1fr 20px 1fr; gap:5px; align-items:center; text-align:center; margin-top:5px; max-width:540px }
+.passage-pair strong,.room-flags .passage-mark { font:bold 14px Georgia,serif; color:#ffd790 }
+.passage-pair button { padding:6px 4px; background:#101c1f; border:1px solid #567483; border-radius:4px; min-height:44px; color:#f2ebd5; font:13px Arial,sans-serif }
+.passage-pair button b { color:#9cdaee }
+.passage-pair button:last-child { background:#19271a; border-color:#647f55 }
+.passage-pair button:last-child b { color:#badd9f }
+.passage-pair button:is(:hover,:focus-visible) { border-color:#fff1b7 }
+.map-room.located .room-edge { stroke:#98fcff; stroke-width:6; opacity:1 }
+#map-rooms .map-room.located .room-name { box-shadow:0 0 0 3px #8dfaff,0 0 16px #042c2c }
+@media(max-width:1200px) {
+  .map-legend { grid-template-columns:1fr }
+  .legend-reserve { justify-content:space-between }
+}
+@media(max-width:480px) {
+  .legend-signs { gap:8px 10px }
+  .passage-pair { grid-template-columns:12px 1fr 16px 1fr; gap:3px }
+  .passage-guide summary { min-height:44px }
+}
+.legend-zones { display:flex; align-items:center; gap:4px; font-weight:bold }
+.legend-zones i { margin-left:3px }
+.room-flags .passage-mark { font-size:12px; line-height:1 }

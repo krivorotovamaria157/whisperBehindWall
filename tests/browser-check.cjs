@@ -258,6 +258,19 @@ async function phase(page, text) {
   });
   await killer.click('#map-zoom');
   assert(await killerInView(), 'Zoom must keep the killer visible');
+  for (const page of [survivor, killer]) {
+    const current = page.locator('.map-room.current');
+    const before = await current.getAttribute('data-room');
+    assert.equal(await page.locator('.passage-mark').count(), 4);
+    await page.click('.passage-guide summary');
+    assert.deepEqual(await page.locator('.passage-pair').evaluateAll(rows =>
+      rows.map(row => [...row.querySelectorAll('button')].map(button => button.dataset.locate))),
+      [['s1', 'z2'], ['s5', 'z5']]);
+    await page.click('[data-locate="s1"]');
+    assert.equal(await page.locator('.map-room.located').getAttribute('data-room'), 's1');
+    assert.equal(await current.getAttribute('data-room'), before);
+    await page.click('.passage-guide summary');
+  }
   await killer.locator('#map-viewport').evaluate(view => view.scrollTo(0, 0));
   await killer.click('#map-center');
   assert(await killerInView(), 'The locator must bring the killer back into view');
