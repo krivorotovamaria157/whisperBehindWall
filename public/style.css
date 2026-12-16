@@ -614,3 +614,15 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .swap-heading p{margin:6px 0 10px;color:#fff4db}
 .swap-heading button{width:100%;min-height:44px;background:#17231e;color:#ffe1a3;border:1px solid #948363;border-radius:4px;font-weight:bold}
 .item-controls button[data-drop]{background:#602e27;color:#fff3dd;border-color:#c98062}
+
+.payment{scroll-margin-top:58px;border-radius:7px;background:linear-gradient(145deg,#22271f,#111712)}
+.payment>strong{font:bold 15px/1.35 Georgia,serif}
+.payment>p{font-size:12px;color:#d4cbba}
+.payment .card-choice{padding:9px;margin:6px 0;border:1px solid #554838;border-radius:5px;background:#231f1c}
+.payment .card-choice>span{font:bold 14px/1.25 Georgia,serif;color:#f6dfb4}
+.payment .card-choice small{font-size:11px;color:#d6bd90}
+.choice-effect{display:block;font:12px/1.4 Arial,sans-serif;color:#e3ddcf;margin-top:4px}
+.payment .card-choice:has(:checked){background:#483024;border-color:#e4b372;box-shadow:inset 3px 0 #f1bb6b}
+.payment .card-choice:has(:disabled){opacity:.7;cursor:default}
+.payment .card-choice:focus-within{outline:2px solid #93d6d3;outline-offset:1px}
+.payment .choice-confirm{min-height:44px;border-radius:5px;font-size:13px}

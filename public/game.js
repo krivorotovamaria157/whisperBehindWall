@@ -770,9 +770,7 @@
     supplyChoice = choice;
     renderActions();
     const target = choice === null ? $('#action-heading') : $('#inventory');
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    focusChoice(target);
   }
   function renderReplacement() {
     const incoming = supplyChoice === -2 ? state.pendingSearch?.name :
@@ -889,7 +887,7 @@
       }
     }
     if (pendingAction?.type === 'discard-cost') {
-      $('#actions').innerHTML = `<p class="supply-intro">Выберите ${pendingAction.cost} карты руки для сброса</p><p class="special-note">Отметьте карты в появившейся панели под действиями, затем подтвердите.</p>${actionButton('confirm-discard', 'Сбросить выбранные карты', 'Применить выбранный эффект', 'card', { danger: true })}${actionButton('cancel-pending', 'Отменить', 'Не сбрасывать карты', 'wait')}`; return true;
+      $('#actions').innerHTML = `<p class="supply-intro">Выберите ${pendingAction.cost} карты руки для сброса</p><p class="special-note">Отметьте карты в появившейся панели под действиями, затем подтвердите.</p>${actionButton('cancel-pending', 'Отменить', 'Не сбрасывать карты', 'wait')}`; return true;
     }
     if (pendingAction?.type === 'choose-sense') {
       $('#actions').innerHTML = `<p class="supply-intro">Чутьё · выберите зону</p>${['red', 'blue', 'green'].map(zone => actionButton(`sense:${zone}`, { red: 'Красная зона', blue: 'Синяя зона', green: 'Зелёная зона' }[zone], 'Узнать имена жертв, кроме Анны', 'search')).join('')}${actionButton('cancel-pending', 'Отменить', 'Вернуться к картам', 'wait')}`; return true;
@@ -909,18 +907,47 @@
     if ((action.paymentIds || []).length !== card.cost) { toast(`Выберите ровно ${card.cost} других карт для оплаты.`); return false; }
     return doAction('play-card', action);
   }
+  function focusChoice(target) {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior });
+  }
+  function paymentPanel() {
+    const discard = pendingAction?.type === 'discard-cost';
+    const card = state.hand?.find(value => value.uid === pendingAction?.cardId);
+    if (!discard && !card?.cost) return '';
+    const field = discard ? 'discardIds' : 'paymentIds';
+    const cost = discard ? pendingAction.cost : card.cost;
+    const selected = pendingAction[field] || [];
+    const needsTarget = !discard && ['vanish', 'fatal', 'threat', 'frenzy', 'roar', 'wild', 'methodical'].includes(card.kind);
+    const title = discard ? 'Карты для сброса' : 'Оплата «' + esc(card.name) + '»';
+    const choices = state.hand.filter(value => value !== card).map(value =>
+      `<label class="card-choice">
+        <input type="checkbox" data-cost-choice="${field}" value="${value.uid}" ${selected.includes(value.uid) ? 'checked' : ''}>
+        <span>${esc(value.name)}<small>${esc(CONTENT.typeNames[effectiveType(value)])} · Цена ${value.cost}</small>
+        <span class="choice-effect">${esc(value.text)}</span></span>
+      </label>`).join('');
+    return `<div class="choice-panel payment" data-cost="${cost}">
+      <strong role="status">${title} · <span data-count></span></strong>
+      <p>Отмеченные карты уйдут в сброс без эффекта. Нажмите ещё раз, чтобы снять отметку.</p>
+      ${choices}
+      <button class="choice-confirm" ${discard ? 'data-pay-discard' : needsTarget ? 'data-show-targets' : 'data-confirm-card'}>
+        ${discard ? 'Сбросить выбранные карты' : needsTarget ? 'Перейти к выбору цели на карте' : 'Оплатить и разыграть'}
+      </button></div>`;
+  }
+  function updatePayment() {
+    const panel = $('#choice-panels .payment');
+    if (!panel) return;
+    const cost = Number(panel.dataset.cost);
+    const count = panel.querySelectorAll('input:checked').length;
+    panel.querySelector('[data-count]').textContent = count + '/' + cost;
+    for (const input of panel.querySelectorAll('input')) input.disabled = !input.checked && count >= cost;
+    panel.querySelector('button').disabled = count !== cost;
+  }
   function renderChoicePanels() {
-    let paymentHtml = '', relocationHtml = '';
-    if (pendingAction?.type === 'discard-cost') {
-      const selected = pendingAction.discardIds || [];
-      paymentHtml = `<div class="choice-panel"><strong>Карты для сброса · ${selected.length}/${pendingAction.cost}</strong>${state.hand.map(card => `<label class="card-choice"><input type="checkbox" data-cost-choice="discardIds" value="${card.uid}" ${selected.includes(card.uid) ? 'checked' : ''}><span>${esc(card.name)}<small>${esc(CONTENT.typeNames[effectiveType(card)])}</small></span></label>`).join('')}</div>`;
-    } else if (pendingAction?.cardId) {
-      const card = state.hand.find(value => value.uid === pendingAction.cardId);
-      if (card?.cost > 0) {
-        const selected = pendingAction.paymentIds || [], needsTarget = ['pursuit', 'vanish', 'fatal', 'threat', 'block', 'frenzy', 'roar', 'wild', 'fleeting', 'methodical'].includes(card.kind) || (card.kind === 'stalk' && pendingAction.mode !== 'attack');
-        paymentHtml = `<div class="choice-panel"><strong>Оплата «${esc(card.name)}» · ${selected.length}/${card.cost}</strong><p>Выберите ДРУГИЕ карты руки. Разыгрываемая карта не учитывается.</p>${state.hand.filter(value => value.uid !== card.uid).map(value => `<label class="card-choice"><input type="checkbox" data-cost-choice="paymentIds" value="${value.uid}" ${selected.includes(value.uid) ? 'checked' : ''}><span>${esc(value.name)}<small>${esc(CONTENT.typeNames[effectiveType(value)])}</small></span></label>`).join('')}<button class="choice-confirm" data-confirm-card ${needsTarget || selected.length !== card.cost ? 'disabled' : ''}>${needsTarget ? 'Сначала выберите цель на плане' : 'Оплатить и разыграть'}</button></div>`;
-      }
-    }
+    const paymentHtml = paymentPanel();
+    let relocationHtml = '';
     let owner = null, required = 0;
     if (pendingAction?.type === 'use-item' && me()?.inventory.find(card => card.uid === pendingAction.itemId)?.kind === 'barricade') { owner = 'survivors'; required = 1; }
     if (pendingAction?.type === 'level-barricade') { owner = 'monster'; required = 1; }
@@ -935,6 +962,7 @@
       relocationHtml = `<div class="choice-panel"><strong>Запас баррикад пуст · переставьте ${needed}</strong><p>Выберите ${needed} существующих жетонов вашей стороны. Они будут убраны со старых проходов.</p><select multiple data-relocation size="${Math.min(7, Math.max(3, needed + 1))}">${options}</select></div>`;
     }
     $('#choice-panels').innerHTML = paymentHtml + relocationHtml;
+    updatePayment();
   }
   function heroStatus(hero) {
     if (hero.escaped) return 'Спасён';
@@ -1219,11 +1247,20 @@
     if (event.target.matches('[data-cost-choice]')) {
       const field = event.target.dataset.costChoice;
       pendingAction[field] = $$('#choice-panels [data-cost-choice]:checked').filter(input => input.dataset.costChoice === field).map(input => input.value);
-      renderChoicePanels();
+      updatePayment();
     }
     if (event.target.matches('[data-relocation]')) { pendingAction.relocateEdges = [...event.target.selectedOptions].map(option => option.value); }
   });
-  $('#choice-panels').addEventListener('click', event => { if (event.target.closest('[data-confirm-card]')) playPendingCard(); });
+  $('#choice-panels').addEventListener('click', event => {
+    if (event.target.closest('[data-confirm-card]')) playPendingCard();
+    if (event.target.closest('[data-pay-discard]') && pendingAction?.type === 'discard-cost' && pendingAction.discardIds.length === pendingAction.cost) {
+      doAction(pendingAction.action, { discardIds: pendingAction.discardIds });
+    }
+    if (event.target.closest('[data-show-targets]')) {
+      focusChoice($('#map-frame'));
+      centerPosition(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+    }
+  });
   $('#map-rooms').addEventListener('click', event => {
     const button = event.target.closest('[data-room]'); if (!button || state.status === 'ended') return;
     const roomId = button.dataset.room; if (!reachableRooms().includes(roomId)) return toast(`${roomById(roomId).name}: эта локация сейчас недоступна.`);
@@ -1250,14 +1287,9 @@
     if (type.startsWith('equip:')) return doAction('choose-equipment-target', { targetId: type.slice(6) });
     if (type.startsWith('defender:')) return doAction('choose-defender', { targetId: type.slice(9) });
     if (type.startsWith('defense:')) return doAction('resolve-attack', { defenseItemId: type.slice(8) });
-    if (type === 'confirm-discard') {
-      const action = pendingAction;
-      if ((action.discardIds || []).length !== action.cost) return toast(`Выберите ровно ${action.cost} карт.`);
-      return doAction(action.action, { discardIds: action.discardIds });
-    }
     if (type === 'ghost-search' || type === 'panic-wound') {
       pendingAction = { type: 'discard-cost', action: type, cost: type === 'ghost-search' ? 2 : 3, discardIds: [] };
-      renderActions(); return;
+      renderActions(); focusChoice($('.payment')); return;
     }
     if (type.startsWith('reveal:')) return doAction('choose-reveal-target', { targetId: type.slice(7) });
     if (type.startsWith('sense:')) return playPendingCard({ zone: type.slice(6) });
@@ -1307,7 +1339,10 @@
     else if (card.kind === 'stalk') pendingAction = { type: 'choose-stalk', cardId: card.uid };
     else if (['pursuit', 'vanish', 'fatal', 'threat', 'block', 'frenzy', 'roar', 'wild', 'fleeting', 'methodical'].includes(card.kind) || card.cost > 0) pendingAction = { type: 'play-card', cardId: card.uid, paymentIds: [], step: card.kind === 'methodical' ? 'first' : undefined };
     else return doAction('play-card', { cardId: card.uid, paymentIds: [] });
-    renderMap(); renderActions(); if (pendingAction.type === 'play-card') toast(card.cost ? 'Выберите карты оплаты и, если требуется, цель на плане.' : 'Выберите цель карты на плане.');
+    renderMap(); renderActions();
+    if ($('.payment')) focusChoice($('.payment'));
+    else if (pendingAction.type === 'play-card') toast('Выберите цель карты на плане.');
+    else jumpToSection('action-heading');
   });
   $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });
   $('#music-btn').addEventListener('click', () => {
