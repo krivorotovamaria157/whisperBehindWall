@@ -302,7 +302,14 @@ function strength(game, collision = false) {
 function barricadeCount(game, owner) { return [...game.barricades.values()].filter(value => value === owner).length; }
 
 /** Персональная проекция не раскрывает убийце позиции и инвентари жертв. */
+// Deliver the accepted path once, with the same visibility as the moving piece.
+function movePiece(game, actor, route) {
+  actor.position = route[route.length - 1];
+  if (route.length > 1) game.movement = { actor, route };
+}
 function broadcast(game) {
+  const movement = game.movement;
+  delete game.movement;
   for (const player of game.users.values()) {
     if (!player.connected) continue;
     const isMonster = player.role === 'monster';
@@ -363,6 +370,13 @@ function broadcast(game) {
       panicOffer: isMonster && game.panicOffer ? game.players.get(game.panicOffer)?.name : null,
       maniacBarricades: game.maniacBarricades
     };
+    if (movement && game.status === 'playing') {
+      const { actor, route } = movement;
+      const hunter = actor.role === 'monster';
+      if (hunter ? isMonster || !game.killerHidden : !isMonster) {
+        view.movement = { piece: hunter ? 'killer' : actor.id, route };
+      }
+    }
     io.to(player.id).emit('state', view);
   }
 }
@@ -760,7 +774,7 @@ function useSurvivorItem(game, player, data, callback) {
   } else if (card.kind === 'adrenaline') {
     const route = pathBetween(game, player.position, data.roomId, 1);
     if (!route || route.length !== 2) return fail(callback, 'Выберите одну доступную соседнюю локацию.');
-    player.position = data.roomId;
+    movePiece(game, player, route);
   } else if (card.kind === 'flare') {
     game.flare = true; game.noises = [];
   } else if (card.kind === 'whiskey') {
@@ -788,7 +802,7 @@ function handleSurvivorAction(game, player, data, callback) {
     if (!player.escapeAvailable || !['escape', 'skip-escape'].includes(type)) return fail(callback, 'Участники столкновения выбирают отступление или остаются на месте.');
     if (type === 'escape') {
       if (!neighbors[player.position].includes(data.roomId) || game.barricades.has(edgeId(player.position, data.roomId))) return fail(callback, 'Выберите соседнюю локацию с открытым проходом.');
-      player.position = data.roomId;
+      movePiece(game, player, [player.position, data.roomId]);
     }
     player.escapeAvailable = false;
     const remaining = alive(game).filter(hero => hero.escapeAvailable);
@@ -842,7 +856,7 @@ function handleSurvivorAction(game, player, data, callback) {
   if (type === 'secret-step') {
     if (player.character !== 'sofia' && !hasLantern) return fail(callback, 'Для тайного прохода нужен фонарь или способность Софии.');
     if (!passageExits[player.position]?.includes(data.roomId)) return fail(callback, 'Выберите выход с тем же символом тайного прохода.');
-    player.position = data.roomId;
+    movePiece(game, player, [player.position, data.roomId]);
     const message = `Тайный проход: ${roomName(player.position)}.`;
     if (!freePassage) return completeSurvivorAction(game, player, callback, message);
     if (typeof callback === 'function') callback({ ok: true, message });
@@ -863,7 +877,7 @@ function handleSurvivorAction(game, player, data, callback) {
     const route = pathBetween(game, player.position, data.roomId, limit);
     if (!route || route.length < 1 || route.length > limit + 1) return fail(callback, `Можно пройти только 0–${limit} доступные локации.`);
     if (route.length === 1 && player.character !== 'william') return fail(callback, 'Выберите другую локацию.');
-    player.position = data.roomId;
+    movePiece(game, player, route);
     if (player.character === 'william' && route.length === 4) makeNoise(game, player.position);
     return completeSurvivorAction(game, player, callback, `${roomName(player.position)}.${route.length === 4 ? ' Третий шаг создал шум.' : ' Перемещение не создало шум.'}`);
   }
@@ -939,7 +953,7 @@ function moveKillerAlongRoute(game, route) {
   for (let i = 1; i < route.length; i++) {
     if (game.barricades.delete(edgeId(route[i - 1], route[i]))) removed = true;
   }
-  killer.position = route[route.length - 1];
+  movePiece(game, killer, route);
   game.lastKnownKillerPosition = killer.position;
   return removed;
 }
@@ -1006,7 +1020,7 @@ function playKillerCard(game, killer, card, data, callback) {
 
   if (attackMode) { game.attackBonus += 1; game.pendingAttack.stalk = true; }
   else if (card.kind === 'pursuit') {
-    game.barricades.delete(edgeId(killer.position, data.roomId)); killer.position = data.roomId; game.lastKnownKillerPosition = data.roomId;
+    game.barricades.delete(edgeId(killer.position, data.roomId)); movePiece(game, killer, route); game.lastKnownKillerPosition = data.roomId;
   } else if (card.kind === 'sense') {
     const rooms = manorRooms.filter(room => room.zone === data.zone).map(room => room.id); senseRooms(game, rooms);
   } else if (card.kind === 'methodical') senseRooms(game, [data.roomId, data.secondRoomId]);
@@ -1022,7 +1036,7 @@ function playKillerCard(game, killer, card, data, callback) {
     for (const next of plannedBarricades) placeBarricade(game, killer.position, next, 'monster', relocationPlan);
   }
   else if (['vanish', 'threat', 'fatal', 'stalk'].includes(card.kind)) {
-    killer.position = data.roomId; game.killerHidden = true; game.pendingReveal = card.kind === 'stalk' ? null : card.kind;
+    movePiece(game, killer, route); game.killerHidden = true; game.pendingReveal = card.kind === 'stalk' ? null : card.kind;
   } else if (card.kind === 'roar') {
     for (const target of alive(game).filter(p => radius(game, killer.position, 1).includes(p.position))) addFear(game, target);
     moveKillerAlongRoute(game, route);
@@ -1126,7 +1140,7 @@ function handleMonsterAction(game, player, data, callback) {
   if (data.type === 'move') {
     if (!(neighbors[player.position] || []).includes(data.roomId)) return fail(callback, 'Перемещение убийцы — ровно одна соседняя локация.');
     game.barricades.delete(edgeId(player.position, data.roomId));
-    player.position = data.roomId; game.lastKnownKillerPosition = player.position; game.killerActions--;
+    movePiece(game, player, [player.position, data.roomId]); game.lastKnownKillerPosition = player.position; game.killerActions--;
     addLog(game, `Раунд ${game.round} · Действие убийцы ${2 - game.killerActions}/2 · Перемещение: ${roomName(player.position)}.`, 'danger', 'all', 'hunter');
     if (typeof callback === 'function') callback({ ok: true, message: `${roomName(player.position)}. Осталось действий: ${game.killerActions}.` });
   } else {

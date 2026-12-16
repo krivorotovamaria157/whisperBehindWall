@@ -426,6 +426,9 @@ test('планирование Призрака после действий ск
   assert.equal((await emit(m.killer, 'game-action', { type: 'play-card', cardId: vanish.uid, paymentIds: [payment.uid], roomId: 'z2' })).ok, true);
   await settleHandLimit(m);
   await waitFor(m.survivor, state => state?.killerHidden === true && state?.killerPosition === null);
+  assert.equal(m.survivor.latest.movement, undefined);
+  await waitFor(m.killer, state => state?.movement?.piece === 'killer');
+  assert.deepEqual(m.killer.latest.movement.route, ['z5', 'z3', 'z2']);
   assert.equal(m.survivor.latest.players.find(player => player.role === 'monster').position, null);
   assert.equal(m.survivor.latest.lastKnownKillerPosition, 'z5');
   await toMonster(m);
@@ -456,12 +459,21 @@ test('при пустом запасе игрок сам выбирает пер
 test('Уильям шумит на третьем шаге, Джонсон имеет 6 слотов и ставит 3 шестерёнки', async () => {
   const m = await match(1, { team: ['william', 'johnson', 'marco'] });
   const [william, johnson] = players(m.game, 'survivor');
+  await selectHero(m, william);
+  const beforeMove = m.killer.latest;
   await act(m, william, { type: 'move', roomId: 'z4' });
+  await waitFor(m.survivor, state => state?.movement?.piece === william.id);
+  assert.deepEqual(m.survivor.latest.movement.route, ['k1', 'k2', 'k5', 'z4']);
+  await waitFor(m.killer, state => state !== beforeMove);
+  assert.deepEqual(m.killer.latest.noises, []);
+  assert.equal(m.killer.latest.movement, undefined);
   assert.equal(william.position, 'z4'); assert.equal(m.game.noises[0].roomId, 'z4');
   johnson.position = 's1'; const toolbox = take(m.game, 'toolbox'); johnson.inventory = [toolbox];
   const socket = await selectHero(m, johnson);
   assert.equal(socket.latest.players.find(hero => hero.id === johnson.id).maxSlots, 6);
   assert.equal((await emit(socket, 'game-action', { type: 'use-item', itemId: toolbox.uid })).ok, true);
+  await waitFor(socket, state => state?.radio?.progress === 3);
+  assert.equal(socket.latest.movement, undefined);
   assert.equal(m.game.radio.progress, 3);
 });
 

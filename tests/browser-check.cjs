@@ -235,7 +235,17 @@ async function phase(page, text) {
     window.movedPieces = [];
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
-        if (node.classList?.contains('moving-piece')) window.movedPieces.push(node.dataset.piece);
+        if (!node.classList?.contains('moving-piece')) continue;
+        window.movedPieces.push(node.dataset.piece);
+        const frames = node.getAnimations()[0]?.effect.getKeyframes();
+        if (node.dataset.destination === 'k3' && frames?.length >= 4) {
+          const board = document.querySelector('#map-rooms');
+          const transform = new DOMMatrix(frames[1].transform);
+          window.firstDoor = [
+            Math.round((node.offsetLeft + node.offsetWidth/2 + transform.m41) * 413 / board.clientWidth),
+            Math.round((node.offsetTop + node.offsetHeight/2 + transform.m42) * 320 / board.clientHeight)
+          ];
+        }
       }
     }).observe(document.querySelector('#map-rooms'), { childList: true });
   });
@@ -292,6 +302,9 @@ async function phase(page, text) {
   await survivor.waitForFunction(() => window.cues.includes('move'));
   assert.equal(await killer.evaluate(() => window.cues.includes('move')), false);
   assert(await survivor.evaluate(id => window.movedPieces.includes(id), sofia.id));
+  assert.deepEqual(await survivor.evaluate(() => window.firstDoor), [81,174]);
+  assert.deepEqual(await survivor.locator('#last-move span').allTextContents(), ['К1 Холл', 'К3 Коридор']);
+  assert.equal(await killer.locator('#last-move').textContent(), '');
   await survivor.waitForSelector('.moving-piece', { state:'detached' });
   const hunter = [...game.players.values()].find(player => player.role === 'monster');
   const pool = [...hunter.hand, ...game.killerDeck];

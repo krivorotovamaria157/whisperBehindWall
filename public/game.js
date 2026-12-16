@@ -311,6 +311,7 @@
   });
   const mapView = $('#map-viewport');
   function centerPosition(behavior = 'instant') {
+    trackingPiece = null;
     const room = $('.map-room.current');
     if (!room) return;
     const target = room.querySelector(isMonster() ? '.killer-token' : '.token.self') || room.querySelector('.room-face');
@@ -380,41 +381,143 @@
     return `<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
   }
 
-  function updateRooms(markup) {
+  // The garden has three open borders, separate from the barricadable doors.
+  const gardenCrossings = { 'z1|z2':[160,284], 'z2|z3':[257,283], 'z3|z5':[365,213] };
+  function walkFrames(route, start, end, sx, sy) {
+    const points = [start];
+    const frames = [];
+    let elapsed = 0;
+    function frame([x,y]) {
+      frames.push({ offset:elapsed, transform:`translate(${(x - end[0])*sx}px,${(y - end[1])*sy}px)` });
+    }
+    frame(start);
+    for (let i = 1; i < route.length; i++) {
+      const edge = edgeId(route[i-1], route[i]);
+      const gate = MANOR.doorMarks[edge] || gardenCrossings[edge];
+      if (!gate) return null; // A secret passage has no intervening rooms.
+      const room = roomById(route[i]);
+      const stop = i === route.length - 1 ? end : [room.x * 413, room.y * 320];
+      const last = points[points.length - 1];
+      for (const [from,to] of [[last,gate],[gate,stop]]) {
+        elapsed += Math.max(170, Math.min(420, Math.hypot(to[0]-from[0], to[1]-from[1])*5));
+        frame(to);
+        points.push(to.slice(0,2));
+        if (to === gate) { elapsed += 65; frame(to); }
+      }
+      if (i < route.length - 1) { elapsed += 160; frame(stop); }
+    }
+    for (const item of frames) item.offset /= elapsed;
+    return { frames, duration:elapsed, points };
+  }
+
+  function showMovement(movement) {
+    const line = $('#last-move');
+    if (state.status !== 'playing' || line.dataset.game !== state.code) {
+      line.replaceChildren();
+      line.dataset.game = state.code;
+    }
+    if (!movement) return;
+    const { piece, route } = movement;
+    const name = piece === 'killer' ? state.killerName : heroById(piece)?.characterName;
+    line.innerHTML = `<strong>${esc(name)}</strong> ` + route.map(id => {
+      const room = roomById(id);
+      return `<span>${room.code} ${esc(room.name)}</span>`;
+    }).join(' → ');
+  }
+
+  let trackingPiece;
+  function trackWalk(copy) {
+    trackingPiece = copy;
+    const tick = () => {
+      if (!copy.isConnected || trackingPiece !== copy) return;
+      const view = mapView.getBoundingClientRect(), box = copy.getBoundingClientRect();
+      // Keep space ahead of the token, without scrolling the surrounding page.
+      const shift = (center, size) => {
+        const margin = Math.min(95, size / 3);
+        return center < margin ? center - margin : Math.max(0, center - size + margin);
+      };
+      const left = shift(box.left + box.width/2 - view.left, mapView.clientWidth);
+      const top = shift(box.top + box.height/2 - view.top, mapView.clientHeight);
+      if (left || top) mapView.scrollBy({left, top, behavior:'instant'});
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  for (const type of ['pointerdown', 'wheel', 'keydown']) {
+    mapView.addEventListener(type, () => { trackingPiece = null; }, { passive:true });
+  }
+
+  function updateRooms(markup, movement) {
     const board = $('#map-rooms');
     const animate = state.status === 'playing' && board.dataset.game === state.code &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches && board.animate;
+    const origin = board.getBoundingClientRect();
+    const sx = origin.width / 413, sy = origin.height / 320;
+    const center = box => [(box.left + box.width/2 - origin.left)/sx, (box.top + box.height/2 - origin.top)/sy];
     const previous = new Map();
-    if (animate) {
-      for (const piece of board.querySelectorAll('[data-piece]:not(.in-transit)')) {
-        previous.set(piece.dataset.piece, piece.getBoundingClientRect());
+    if (animate && sx && sy) {
+      for (const piece of board.querySelectorAll('.map-room [data-piece]')) {
+        previous.set(piece.dataset.piece, { room:piece.closest('.map-room').dataset.room, local:piece.classList.contains("self") || (isMonster() && piece.dataset.piece === "killer"), point:center(piece.getBoundingClientRect()) });
       }
     }
     board.dataset.game = state.code;
-    board.innerHTML = markup;
-    if (!previous.size) return;
-    const origin = board.getBoundingClientRect();
-    for (const piece of board.querySelectorAll('[data-piece]')) {
-      const from = previous.get(piece.dataset.piece);
-      if (!from) continue;
-      const to = piece.getBoundingClientRect();
-      const dx = from.left - to.left, dy = from.top - to.top;
-      const distance = Math.hypot(dx, dy);
-      if (distance < 1) continue;
+    // Leave active animations attached when another player's update redraws the rooms.
+    board.querySelectorAll('.map-room').forEach(room => room.remove());
+    board.insertAdjacentHTML('afterbegin', markup);
+    const pieces = new Map([...board.querySelectorAll('.map-room [data-piece]')].map(p => [p.dataset.piece,p]));
+    for (const copy of board.querySelectorAll('.moving-piece')) {
+      const target = pieces.get(copy.dataset.piece);
+      if (animate && target && target.closest('.map-room').dataset.room === copy.dataset.destination) {
+        target.classList.add('in-transit');
+      } else {
+        copy.getAnimations().forEach(animation => animation.cancel());
+        copy.remove();
+      }
+    }
+    for (const [id,piece] of pieces) {
+      const from = previous.get(id);
+      if (!from || piece.classList.contains('in-transit')) continue;
+      const destination = piece.closest('.map-room').dataset.room;
+      const to = piece.getBoundingClientRect(), end = center(to);
+      const dx = (from.point[0]-end[0])*sx, dy = (from.point[1]-end[1])*sy;
+      if (Math.hypot(dx,dy) < 1) continue;
+      const route = movement?.piece === id ? movement.route : null;
+      const walking = route && route[0] === from.room && route[route.length-1] === destination
+        ? walkFrames(route, from.point, end, sx, sy) : null;
       const copy = piece.cloneNode(true);
       copy.classList.add('moving-piece');
+      copy.dataset.destination = destination;
       copy.setAttribute('aria-hidden', 'true');
       copy.style.left = (to.left - origin.left) + 'px';
       copy.style.top = (to.top - origin.top) + 'px';
+      copy.style.width = to.width + 'px';
+      copy.style.height = to.height + 'px';
       board.append(copy);
       piece.classList.add('in-transit');
-      const motion = copy.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
-        { transform: 'translate(0,0)' }
-      ], { duration: Math.min(780, 200 + distance * 1.25), easing: 'cubic-bezier(.35,0,.2,1)' });
+      let trail;
+      if (walking && route.length > 2) {
+        trail = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        trail.setAttribute('points', walking.points.join(' '));
+        trail.setAttribute('class','walk-trail');
+        $('#connections').append(trail);
+      }
+      const frames = walking ? walking.frames : from.room === destination
+        ? [{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}]
+        : [{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}];
+      const motion = copy.animate(frames, { duration:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
+      if (walking && from.local) trackWalk(copy);
       motion.onfinish = motion.oncancel = () => {
+        if (trackingPiece === copy) {
+          trackingPiece = null;
+          if (copy.isConnected && state?.status === 'playing') {
+            lastMapFocus = '';
+            followPosition(currentPosition());
+          }
+        }
+        trail?.remove();
         copy.remove();
-        piece.classList.remove('in-transit');
+        const target = board.querySelector(`.map-room [data-piece="${CSS.escape(id)}"]`);
+        if (target?.closest('.map-room').dataset.room === destination) target.classList.remove('in-transit');
       };
     }
   }
@@ -464,7 +567,7 @@
     const key = [state.code, state.youId, position].join('/');
     if (lastMapFocus === key) return;
     lastMapFocus = key;
-    if (!position || state.status !== 'playing' || pan?.dragging) return;
+    if (trackingPiece?.isConnected || !position || state.status !== 'playing' || pan?.dragging) return;
     const room = $('.map-room.current');
     const piece = room?.querySelector(isMonster() ? '.killer-token' : '.token.self');
     if (!piece) return;
@@ -567,9 +670,10 @@
       return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
-      updateRooms(roomsMarkup);
+      updateRooms(roomsMarkup, state.movement);
       previousRoomsMarkup = roomsMarkup;
     }
+    showMovement(state.movement);
     followPosition(position);
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
     $('#map-instruction').textContent = pendingAction?.type === 'move' && reachable.length ? 'Выберите комнату на плане или в списке.' : pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Нажмите на золотую локацию или выберите её из списка.' : 'Выберите действие справа';
@@ -996,6 +1100,7 @@
     if (state.status === 'lobby') { lastMapFocus = ''; previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
     if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
     render();
+    delete next.movement;
     if (next.status === 'playing' && before?.status === 'playing' && before.code === next.code) {
       // Only animate newly dealt cards, never a redraw or hero switch.
       if (isMonster()) {

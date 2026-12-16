@@ -582,3 +582,8 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .legend-zones { display:flex; align-items:center; gap:4px; font-weight:bold }
 .legend-zones i { margin-left:3px }
 .room-flags .passage-mark { font-size:12px; line-height:1 }
+
+.walk-trail { fill:none; stroke:#ffe093; stroke-width:2.5; stroke-dasharray:5 6; stroke-linecap:round; vector-effect:non-scaling-stroke; filter:drop-shadow(0 1px 2px #000) }
+#last-move:not(:empty) { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; padding:9px 0; border-bottom:1px solid #53604c; color:#e4c283; font:13px/1.35 Arial,sans-serif }
+#last-move strong { color:#f9deb0; margin-right:4px }
+#last-move span { color:#f1ead7 }
