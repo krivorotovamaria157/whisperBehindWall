@@ -159,6 +159,7 @@
     });
     if (!response.ok) { toast(response.error); renderLobby(); }
   });
+  let previousRoster;
   function renderLobby() {
     const user = controller();
     setScreen('lobby'); $('#lobby-code').textContent = state.code; $('#player-count').textContent = `${state.lobbyPlayers.length} / 4`;
@@ -176,11 +177,24 @@
     $('#starting-toolbox').checked = Boolean(state.startingToolbox); $('#starting-toolbox').disabled = !host;
     $('#start-btn').disabled = (state.crossroads && state.lobbyPlayers.length !== 4) || !(state.lobbyPlayers.filter(p => p.role === 'monster').length === 1 && state.lobbyPlayers.some(p => p.role === 'survivor') && state.teamCharacters.length === 3 && state.lobbyPlayers.every(p => p.ready && p.connected));
     const catalog = isMonster() ? CONTENT.killers : CONTENT.survivors;
-    $('#character-hint').textContent = isMonster() ? 'У каждого убийцы своя сила, колода и пять уровней' : `Выбрано ${state.teamCharacters.length}/3 · в дуэли один игрок управляет всеми тремя`;
-    $('#character-picker').innerHTML = Object.entries(catalog).map(([id, data]) => {
+    $('#character-heading').textContent = isMonster() ? 'Выбор убийцы' : 'Команда выживших';
+    const picker = $('#character-picker');
+    const focused = document.activeElement?.dataset.character;
+    const previous = new Set(Array.from(document.querySelectorAll('.character-card.selected')).map(card => card.dataset.character));
+    const full = !isMonster() && state.teamCharacters.length === 3;
+    $('#character-hint').textContent = isMonster() ? 'У каждого убийцы своя сила, колода и пять уровней' : `Выбрано ${state.teamCharacters.length}/3 · ${full ? "Для замены сначала уберите одного героя" : "Выберите трёх героев"}`;
+    const markup = Object.entries(catalog).map(([id, data]) => {
       const selected = isMonster() ? user.character === id : state.teamCharacters.includes(id);
-      return `<button class="character-card ${selected ? 'selected' : ''}" data-character="${id}"><img src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><span class="character-copy"><span class="character-title">${esc(data.title)}${isMonster() ? ` · сила ${data.strength}` : ''}</span><strong>${esc(data.name)}</strong><b>${esc(data.ability || 'Особая колода')}</b><small>${esc(data.text)}</small>${!isMonster() ? `<em>${selected ? 'В команде · нажмите, чтобы убрать' : 'Нажмите, чтобы добавить в команду'}</em>` : ''}</span></button>`;
+      return `<button class="character-card ${selected ? 'selected' : ''}" data-character="${id}" aria-pressed="${selected}" ${full && !selected ? "disabled" : ""}><span class="character-art"><img src="/assets/official/${data.portrait}.webp" alt=""></span>${selected ? '<span class="roster-check" aria-hidden="true">✓</span>' : ""}<span class="character-copy"><span class="character-title">${esc(data.title)}${isMonster() ? ` · сила ${data.strength}` : ''}</span><strong>${esc(data.name)}</strong><b>${esc(data.ability || 'Особая колода')}</b><small>${esc(data.text)}</small><em>${isMonster() ? (selected ? 'Выбран' : 'Выбрать') : selected ? 'В команде · убрать' : full ? 'Команда полна' : '+ В команду'}</em></span></button>`;
     }).join('');
+    if (previousRoster !== markup) {
+      previousRoster = markup;
+      picker.innerHTML = markup;
+      for (const card of picker.children) {
+        if (previous.size && card.classList.contains('selected') && !previous.has(card.dataset.character)) card.classList.add('new-pick');
+        if (card.dataset.character === focused) card.focus({ preventScroll: true });
+      }
+    }
   }
   function renderConnections() { $('#connection-lines').innerHTML = MANOR.links.map(([a, b]) => { const one = roomById(a), two = roomById(b); return `<line x1="${one.x * 500}" y1="${one.y * 300}" x2="${two.x * 500}" y2="${two.y * 300}"/>`; }).join(''); }
   function currentPosition() { return isMonster() ? state.killerPosition : me()?.position; }

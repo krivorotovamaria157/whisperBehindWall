@@ -119,6 +119,8 @@ async function phase(page, text) {
   await survivor.waitForSelector('#lobby:not(.hidden)');
   assert.equal(await survivor.locator('.character-card').count(), 5);
   assert.equal(await survivor.locator('.character-card.selected').count(), 3);
+  assert.equal(await survivor.locator('.character-card:disabled').count(), 2);
+  assert.equal(await survivor.locator('.character-card[aria-pressed=true] .roster-check').count(), 3);
   await survivor.click('[data-character="anna"]');
   await survivor.click('[data-character="sofia"]');
   await survivor.waitForSelector('[data-character="sofia"].selected');
@@ -137,6 +139,7 @@ async function phase(page, text) {
   await killer.waitForSelector('#lobby:not(.hidden)');
   assert.equal(await killer.locator('.character-card').count(), 3);
   await killer.click('[data-character="ghost"]');
+  await killer.waitForSelector('[data-character="ghost"][aria-pressed=true] .roster-check');
   await killer.screenshot({ path: path.join(artifacts, 'killer-lobby.png'), fullPage: true });
   await killer.reload();
   await killer.waitForSelector('#lobby:not(.hidden) [data-character="ghost"].selected');
