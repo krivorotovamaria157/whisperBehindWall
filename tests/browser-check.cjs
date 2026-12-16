@@ -241,6 +241,18 @@ async function phase(page, text) {
     const top = await killer.locator('#' + section).evaluate(el => el.getBoundingClientRect().top);
     assert(top >= 44 && top < killer.viewportSize().height, 'Mobile jump target must be visible below the toolbar');
   }
+  const killerInView = () => killer.locator('#map-viewport').evaluate(view => {
+    const rect = view.getBoundingClientRect();
+    const piece = view.querySelector('.map-room.current .killer-token').getBoundingClientRect();
+    return piece.left >= rect.left && piece.right <= rect.right && piece.top >= rect.top && piece.bottom <= rect.bottom;
+  });
+  await killer.click('#map-zoom');
+  assert(await killerInView(), 'Zoom must keep the killer visible');
+  await killer.locator('#map-viewport').evaluate(view => view.scrollTo(0, 0));
+  await killer.click('#map-center');
+  assert(await killerInView(), 'The locator must bring the killer back into view');
+  await killer.click('#map-zoom');
+  assert(await killerInView());
   await killer.emulateMedia({ reducedMotion: 'no-preference' });
   await killer.screenshot({ path: path.join(artifacts, 'killer-start.png'), fullPage: true });
   await killer.fill('#deduction-notes', 'Начали в К1. Проверить красную зону.');

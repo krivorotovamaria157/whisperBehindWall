@@ -303,24 +303,65 @@
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start', behavior });
-    if (id === 'map-frame') {
-      const viewport = $('#map-viewport');
-      const room = $('.map-room.current');
-      if (!room) return;
-      const box = room.getBoundingClientRect(), view = viewport.getBoundingClientRect();
-      viewport.scrollBy({ left: box.left + box.width / 2 - view.left - view.width / 2,
-        top: box.top + box.height / 2 - view.top - view.height / 2, behavior });
-    }
+    if (id === 'map-frame') centerPosition(behavior);
   }
   jumpBar.addEventListener('click', event => {
     const button = event.target.closest('[data-jump]');
     if (button) jumpToSection(button.dataset.jump);
   });
+  const mapView = $('#map-viewport');
+  function centerPosition(behavior = 'instant') {
+    const room = $('.map-room.current');
+    if (!room) return;
+    const target = room.querySelector(isMonster() ? '.killer-token' : '.token.self') || room.querySelector('.room-face');
+    const box = target.getBoundingClientRect(), view = mapView.getBoundingClientRect();
+    mapView.scrollBy({ left: box.left + box.width / 2 - view.left - mapView.clientWidth / 2,
+      top: box.top + box.height / 2 - view.top - mapView.clientHeight / 2, behavior });
+  }
+  if (window.ResizeObserver) {
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width && width !== lastWidth && !pan && state) centerPosition();
+      lastWidth = width;
+    }).observe(mapView);
+  }
+  $('#map-center').addEventListener('click', () =>
+    centerPosition(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'));
   $('#map-zoom').addEventListener('click', event => {
-    const zoomed = $('#map-viewport').classList.toggle('is-zoomed');
+    const zoomed = mapView.classList.toggle('is-zoomed');
     event.currentTarget.setAttribute('aria-pressed', String(zoomed));
-    event.currentTarget.textContent = zoomed ? 'Обычный масштаб' : 'Увеличить план';
+    event.currentTarget.querySelector('span').textContent = zoomed ? 'Уменьшить' : 'Увеличить';
+    centerPosition();
   });
+
+  // Let the browser pan touch gestures. Capture mouse drags only after the click threshold.
+  let pan = null;
+  mapView.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !event.target.closest('#manor-map')) return;
+    if (mapView.scrollWidth <= mapView.clientWidth && mapView.scrollHeight <= mapView.clientHeight) return;
+    pan = { id: event.pointerId, x: event.clientX, y: event.clientY, left: mapView.scrollLeft, top: mapView.scrollTop };
+  });
+  window.addEventListener('pointermove', event => {
+    if (pan?.id !== event.pointerId) return;
+    if (!(event.buttons & 1)) return endPan();
+    const dx = event.clientX - pan.x, dy = event.clientY - pan.y;
+    if (!pan.dragging) {
+      if (Math.hypot(dx, dy) < 6) return;
+      pan.dragging = true;
+      mapView.setPointerCapture(event.pointerId);
+      mapView.classList.add('panning');
+    }
+    mapView.scrollTo(pan.left - dx, pan.top - dy);
+  });
+  function endPan() {
+    pan = null;
+    mapView.classList.remove('panning');
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    window.addEventListener(type, event => { if (pan?.id === event.pointerId) endPan(); });
+  }
+  window.addEventListener('blur', endPan);
   function turnToken() {
     if (state.status !== 'playing') return null;
     if (state.awaitingAmulet) return state.pendingAmulet?.targetId;
@@ -389,6 +430,7 @@
     const turn = turnToken();
     const marker = id => 'data-piece="' + esc(id) + '"' + (turn === id ? ' data-turn="active"' : '');
     const position = currentPosition(), reachable = reachableRooms();
+    $('#map-center').disabled = !position;
     $('#barricade-lines').innerHTML = state.barricadeDetails.map(({ edge, owner }) => {
       const [x, y, angle] = MANOR.doorMarks[edge];
       return `<g class="${owner}" transform="translate(${x} ${y}) rotate(${angle})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-9-3 9 3M-9 3 9-3"/><rect x="-12" y="-2" width="24" height="4"/></g>`;
