@@ -345,3 +345,41 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 }
 @keyframes confirm-pick{from{transform:scale(.6);opacity:.2}65%{transform:scale(1.12)}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.character-card:hover:not(:disabled){transform:none}}
+
+/* Encounter and final results */
+.combat-result,.ending {
+  --accent:#ffac91;
+  --wash:#49251e;
+  border:1px solid var(--accent);
+  border-left-width:4px;
+  background:linear-gradient(110deg,var(--wash),#111813 80%);
+  padding:14px clamp(12px,2vw,24px);
+  margin:0 0 16px;
+}
+.combat-result.defended,.ending[data-winner="survivors"] { --accent:#c5e1ae; --wash:#2b412f }
+.ending[data-winner="shared"] { --accent:var(--amber-light); --wash:#483b23 }
+.ending-content { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px 24px }
+.ending-content .eyebrow,.ending-content #ending-reason { margin:0 }
+.ending-content #ending-reason { font-size:16px; color:var(--bone); line-height:1.4 }
+.ending h2,.verdict { color:var(--accent) }
+#restart-btn { grid-column:2; grid-row:1/4; width:auto; gap:24px }
+.combat-result { flex-wrap:wrap; flex-direction:row; align-items:center; gap:12px }
+.verdict,.combat-score,.combat-score span { display:flex; align-items:center; gap:10px }
+.verdict svg { width:32px; height:32px; fill:none; stroke:currentColor; stroke-width:1.6 }
+.verdict strong { display:block }
+.verdict span,.combat-score,.dice-row { font:13px Arial,sans-serif; color:var(--bone) }
+.dice-row { flex-wrap:wrap; gap:8px }
+.die { background:linear-gradient(145deg,#fff1ce,#d6be94); border-radius:6px; box-shadow:0 3px #947c58,0 5px 6px #0007 }
+.combat-score span+span { border-left:1px solid #ffffff40; padding-left:12px }
+.combat-score b { font:26px Georgia,serif; color:var(--accent) }
+@media(max-width:680px) {
+  .ending-content { grid-template-columns:1fr }
+  #restart-btn { grid-column:auto; grid-row:auto; margin-top:10px }
+  .combat-score { width:100%; justify-content:space-around; border-top:1px solid #ffffff30; padding-top:8px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .die { animation:settle-die .32s ease-out calc(var(--i)*45ms) backwards }
+  .ending-content { animation:reveal-outcome .4s ease-out }
+}
+@keyframes settle-die { from { transform:translateY(-7px) rotate(-18deg); opacity:.25 } 70% { transform:translateY(2px) rotate(4deg) } }
+@keyframes reveal-outcome { from { opacity:.2; transform:translateY(5px) } }

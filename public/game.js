@@ -673,6 +673,26 @@
     $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(p => `<div class="mini-player"><span>${p.id === state.youId ? '→ ' : ''}${esc(p.characterName)}${p.escaped ? ' · сбежал' : !p.hp ? ' · погиб' : ''}${state.crossroads && !isMonster() ? ' · ключей ' + p.keys : ''} · ${p.hp}/2 ${p.fear ? `· страх ${p.fear}` : ''}<small>${esc(state.lobbyPlayers.find(user => user.id === p.controllerId)?.name || 'Команда')}</small></span> ${state.status === 'ended' ? `<span>${esc(roomById(p.position).name)}</span>` : isMonster() ? '' : `<span class="${p.acted ? 'acted' : ''}">${p.acted ? 'сходил' : 'думает'}</span>`}</div>`).join('')}`;
     renderChoicePanels(); renderInventory(); renderKillerHand(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
   }
+  function renderCombat() {
+    const panel = $('#combat-result');
+    const combat = state.lastCombat;
+    panel.classList.toggle('hidden', !combat);
+    if (!combat) { delete panel.dataset.roll; panel.replaceChildren(); return; }
+    const roll = JSON.stringify([state.code, state.round, state.log.find(e => e.sound === 'combat')?.id, combat]);
+    if (panel.dataset.roll === roll) return;
+    panel.dataset.roll = roll;
+    const { defended, target, dice, itemBonus, trapBonus, total, strength } = combat;
+    panel.classList.toggle('defended', defended);
+    panel.innerHTML = `<div class="verdict">${icon(defended ? 'shield' : 'attack')}
+      <div><span>${esc(target)}</span><strong>${defended ? 'Атака отражена' : 'Ранение'}</strong></div></div>
+      <div class="dice-row" aria-label="Бросок защиты">
+        ${dice.map((value, i) => `<span class="die" style="--i:${i}">${value}</span>`).join('')}
+        ${itemBonus ? `<span>Бонус +${itemBonus}</span>` : ''}
+        ${trapBonus ? `<span>Капкан +${trapBonus}</span>` : ''}
+      </div>
+      <div class="combat-score"><span>Защита <b>${total}</b></span><span>Сила <b>${strength}</b></span></div>`;
+  }
+
   function renderGame() {
     setScreen('game'); $('#phase-title').textContent = state.phase === 'escape' ? 'Отступление после столкновения' : state.phase === 'monster' ? 'Ход убийцы' : state.phase === 'equipment-target' ? 'Выбор получателя экипировки' : state.phase === 'equipment' ? 'Экипировка' : state.phase === 'survivors' ? (isMonster() ? 'Выжившие действуют' : 'Ход выживших') : 'Партия окончена';
     $('#round-number').textContent = state.round; $('#key-count').textContent = state.crossroads && isMonster() ? '? / 3' : `${state.keysFound} / ${state.keysRequired}`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#radio-count').title = state.radio.progress === null ? 'Убийца не видит ход ремонта даже в гостиной. Его присутствие мешает чинить передатчик.' : '';
@@ -712,11 +732,13 @@
       group('Навыки убийцы', 'killer-skills', state.killerSkills.map(skill => skillRow(skill))) +
       group('Планы выживших', 'hero-plans', plans);
     $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
-    const combat = state.lastCombat; $('#combat-result').classList.toggle('hidden', !combat);
-    if (combat) $('#combat-result').innerHTML = `<div><span class="eyebrow">Столкновение · ${esc(combat.target)}</span><strong>${combat.defended ? 'Атака отражена' : 'Ранение'}</strong></div><div class="dice-row">${combat.dice.map(value => `<span class="die">${value}</span>`).join('')}<span class="combat-math">+ ${combat.itemBonus} предмет + ${combat.trapBonus} капкан = <b>${combat.total}</b> против ${combat.strength}</span></div>`;
+    renderCombat();
     const newest = state.log[0]; if (newest && lastLogId && newest.id !== lastLogId && newest.tone === 'danger') { const frame = $('#map-frame'); frame.classList.remove('shake'); void frame.offsetWidth; frame.classList.add('shake'); } if (newest) lastLogId = newest.id;
     if (notesCode !== state.code) { notesCode = state.code; $('#deduction-notes').value = localStorage.getItem(`whisper-notes-${state.code}`) || ''; }
-    if (state.status === 'ended') { $('#ending-title').textContent = state.winner === 'shared' ? 'Совместная победа' : state.winner === 'survivors' ? 'Победа выживших' : `Победа убийцы · ${state.killerName}`; $('#ending-reason').textContent = state.endReason; $('#ending').classList.remove('hidden'); } else $('#ending').classList.add('hidden');
+    if (state.status === 'ended') {
+      $('#ending').dataset.winner = state.winner;
+      $('#ending .eyebrow').textContent = 'Финал · Раунд ' + state.round;
+      $('#ending-title').textContent = state.winner === 'shared' ? 'Совместная победа' : state.winner === 'survivors' ? 'Победа выживших' : `Победа убийцы · ${state.killerName}`; $('#ending-reason').textContent = state.endReason; $('#ending').classList.remove('hidden'); } else $('#ending').classList.add('hidden');
   }
   function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
   async function doAction(type, extra = {}) {

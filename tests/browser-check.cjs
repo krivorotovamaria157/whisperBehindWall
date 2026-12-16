@@ -302,6 +302,13 @@ async function phase(page, text) {
   await survivor.screenshot({ path: path.join(artifacts, 'defense.png'), fullPage: true });
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#combat-result:not(.hidden)');
+  for (const page of [survivor, killer]) {
+    const panel = page.locator('#combat-result');
+    await panel.waitFor();
+    assert.deepEqual(await panel.locator('.die').allTextContents(), game.lastCombat.dice.map(String));
+    assert.deepEqual(await panel.locator('.combat-score b').allTextContents(), [game.lastCombat.total, game.lastCombat.strength].map(String));
+    await panel.screenshot({path:path.join(artifacts,page === killer ? 'mobile-combat.png' : 'desktop-combat.png'),scale:'css'});
+  }
   assert.equal(sofia.hp, 1);
   await survivor.screenshot({ path: path.join(artifacts, 'first-wound.png'), fullPage: true });
   await until(() => game.phase === 'escape', 'Не началась фаза отступления');
@@ -336,6 +343,7 @@ async function phase(page, text) {
   await survivor.waitForSelector('#ending:not(.hidden)');
   for (const page of [survivor, killer]) {
     await page.waitForSelector('#ending:not(.hidden)');
+    await page.locator('#ending').screenshot({path:path.join(artifacts,page === killer ? 'mobile-ending.png' : 'desktop-ending.png'),scale:'css'});
     assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);
     assert.match(await page.locator('#ending-reason').textContent(), /Холл/);
     assert.equal(await page.locator('[data-turn],.moving-piece').count(), 0);
