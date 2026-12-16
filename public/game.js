@@ -763,13 +763,36 @@
     } else if (state.phase === 'equipment') {
       const target = heroById(state.equipmentTargetId), ownsTarget = target?.controllerId === state.controllerId;
       const cards = state.supplyChoices.map(card => cardFace(card)).join('');
-      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('card')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'wait') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
+      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('card')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : state.supplyChoices.length === 1 ? 'Забрать последнюю карту' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'wait') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
     }
+  }
+  function setReplacement(choice) {
+    supplyChoice = choice;
+    renderActions();
+    const target = choice === null ? $('#action-heading') : $('#inventory');
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+  function renderReplacement() {
+    const incoming = supplyChoice === -2 ? state.pendingSearch?.name :
+      typeof supplyChoice === 'number' ? state.supplyChoices[supplyChoice]?.name :
+      supplyChoice.kind === 'adrenaline' ? 'Адреналин' : 'Транквилизатор';
+    const hero = me();
+    $('#inventory').innerHTML = `<div class="swap-heading">
+      <strong>Рюкзак полон · ${esc(hero.characterName)} · ${hero.inventory.length}/${hero.maxSlots}</strong>
+      <p>Чтобы взять «${esc(incoming)}», выберите одну карту для сброса.</p>
+      <button type="button" data-cancel-swap>Назад без замены</button></div>
+      <div class="inventory-items">${hero.inventory.map((card, index) =>
+        `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">
+          <button data-drop="${index}">Сбросить «${esc(card.name)}» и взять «${esc(incoming)}»</button>
+        </div></div>`).join('')}</div>`;
   }
   function renderInventory() {
     if (isMonster()) { $('#inventory').innerHTML = ''; return; }
+    if (supplyChoice !== null) return renderReplacement();
     const colocated = state.players.filter(p => p.role === 'survivor' && p.id !== state.youId && p.hp && !p.escaped && p.position === me().position);
-    $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots} ${state.pendingSearch || supplyChoice !== null ? '· выберите предмет для замены' : ''}</div><div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${itemNoise(card) ? warning(itemNoise(card)) : ''}${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${(state.pendingSearch || supplyChoice !== null) ? `<button data-drop="${index}">Заменить этой картой</button>` : ''}${colocated.map(target => `<button data-give="${card.uid}" data-recipient="${target.id}" ${!canUseFreeAction() || target.inventory.length >= target.maxSlots ? 'disabled' : ''}>Передать · ${esc(target.characterName)}</button>`).join('')}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
+    $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots}</div><div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${itemNoise(card) ? warning(itemNoise(card)) : ''}${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${colocated.map(target => `<button data-give="${card.uid}" data-recipient="${target.id}" ${!canUseFreeAction() || target.inventory.length >= target.maxSlots ? 'disabled' : ''}>Передать · ${esc(target.characterName)}</button>`).join('')}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
   }
   function effectiveType(card) { return card.kind === 'roar' && state.killerLevel >= 4 ? 'instant' : card.type; }
   function cardDisabled(card) {
@@ -971,6 +994,7 @@
       if (!killer && target?.controllerId === state.controllerId) return prompt(true, 'Выберите защиту');
       return prompt(!killer && state.pendingAttack.targetIds.length > 1, 'Выберите защитника', 'Столкновение');
     }
+    if (supplyChoice !== null) return prompt(true, 'Выберите карту для сброса');
     if (state.pendingSearch) return prompt(true, 'Оставить находку?');
     if (state.phase === 'equipment-target') return prompt(!killer, 'Выберите получателя', 'Команда выбирает героя');
     if (state.phase === 'equipment') {
@@ -1154,6 +1178,7 @@
   socket.on('connect_error', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('state', next => {
     const before = state;
+    if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
     if (state.status === 'ended') pendingAction = null;
     if (state.status === 'lobby') { lastMapFocus = ''; previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
@@ -1214,7 +1239,7 @@
   });
   $('#actions').addEventListener('click', event => {
     const supply = event.target.closest('[data-supply]');
-    if (supply) { const choice = Number(supply.dataset.supply); if (me().inventory.length >= me().maxSlots && state.supplyChoices[choice].kind !== 'key') { supplyChoice = choice; toast('Теперь нажмите «Заменить» на предмете в рюкзаке.'); renderActions(); } else doAction('choose-supply', { choice }); return; }
+    if (supply) { const choice = Number(supply.dataset.supply); if (me().inventory.length >= me().maxSlots && state.supplyChoices[choice].kind !== 'key') { setReplacement(choice); } else doAction('choose-supply', { choice }); return; }
     const button = event.target.closest('[data-action]'); if (!button || button.disabled) return; const type = button.dataset.action;
     const [variant, targetId, value] = type.split(':');
     if (variant === 'skill') return doAction('skill', { heroId: targetId, skill: value });
@@ -1238,11 +1263,11 @@
     if (type.startsWith('sense:')) return playPendingCard({ zone: type.slice(6) });
     if (type.startsWith('bandage:')) return doAction('use-item', { itemId: pendingAction.itemId, targetId: type.slice(8) });
     if (type.startsWith('marco:')) {
-      const kind = type.slice(6); if (me().inventory.length >= me().maxSlots) { supplyChoice = { type: 'marco-resource', kind }; toast('Выберите предмет, который заменить.'); renderActions(); } else doAction('marco-resource', { kind }); return;
+      const kind = type.slice(6); if (me().inventory.length >= me().maxSlots) { setReplacement({ type: 'marco-resource', kind }); } else doAction('marco-resource', { kind }); return;
     }
     if (type === 'stalk-attack') return playPendingCard({ mode: 'attack' });
     if (type === 'stalk-plan') { pendingAction = { ...pendingAction, type: 'play-card', mode: 'planning' }; renderMap(); renderActions(); toast('Выберите текущую локацию или цель на расстоянии до 2.'); return; }
-    if (type === 'keep-search') { const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key'; return needsSpace ? (supplyChoice = -2, toast('Нажмите «Заменить» на предмете в рюкзаке.'), renderActions()) : doAction('resolve-search', { keep: true }); }
+    if (type === 'keep-search') { const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key'; return needsSpace ? setReplacement(-2) : doAction('resolve-search', { keep: true }); }
     if (type === 'drop-search') return doAction('resolve-search', { keep: false });
     if (type === 'supply-skip') return doAction('choose-supply', { choice: -1 });
     if (type === 'use-special') { const card = me().inventory.find(item => item.action === 'main' && canUseItem(item)); if (!card) return; return $('#inventory').querySelector(`[data-item="${card.uid}"]`)?.click(); }
@@ -1260,6 +1285,7 @@
     doAction(type);
   });
   $('#inventory').addEventListener('click', event => {
+    if (event.target.closest('[data-cancel-swap]')) return setReplacement(null);
     const drop = event.target.closest('[data-drop]'); if (drop) { const index = Number(drop.dataset.drop); if (supplyChoice === -2) return doAction('resolve-search', { keep: true, drop: index }); if (typeof supplyChoice === 'object' && supplyChoice) return doAction(supplyChoice.type, { ...supplyChoice, drop: index }); if (supplyChoice !== null) return doAction('choose-supply', { choice: supplyChoice, drop: index }); }
     const give = event.target.closest('[data-give]');
     if (give && !give.disabled) return doAction('exchange', { itemId: give.dataset.give, targetId: give.dataset.recipient });

@@ -368,6 +368,7 @@ async function phase(page, text) {
   await killer.click('[data-action="end-turn"]'); await phase(survivor, 'Ход выживших');
   await selectHero(survivor, sofia);
   await survivor.click('[data-action="search"]'); await survivor.waitForSelector('.actions .item-card');
+  assert.equal(await survivor.locator('[data-drop]').count(), 0, 'Ключ не требует замены предмета');
   await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
   await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
   await killer.waitForSelector('.noise-marker');
