@@ -305,6 +305,12 @@ async function phase(page, text) {
   assert.deepEqual(await survivor.evaluate(() => window.firstDoor), [81,174]);
   assert.deepEqual(await survivor.locator('#last-move span').allTextContents(), ['К1 Холл', 'К3 Коридор']);
   assert.equal(await killer.locator('#last-move').textContent(), '');
+  await survivor.click('#last-move [data-stop="k1"]');
+  assert.equal(await survivor.locator('.route-preview').count(), 1);
+  assert.equal(await survivor.locator('.map-room.located').getAttribute('data-room'), 'k1');
+  assert.equal(sofia.position, 'k3');
+  await survivor.click('#last-move [data-stop="k1"]');
+  assert.equal(await survivor.locator('.route-preview').count(), 0);
   await survivor.waitForSelector('.moving-piece', { state:'detached' });
   const hunter = [...game.players.values()].find(player => player.role === 'monster');
   const pool = [...hunter.hand, ...game.killerDeck];

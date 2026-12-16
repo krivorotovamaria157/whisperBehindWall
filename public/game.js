@@ -410,8 +410,30 @@
     return { frames, duration:elapsed, points };
   }
 
+  function clearRoutePreview() {
+    $('.route-preview')?.remove();
+    $('#last-move [aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    $('.map-room.located')?.classList.remove('located');
+    clearTimeout(locateTimer);
+  }
+  function previewRoute(button) {
+    const stops = [...$('#last-move').querySelectorAll('[data-stop]')].map(el => el.dataset.stop);
+    const center = id => {
+      const room = roomById(id);
+      return [room.x * 413, room.y * 320];
+    };
+    button.setAttribute('aria-pressed', 'true');
+    const path = walkFrames(stops, center(stops[0]), center(stops[stops.length-1]), 1, 1);
+    if (!path) return;
+    const trail = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    trail.setAttribute('points', path.points.join(' '));
+    trail.setAttribute('class', 'walk-trail route-preview');
+    $('#connections').append(trail);
+  }
+
   function showMovement(movement) {
     const line = $('#last-move');
+    if (movement || state.status !== 'playing' || line.dataset.game !== state.code) clearRoutePreview();
     if (state.status !== 'playing' || line.dataset.game !== state.code) {
       line.replaceChildren();
       line.dataset.game = state.code;
@@ -419,10 +441,13 @@
     if (!movement) return;
     const { piece, route } = movement;
     const name = piece === 'killer' ? state.killerName : heroById(piece)?.characterName;
-    line.innerHTML = `<strong>${esc(name)}</strong> ` + route.map(id => {
-      const room = roomById(id);
-      return `<span>${room.code} ${esc(room.name)}</span>`;
-    }).join(' → ');
+    line.innerHTML = `<header><strong aria-live="polite">Маршрут · ${esc(name)}</strong><small>Показать на карте</small></header>
+      <div class="travel-stops">${route.map((id, i) => {
+        const room = roomById(id);
+        const title = room.code + ' ' + esc(room.name);
+        return `<button type="button" data-stop="${id}" aria-pressed="false" aria-label="Показать на карте: ${i+1}. ${title}">
+          <b aria-hidden="true">${i+1}</b><span>${title}</span></button>`;
+      }).join('')}</div>`;
   }
 
   let trackingPiece;
@@ -608,20 +633,23 @@
     </details>`;
   }
   let locateTimer;
-  legend.addEventListener('click', event => {
-    const button = event.target.closest('[data-locate]');
+  $('#map-frame').addEventListener('click', event => {
+    const button = event.target.closest('[data-locate],[data-stop]');
     if (!button) return;
-    const room = $('#map-rooms').querySelector(`[data-room="${button.dataset.locate}"]`);
+    const wasPressed = button.getAttribute('aria-pressed') === 'true';
+    clearRoutePreview();
+    if (wasPressed) return;
+    trackingPiece = null;
+    if (button.dataset.stop) previewRoute(button);
+    const room = $('#map-rooms').querySelector(`[data-room="${button.dataset.locate || button.dataset.stop}"]`);
     const face = room.querySelector('.room-face').getBoundingClientRect();
     const view = mapView.getBoundingClientRect();
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     mapView.scrollIntoView({block:'nearest', behavior});
     mapView.scrollBy({ left:face.left + face.width / 2 - view.left - mapView.clientWidth / 2,
       top:face.top + face.height / 2 - view.top - mapView.clientHeight / 2, behavior });
-    clearTimeout(locateTimer);
-    $('.map-room.located')?.classList.remove('located');
     room.classList.add('located');
-    locateTimer = setTimeout(() => room.classList.remove('located'), 3000);
+    locateTimer = setTimeout(clearRoutePreview, button.dataset.stop ? 5000 : 3000);
   });
 
   function renderMap() {
