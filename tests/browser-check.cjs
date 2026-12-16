@@ -223,6 +223,8 @@ async function phase(page, text) {
     }).observe(document.querySelector('#map-rooms'), { childList: true });
   });
   assert.match(await survivor.locator('#identity-card').textContent(), /София/);
+  assert.equal(await survivor.locator('.map-room .token:not(.killer-token) .piece-face').count(), 3);
+  await survivor.locator('[data-room="k1"]').screenshot({path:path.join(artifacts,'board-team.png')});
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-start.png'), fullPage: true });
   assert(!(await survivor.locator('.game-jumps').isVisible()));
   await killer.emulateMedia({ reducedMotion: 'reduce' });
@@ -272,6 +274,8 @@ async function phase(page, text) {
   assert.equal(game.pendingHandDiscard, false);
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-stealth.png'), fullPage: true });
   assert.equal(await survivor.locator('.killer-token:not(.last-seen)').count(), 0);
+  assert.equal(await survivor.locator('.killer-token.last-seen b').textContent(), '?');
+  await survivor.locator('.map-room:has(.last-seen)').screenshot({path:path.join(artifacts,'board-last.png')});
   await survivor.setViewportSize({ width: 390, height: 844 });
   await survivor.screenshot({ path: path.join(artifacts, 'mobile-game.png'), fullPage: true });
   const dimensions = await survivor.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: innerWidth }));
@@ -295,6 +299,8 @@ async function phase(page, text) {
   await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
   await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
   await killer.waitForSelector('.noise-marker');
+  await killer.locator('.map-room:has(.noise-marker)').first().screenshot({path:path.join(artifacts,'board-noise.png'),scale:'css'});
+  await killer.locator('.map-room:has(.killer-token)').first().screenshot({path:path.join(artifacts,'board-killer.png'),scale:'css'});
   assert(await survivor.evaluate(() => window.cues.includes('search')));
   assert(await killer.evaluate(() => window.cues.includes('noise') && !window.cues.includes('search')));
   await killer.screenshot({ path: path.join(artifacts, 'killer-noise.png'), fullPage: true });

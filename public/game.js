@@ -335,6 +335,10 @@
 
   // Rooms are clipped to their floor plans. Move a temporary copy above them.
   // Read only visible pieces, including their current position mid-animation.
+  function pieceFace(person, badge) {
+    return `<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
+  }
+
   function updateRooms(markup) {
     const board = $('#map-rooms');
     const animate = state.status === 'playing' && board.dataset.game === state.code &&
@@ -384,13 +388,19 @@
       return `<g class="${owner}" transform="translate(${x} ${y}) rotate(${angle})"><title>Баррикада ${owner === 'monster' ? 'убийцы' : 'выживших'}</title><path d="M-9-3 9 3M-9 3 9-3"/><rect x="-12" y="-2" width="24" height="4"/></g>`;
     }).join('');
     const roomsMarkup = MANOR.rooms.map(room => {
-      const tokens = [];
+      const tokens = [], visibleNames = [];
+      const killer = CONTENT.killers[state.killerCharacter];
+      if (state.killerPosition === room.id) visibleNames.push(state.killerName);
+      else if (!isMonster() && !state.killerPosition && state.lastKnownKillerPosition === room.id) visibleNames.push('Последняя известная позиция убийцы');
       if (!isMonster() || state.status === 'ended') {
-        state.players.filter(p => p.role === 'survivor' && !p.escaped && p.position === room.id).forEach(player => tokens.push(`<span ${marker(player.id)} class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${esc(CONTENT.survivors[player.character].name.slice(0, 1))}</span>`));
-        if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Убийца">△</span>`);
-        if (!state.killerPosition && state.lastKnownKillerPosition === room.id) tokens.push('<span class="token killer-token last-seen" title="Последняя известная позиция убийцы">△</span>');
+        state.players.filter(p => p.role === 'survivor' && !p.escaped && p.position === room.id).forEach(player => {
+          visibleNames.push(player.characterName);
+          tokens.push(`<span ${marker(player.id)} class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${pieceFace(character(player), player.hp ? player.characterName[0] : '×')}</span>`);
+        });
+        if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Убийца">${pieceFace(killer, '△')}</span>`);
+        if (!state.killerPosition && state.lastKnownKillerPosition === room.id) tokens.push(`<span class="token killer-token last-seen" title="Последняя известная позиция убийцы">${pieceFace(killer, '?')}</span>`);
         if (state.traps.includes(room.id)) tokens.push('<span class="room-token" title="Капкан">⌁</span>');
-      } else if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Вы">△</span>`);
+      } else if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Вы">${pieceFace(killer, '△')}</span>`);
       const noiseCount = state.noises.filter(noise => noise.roomId === room.id).length;
       if (noiseCount) tokens.push(`<span class="noise-marker" title="Шум: ${noiseCount}">${icon('sound')}${noiseCount > 1 ? `<b>×${noiseCount}</b>` : ''}</span>`);
       const features = [room.search && ['search', 'Поиск'], room.radio && ['radio', 'Передатчик'],
@@ -408,7 +418,7 @@
       const shape = points.map(([x, y]) => `${100*(x-left)/width}% ${100*(y-top)/height}%`).join(',');
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-face" style="${face}"><span class="room-shade"></span><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><span class="room-face" style="${face}"><span class="room-shade"></span><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span><span class="room-flags">${flags}</span><span class="room-name">${esc(room.name)}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup);
@@ -417,7 +427,7 @@
     const selectedCard = pendingAction?.cardId && state.hand?.find(card => card.uid === pendingAction.cardId);
     $('#map-instruction').textContent = pendingAction?.type === 'choose-sense' ? 'Выберите красную, синюю или зелёную зону в панели действий' : selectedCard ? (reachable.length ? `«${selectedCard.name}»: выберите золотую цель` : `«${selectedCard.name}»: подтвердите розыгрыш в панели действий`) : pendingAction?.type === 'level-barricade' ? (pendingAction.step === 'second' ? 'Выберите вторую локацию прохода' : 'Выберите первую локацию прохода') : pendingAction ? 'Выберите золотую цель на плане' : !canAct() ? turnHint() : reachable.length ? 'Клик по золотой локации — перемещение' : 'Выберите действие справа';
     $('#board-name').textContent = state.status === 'ended' ? `Финал · ${state.killerName} — ${roomById(state.killerPosition).name}` : isMonster() ? `${state.killerName} · план особняка` : 'Планшет выживших · оригинальный план особняка';
-    $('#map-legend').innerHTML = `<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span class="legend-item">${icon('radio', 'legend-noise')} Передатчик</span><span class="legend-item">${icon('passage', 'legend-noise')} Тайный проход</span><span class="legend-item">${icon('tools', 'legend-noise')} Сарай</span><span class="legend-item">${icon('sound', 'legend-noise')} Шум</span><span><b class="noise-warning">▲</b> Предупреждение о шуме</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
+    $('#map-legend').innerHTML = `${$('.killer-token.last-seen') ? '<span>? · последняя известная позиция убийцы</span>' : ''}<span class="legend-item"><i class="zone-dot red"></i>Красная зона</span><span class="legend-item"><i class="zone-dot blue"></i>Синяя</span><span class="legend-item"><i class="zone-dot green"></i>Зелёная</span><span class="legend-item">${icon('radio', 'legend-noise')} Передатчик</span><span class="legend-item">${icon('passage', 'legend-noise')} Тайный проход</span><span class="legend-item">${icon('tools', 'legend-noise')} Сарай</span><span class="legend-item">${icon('sound', 'legend-noise')} Шум</span><span><b class="noise-warning">▲</b> Предупреждение о шуме</span><span>Баррикады: жертвы ${state.barricadeSupply.survivors}/7 · убийца ${state.barricadeSupply.monster}/7</span>`;
   }
   function warning(text) {
     return `<b class="noise-warning" title="${esc(text)}" role="img" aria-label="${esc(text)}">▲</b>`;

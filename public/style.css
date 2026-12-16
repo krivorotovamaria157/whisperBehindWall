@@ -422,3 +422,32 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .mini-head b { font-size:13px }
   .vitals { gap:3px; font-size:10px }
 }
+
+/* Board pieces retain their identifying letters at small sizes. */
+.token { position:relative }
+.piece-face { position:absolute; inset:0; border-radius:inherit; overflow:hidden; background:#141813 }
+.piece-face img { position:absolute; width:170%; max-width:none; height:auto; left:-35%; top:0 }
+.token>b {
+  position:absolute; bottom:-4px; right:-4px; min-width:16px; height:16px;
+  padding:0 2px; border-radius:50%; font:bold 11px/16px Arial; text-align:center;
+  color:#ffedc5; background:#18231d; box-shadow:0 0 0 1px #ebce90;
+}
+.token.self>b { color:#1b1710; background:#ffdf91 }
+.token.killer-token>b,.token.wounded>b,.token.dead>b { color:#fff1df; background:#902a25; box-shadow:0 0 0 1px #ffae94 }
+.token.killer-token { border-color:#ff8069; border-radius:6px }
+.token.killer-token.last-seen { opacity:1; border:2px dashed #ffcdbb; background:#251815 }
+.last-seen .piece-face,.dead .piece-face { filter:grayscale(1) brightness(.66) }
+.last-seen>b,.dead>b { inset:0; margin:auto; font-size:17px; width:18px; height:18px; line-height:18px }
+.token.dead { text-decoration:none }
+.token-layer:has(>:nth-child(4)) { gap:3px; flex-wrap:wrap; align-content:center }
+.token-layer:has(>:nth-child(4)) .token { width:27px; height:27px; border-width:2px }
+.noise-marker { border-radius:50px; border-color:#ffd886; color:#ffe7ab; background:#422c12; box-shadow:0 0 0 2px #151008,0 2px 6px #000b }
+.noise-marker b { padding-right:3px }
+
+.token.self:not(.wounded):not(.dead)>b { color:#17130d; background:#fff1b9 }
+.room-face { container-type:size }
+@container (height < 100px) {
+  .token-layer { inset:0 2px 24px }
+  .token-layer .token { width:27px; height:27px; border-width:2px }
+  .token-layer .token[data-turn]::before { display:none }
+}
