@@ -211,6 +211,15 @@ async function phase(page, text) {
   });
   assert.match(await survivor.locator('#identity-card').textContent(), /София/);
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-start.png'), fullPage: true });
+  assert(!(await survivor.locator('.game-jumps').isVisible()));
+  await killer.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [jump, section] of [['cards', 'killer-hand'], ['map-frame', 'map-frame'], ['action-heading', 'action-heading']]) {
+    await killer.click('[data-jump="' + jump + '"]');
+    await killer.waitForFunction(id => document.activeElement.id === id, section);
+    const top = await killer.locator('#' + section).evaluate(el => el.getBoundingClientRect().top);
+    assert(top >= 44 && top < killer.viewportSize().height, 'Mobile jump target must be visible below the toolbar');
+  }
+  await killer.emulateMedia({ reducedMotion: 'no-preference' });
   await killer.screenshot({ path: path.join(artifacts, 'killer-start.png'), fullPage: true });
   await killer.fill('#deduction-notes', 'Начали в К1. Проверить красную зону.');
   assert.equal(await killer.locator('#deduction-notes').inputValue(), 'Начали в К1. Проверить красную зону.');

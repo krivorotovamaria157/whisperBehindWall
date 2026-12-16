@@ -202,3 +202,16 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #variant-info .variant-group p+p{border-top:1px solid var(--line);padding-top:7px}
 #variant-info .variant-group strong{color:var(--bone)}
 .hero-plans b{color:var(--amber-light)}
+
+.game-jumps{display:none}
+@media(max-width:900px){
+  .game:not(.finished) .game-jumps{display:flex;position:sticky;top:0;z-index:18;background:#111b16;border:1px solid #72603f;margin:0 0 12px;box-shadow:0 4px 10px #0006}
+  .game-jumps button{flex:1 1 auto;padding:0 3px;min-height:44px;background:transparent;border:0;color:#e5dfcd;font:600 clamp(11px,3vw,14px)/1.2 Arial,sans-serif}
+  .game-jumps button+button{border-left:1px solid var(--line)}
+  .game-jumps button[aria-current]{background:#e2c386;color:#171b16}
+  .game-jumps button:active{background:#fff0c1;color:#171b16}
+  .game-layout :is(#identity-card,#action-heading,#inventory,#killer-hand,#map-frame,#history){scroll-margin-top:56px}
+  .game-layout :is(button,input,textarea){scroll-margin-top:52px}
+  .identity-top{float:none;margin-right:0}
+  .toast{width:max-content;max-width:calc(100% - 24px);padding:10px 14px;bottom:14px}
+}

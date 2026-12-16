@@ -185,7 +185,8 @@ window.WhisperSound = (() => {
       source.connect(filter).connect(gain);
       voices.add(source);
       source.onended = () => voices.delete(source);
-      source.start(at);
+      if (air) source.start(at, Math.random() * Math.max(0, noise.duration - duration));
+      else source.start(at);
       source.stop(at + duration);
     }
 
@@ -202,9 +203,11 @@ window.WhisperSound = (() => {
       }
     }
     function footsteps(heavy) {
-      for (const at of [0, .23]) {
-        hit(at, heavy ? 115 : 170, heavy ? .2 : .09);
-        voice('noise', 850, 200, .24, .085, at + .04, .035);
+      for (const at of [0, heavy ? .39 : .29]) {
+        const heel = (heavy ? 83 : 126) + Math.random() * 12;
+        voice('noise', 430, 205, .32, heavy ? .32 : .19, at, .009);
+        voice('sine', heel, heel * .72, .29, heavy ? .13 : .067, at, .011);
+        voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
     }
     switch (effect) {
@@ -232,12 +235,15 @@ window.WhisperSound = (() => {
         break;
       }
       case 'break':
-        hit(0, 185, .3);
-        voice('noise', 4400, 180, .55, .33);
-        for (let i = 0; i < 9; i++) {
-          const at = .035 + i * i * .008;
-          voice('triangle', 220 + Math.random() * 700, 95, .13, .13 - i * .011, at);
-          voice('noise', 2700, 400, .09, .16 - i * .014, at);
+        // Plank impact, split, then scattered chips with short resonances.
+        voice('noise', 510, 155, .58, .48, 0, .009);
+        voice('sine', 105, 68, .47, .16);
+        voice('noise', 3800, 1450, .32, .24, .025, .003);
+        for (const at of [.043, .065, .082, .128, .15, .235, .29, .385, .51, .68]) {
+          const hz = 290 + Math.random() * 490;
+          const level = .15 * Math.exp(-3.2 * at);
+          voice('triangle', hz, hz * .975, .135, level * .41, at, .002);
+          voice('noise', hz * 4, hz * 2, .14, level * 1.65, at, .003);
         }
         break;
       case 'build':
@@ -251,7 +257,13 @@ window.WhisperSound = (() => {
       case 'wild': hit(0, 115); hit(.15, 135); hit(.3, 150); break;
       case 'search': rustle(4, .085, 1700); hit(.32, 235, .09); break;
       case 'hunt': voice('noise', 190, 1100, .7, .22, 0, .25); hit(.4, 97); break;
-      case 'secret-step': voice('triangle', 360, 92, .75, .12, 0, .12); hit(.45, 160); break;
+      case 'secret-step':
+        voice('noise', 380, 125, 1.08, .36, 0, .32);
+        voice('noise', 1250, 380, .85, .11, .09, .27);
+        voice('triangle', 122, 102, .83, .052, .07, .2);
+        voice('noise', 485, 225, .3, .32, .63);
+        voice('sine', 95, 69, .42, .11, .64);
+        break;
       case 'repair': rustle(5, .065, 4100); rings([820, 1230, 780], .14, .2); break;
       case 'radio': voice('noise', 2400, 700, .9, .18); rings([740, 988, 740, 988], .17); break;
       case 'countdown': rings([740, 988]); break;

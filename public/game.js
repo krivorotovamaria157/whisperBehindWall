@@ -257,6 +257,50 @@
     if (action.type === 'move') return isMonster() ? MANOR.neighbors[start] : MANOR.rooms.filter(room => { const steps = distance(start, room.id, me().character === 'william' ? 3 : 2); return steps >= (me().character === 'william' ? 0 : 1); }).map(room => room.id);
     return [];
   }
+  const jumpBar = $('.game-jumps');
+  const jumpTargets = [...jumpBar.querySelectorAll('button')];
+  const jumpTarget = id => document.getElementById(id === 'cards' ? (isMonster() ? 'killer-hand' : 'inventory') : id);
+  let jumpFrame;
+  function refreshJumpBar() {
+    if (jumpFrame) return;
+    jumpFrame = requestAnimationFrame(() => {
+      jumpFrame = null;
+      if (!jumpBar.offsetHeight) return;
+      const threshold = jumpBar.getBoundingClientRect().bottom + 40;
+      let current = jumpTargets[0];
+      for (const button of jumpTargets) {
+        const section = jumpTarget(button.dataset.jump);
+        if (section.getBoundingClientRect().top <= threshold) current = button;
+      }
+      if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) current = jumpTargets.at(-1);
+      if (current.hasAttribute('aria-current')) return;
+      jumpBar.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      current.setAttribute('aria-current', 'location');
+    });
+  }
+  window.addEventListener('scroll', refreshJumpBar, { passive: true });
+  window.addEventListener('resize', refreshJumpBar);
+  if (window.ResizeObserver) new ResizeObserver(refreshJumpBar).observe($('.game-layout'));
+  function jumpToSection(id) {
+    if (!jumpBar.offsetHeight) return;
+    const target = jumpTarget(id);
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior });
+    if (id === 'map-frame') {
+      const viewport = $('#map-viewport');
+      const room = $('.map-room.current');
+      if (!room) return;
+      const box = room.getBoundingClientRect(), view = viewport.getBoundingClientRect();
+      viewport.scrollBy({ left: box.left + box.width / 2 - view.left - view.width / 2,
+        top: box.top + box.height / 2 - view.top - view.height / 2, behavior });
+    }
+  }
+  jumpBar.addEventListener('click', event => {
+    const button = event.target.closest('[data-jump]');
+    if (button) jumpToSection(button.dataset.jump);
+  });
   $('#map-zoom').addEventListener('click', event => {
     const zoomed = $('#map-viewport').classList.toggle('is-zoomed');
     event.currentTarget.setAttribute('aria-pressed', String(zoomed));
@@ -613,6 +657,7 @@
     $('#round-number').textContent = state.round; $('#key-count').textContent = state.crossroads && isMonster() ? '? / 3' : `${state.keysFound} / ${state.keysRequired}`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#radio-count').title = state.radio.progress === null ? 'Убийца не видит ход ремонта даже в гостиной. Его присутствие мешает чинить передатчик.' : '';
     $('#strength-count').textContent = state.killerStrength;
     $('#game').classList.toggle('finished', state.status === 'ended');
+    $('[data-jump="identity-card"]').textContent = isMonster() ? 'Убийца' : 'Герои';
     renderMap(); renderActions();
     const info = [];
     if (state.phase === 'skills' || state.phase === 'plans') {
@@ -660,7 +705,10 @@
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
   async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }
-  function selectMapAction(action) { pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions(); }
+  function selectMapAction(action) {
+    pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions();
+    if (pendingAction && reachableRooms().length) jumpToSection('map-frame');
+  }
   socket.on('connect', async () => {
     $('#connection').classList.add('online'); $('#connection span').textContent = 'На связи';
     const saved = sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey);
