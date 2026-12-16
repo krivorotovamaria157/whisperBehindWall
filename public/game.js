@@ -217,6 +217,7 @@
     if (state.phase.startsWith('equipment')) return 'Выжившие выбирают экипировку';
     if (state.phase === 'survivors') {
       if (isMonster()) return 'Ход выживших · ожидайте экипировки и передачи хода';
+      if (!myHeroTurn() && !heroById(state.actingHeroId)) return 'Ожидание хода команды';
       if (!myHeroTurn()) return `Сейчас ходит ${heroById(state.actingHeroId).characterName}`;
       if (me().acted && !me().freeDone) return 'Можно применить предмет, обменяться или завершить ход героя';
       const next = state.players.find(p => p.role === 'survivor' && !p.freeDone);
@@ -620,10 +621,51 @@
     }
     $('#choice-panels').innerHTML = paymentHtml + relocationHtml;
   }
+  function heroStatus(hero) {
+    if (hero.escaped) return 'Спасён';
+    if (!hero.hp) return 'Погиб';
+    if (state.status === 'ended' || isMonster()) return '';
+    if (state.pendingAttack?.currentTargetId === hero.id) return 'Защита';
+    if (state.phase === 'escape' && hero.escapeAvailable) return 'Отход';
+    if (state.phase === 'equipment' && state.equipmentTargetId === hero.id) return 'Карты';
+    if (state.phase !== 'survivors') return 'Ожидание';
+    if (hero.freeDone) return 'Ход окончен';
+    if (hero.acted) return 'Доп. действие';
+    return hero.id === turnToken() ? 'Ходит' : 'Ждёт хода';
+  }
+
+  function vitals(hero) {
+    return `<span class="vitals"><span aria-label="Здоровье ${hero.hp} из 2"><i aria-hidden="true">◆</i> ${hero.hp}/2</span><span>Страх ${hero.fear}</span></span>`;
+  }
+
+  function heroTabs() {
+    if (isMonster()) return '';
+    const locked = state.controlledIds.includes(state.actingHeroId);
+    return `<div class="hero-switch" aria-label="Ваши герои">${state.controlledIds.map(id => {
+      const hero = heroById(id), data = character(hero), selected = id === state.youId;
+      return `<button class="hero-tab ${selected ? 'selected' : ''}" aria-pressed="${selected}" data-hero="${id}"
+        ${locked && id !== state.actingHeroId ? 'disabled' : ''} title="Переключиться: ${esc(hero.characterName)}">
+        <span class="team-art"><img src="/assets/official/${data.portrait}.webp" alt=""></span>
+        <span><b>${esc(data.name.split(' ')[0])}</b>${vitals(hero)}<em>${heroStatus(hero)}</em></span>
+      </button>`;
+    }).join('')}</div>`;
+  }
+
+  function teamCard(hero) {
+    const owner = state.lobbyPlayers.find(user => user.id === hero.controllerId)?.name || 'Команда';
+    const location = state.status === 'ended' ? roomById(hero.position)?.name : '';
+    const detail = [heroStatus(hero), location, state.crossroads && !isMonster() ? 'Ключей ' + hero.keys : ''].filter(Boolean).join(' · ');
+    return `<div class="mini-player ${!isMonster() && hero.id === turnToken() ? 'acting' : ''}">
+      <div class="mini-head"><span class="team-art"><img src="/assets/official/${character(hero).portrait}.webp" alt=""></span>
+        <div><b title="${esc(hero.characterName)}">${esc(hero.characterName.split(' ')[0])}</b><small title="${esc(owner)}">${esc(owner)}</small></div>
+      </div>${vitals(hero)}${detail ? `<div class="hero-detail">${esc(detail)}</div>` : ''}
+    </div>`;
+  }
+
   function renderActions() {
     const player = me(), active = canAct(), data = character(player);
-    const heroSwitch = !isMonster() ? `<div class="hero-switch" aria-label="Ваши герои">${state.controlledIds.map(id => { const hero = heroById(id), heroData = character(hero); return `<button class="hero-tab ${id === state.youId ? 'selected' : ''}" data-hero="${id}" ${state.actingHeroId && state.controlledIds.includes(state.actingHeroId) && id !== state.actingHeroId ? 'disabled' : ''} title="Переключиться: ${esc(hero.characterName)}"><img src="/assets/official/${heroData.portrait}.webp" alt=""><span><b>${esc(heroData.name.split(' ')[0])}</b><small>${hero.hp}/2 ◆ · страх ${hero.fear}</small><em>${id === state.youId ? 'АКТИВЕН' : hero.acted ? 'СХОДИЛ' : 'ЖДЁТ ХОДА'}</em></span></button>`; }).join('')}</div>` : '';
-    $('#identity-card').innerHTML = `${heroSwitch}<div class="identity"><div class="identity-top"><img class="role-portrait" src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><div><span class="role-label">${isMonster() ? 'Сторона убийцы' : 'Активный герой'}</span><h2>${esc(data.name)}</h2><small>Игрок: ${esc(state.controllerName)} · ${esc(data.title)}</small></div></div><p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong>${esc(data.text)}</p>${!isMonster() ? `<div class="hp"><span>Здоровье</span><span class="hp-hearts">${'◆'.repeat(player.hp)}${'◇'.repeat(2 - player.hp)}</span></div><div class="hp"><span>Страх</span><span class="fear-pips">${'●'.repeat(Math.max(0, Math.min(2, player.fear)))}${'○'.repeat(Math.max(0, 2 - player.fear))}</span></div>` : `<div class="hp"><span>Основные действия</span><span class="fear-pips">${'●'.repeat(state.killerActions)}${'○'.repeat(2 - state.killerActions)}</span></div>`}</div>`;
+    const heroSwitch = heroTabs();
+    $('#identity-card').innerHTML = `${heroSwitch}<div class="identity"><div class="identity-top"><img class="role-portrait" src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><div><span class="role-label">${isMonster() ? 'Сторона убийцы' : 'Выбранный герой'}</span><h2>${esc(data.name)}</h2><small>Игрок: ${esc(state.controllerName)} · ${esc(data.title)}</small></div></div><p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong>${esc(data.text)}</p>${!isMonster() ? `<div class="hp"><span>Здоровье</span><span class="hp-hearts">${'◆'.repeat(player.hp)}${'◇'.repeat(2 - player.hp)}</span></div><div class="hp"><span>Страх</span><span class="fear-pips">${'●'.repeat(Math.max(0, Math.min(2, player.fear)))}${'○'.repeat(Math.max(0, 2 - player.fear))}</span></div>` : `<div class="hp"><span>Основные действия</span><span class="fear-pips">${'●'.repeat(state.killerActions)}${'○'.repeat(2 - state.killerActions)}</span></div>`}</div>`;
     $('.action-panel').classList.toggle('your-turn', active || Boolean(state.pendingAttack && heroById(state.pendingAttack.currentTargetId)?.controllerId === state.controllerId));
     const special = renderSpecialActions();
     if (isMonster()) {
@@ -670,7 +712,7 @@
       }
     }
     $('#action-status').textContent = state.pendingHandDiscard ? 'ВЫБОР СБРОСА' : state.phase === 'equipment-target' ? 'ВЫБОР ПОЛУЧАТЕЛЯ' : state.phase === 'equipment' ? 'ВЫБОР ЭКИПИРОВКИ' : state.pendingAttack ? 'СТОЛКНОВЕНИЕ' : active ? 'ВАШ ХОД' : !isMonster() && player.acted && !player.freeDone && state.phase === 'survivors' ? 'ДОПОЛНИТЕЛЬНЫЕ ДЕЙСТВИЯ' : 'ОЖИДАНИЕ ХОДА';
-    $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(p => `<div class="mini-player"><span>${p.id === state.youId ? '→ ' : ''}${esc(p.characterName)}${p.escaped ? ' · сбежал' : !p.hp ? ' · погиб' : ''}${state.crossroads && !isMonster() ? ' · ключей ' + p.keys : ''} · ${p.hp}/2 ${p.fear ? `· страх ${p.fear}` : ''}<small>${esc(state.lobbyPlayers.find(user => user.id === p.controllerId)?.name || 'Команда')}</small></span> ${state.status === 'ended' ? `<span>${esc(roomById(p.position).name)}</span>` : isMonster() ? '' : `<span class="${p.acted ? 'acted' : ''}">${p.acted ? 'сходил' : 'думает'}</span>`}</div>`).join('')}`;
+    $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(teamCard).join('')}`;
     renderChoicePanels(); renderInventory(); renderKillerHand(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
   }
   function renderCombat() {

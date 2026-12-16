@@ -150,6 +150,13 @@ async function phase(page, text) {
   await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
   assert.equal(await survivor.locator('.map-room').count(), 15);
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
+  for (const page of [survivor, killer]) {
+    assert.equal(await page.locator('.mini-head img').count(), 3);
+    await page.locator('#survivor-list').screenshot({path:path.join(artifacts,page === killer ? 'mobile-team.png' : 'desktop-team.png'),scale:'css'});
+  }
+  assert.equal(await killer.locator('.mini-player.acting,.hero-detail').count(), 0);
+  assert.equal(await survivor.locator('.hero-tab[aria-pressed=true]').count(), 1);
+  await survivor.locator('.hero-switch').screenshot({path:path.join(artifacts,'desktop-tabs.png')});
   assert.equal(await killer.locator('.killer-card-meta svg').count(), 2);
   assert.equal(await killer.locator('.just-drawn').count(), 0);
   assert.equal(heroes(game).length, 3);
