@@ -1227,6 +1227,64 @@
       <div class="combat-score"><span>Защита <b>${total}</b></span><span>Сила <b>${strength}</b></span></div>`;
   }
 
+  const logIcons = {
+    move: 'move', hunter: 'move', hunt: 'search', search: 'search', combat: 'attack',
+    repair: 'radio', noise: 'sound', fear: 'fear', build: 'barricade', break: 'tools',
+    escape: 'passage', heal: 'person', deal: 'card', defend: 'shield', trap: 'shield'
+  };
+  function renderHistory() {
+    const list = $('#log-items');
+    const session = JSON.stringify([state.code, state.controllerId]);
+    if (list.dataset.session !== session) {
+      list.replaceChildren();
+      list.dataset.session = session;
+      delete list.dataset.events;
+    }
+    const ids = JSON.stringify([state.round, ...state.log.map(entry => entry.id)]);
+    if (list.dataset.events === ids) return;
+    list.dataset.events = ids;
+    const rounds = new Map();
+    for (const entry of state.log) {
+      if (!rounds.has(entry.round)) rounds.set(entry.round, []);
+      rounds.get(entry.round).push(entry);
+    }
+    for (const section of [...list.children]) {
+      if (!rounds.has(Number(section.dataset.round))) section.remove();
+    }
+    let previous = null;
+    for (const [round, entries] of rounds) {
+      let section = list.querySelector('[data-round="' + round + '"]');
+      if (!section) {
+        section = document.createElement('details');
+        section.className = 'log-round';
+        section.dataset.round = round;
+        section.innerHTML = '<summary><strong></strong><span></span></summary><div class="log-entries"></div>';
+        section.open = round >= state.round - 1;
+        list.insertBefore(section, previous ? previous.nextSibling : list.firstChild);
+      }
+      previous = section;
+      const current = round === state.round;
+      if (!current && round < state.round - 1 && !section.dataset.archived) {
+        if (!section.contains(document.activeElement)) section.open = false;
+        section.dataset.archived = 'true';
+      }
+      section.classList.toggle('current', current);
+      section.querySelector('strong').textContent = 'Раунд ' + round;
+      section.querySelector('summary span').textContent = 'Событий: ' + entries.length;
+      const body = section.querySelector('.log-entries');
+      const key = entries.map(entry => entry.id).join(',');
+      if (body.dataset.events === key) continue;
+      body.dataset.events = key;
+      body.innerHTML = entries.map(entry => {
+        const symbol = logIcons[entry.sound] || (entry.tone === 'danger' ? 'fear' : 'wait');
+        const text = entry.text.replace(/^Раунд \d+ · /, '');
+        return `<div class="log-item ${entry.tone}">${icon(symbol)}<span>${esc(text)}</span></div>`;
+      }).join('');
+    }
+    const latest = state.log[0]?.text || '';
+    if ($('#log-latest').textContent !== latest) $('#log-latest').textContent = latest;
+  }
+
   function renderGame() {
     setScreen('game'); $('#phase-title').textContent = state.phase === 'escape' ? 'Отступление после столкновения' : state.phase === 'monster' ? 'Ход убийцы' : state.phase === 'equipment-target' ? 'Выбор получателя экипировки' : state.phase === 'equipment' ? 'Экипировка' : state.phase === 'survivors' ? (isMonster() ? 'Выжившие действуют' : 'Ход выживших') : 'Партия окончена';
     $('#round-number').textContent = state.round; $('#key-count').textContent = state.crossroads && isMonster() ? '? / 3' : `${state.keysFound} / ${state.keysRequired}`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#radio-count').title = state.radio.progress === null ? 'Убийца не видит ход ремонта даже в гостиной. Его присутствие мешает чинить передатчик.' : '';
@@ -1263,7 +1321,7 @@
       group('Навыки выживших', 'hero-skills', skills) +
       group('Навыки убийцы', 'killer-skills', state.killerSkills.map(skill => skillRow(skill))) +
       group('Планы выживших', 'hero-plans', plans);
-    $('#log-items').innerHTML = state.log.map(item => `<div class="log-item ${item.tone}">${esc(item.text)}</div>`).join('');
+    renderHistory();
     renderCombat();
     const newest = state.log[0]; if (newest && lastLogId && newest.id !== lastLogId && newest.tone === 'danger') { const frame = $('#map-frame'); frame.classList.remove('shake'); void frame.offsetWidth; frame.classList.add('shake'); } if (newest) lastLogId = newest.id;
     if (notesCode !== state.code) { notesCode = state.code; $('#deduction-notes').value = localStorage.getItem(`whisper-notes-${state.code}`) || ''; }

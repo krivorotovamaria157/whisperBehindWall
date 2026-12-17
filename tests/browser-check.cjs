@@ -401,6 +401,12 @@ async function phase(page, text) {
   await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
   await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
   await killer.waitForSelector('.noise-marker');
+  for (const page of [survivor, killer]) {
+    assert(await page.locator('.log-round').count() >= 2);
+    assert.equal(await page.locator('.log-round').first().getAttribute('data-round'), String(game.round));
+    assert.equal(await page.locator('.log-round.current').count(), 1);
+    assert.equal(await page.locator('.log-item').count(), game.log.filter(e => ['all', page === killer ? 'monster' : 'survivors'].includes(e.audience)).length);
+  }
   await killer.locator('.map-room:has(.noise-marker)').first().screenshot({path:path.join(artifacts,'board-noise.png'),scale:'css'});
   await killer.locator('.map-room:has(.killer-token)').first().screenshot({path:path.join(artifacts,'board-killer.png'),scale:'css'});
   assert(await survivor.evaluate(() => window.cues.includes('search')));
