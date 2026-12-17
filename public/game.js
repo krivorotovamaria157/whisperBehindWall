@@ -161,6 +161,7 @@
   });
   let previousRoster;
   function renderLobby() {
+    $('#game-hints').open = false;
     const user = controller();
     setScreen('lobby'); $('#lobby-code').textContent = state.code; $('#player-count').textContent = `${state.lobbyPlayers.length} / 4`;
     $('#lobby-players').innerHTML = state.lobbyPlayers.map(player => `<div class="lobby-player"><img class="lobby-avatar" src="/assets/official/${(character(player)?.portrait || 'survivor')}.webp" alt=""><div><strong>${esc(player.name)}${player.id === state.hostId ? ' · хозяин' : ''}</strong><small>${esc(player.characterName)}${player.connected ? '' : ' · нет связи'}</small></div><span class="ready-badge ${player.ready ? '' : 'waiting'}">${player.ready ? 'Готов' : 'Ожидание'}</span></div>`).join('');

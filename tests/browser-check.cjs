@@ -169,6 +169,11 @@ async function phase(page, text) {
   await survivor.keyboard.press('1');
   await survivor.keyboard.press('Escape');
   assert(await survivor.locator('#map-cancel').isHidden());
+  for (const page of [survivor, killer]) {
+    assert(await page.locator('#objective-note').isHidden());
+    await page.click('#game-hints summary');
+    assert(await page.locator('#objective-note').isVisible());
+  }
   assert.equal(await survivor.locator('[data-goal]').count(), 3);
   assert.equal(await killer.locator('[data-goal]').count(), 0);
   assert.match(await survivor.locator('[data-goal="z5"]').innerText(), /Нужен план здания/);
@@ -176,6 +181,11 @@ async function phase(page, text) {
   assert.equal(await survivor.locator('.map-room.located').getAttribute('data-room'), 'z5');
   assert(heroes(game).every(hero => hero.position === 'k1' && !hero.acted));
   assert.equal(await killer.locator('[data-move-to]').count(), 0);
+  for (const page of [survivor, killer]) {
+    await page.click('#game-hints summary');
+    assert(await page.locator('#objective-note').isHidden());
+    assert(await page.locator('#actions').isVisible());
+  }
   await checkMoves(survivor);
   await survivor.click('#route-summary');
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
