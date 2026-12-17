@@ -359,7 +359,7 @@ function broadcast(game) {
       searchCardsLeft: isMonster ? null : game.searchDeck.length,
       equipmentCardsLeft: isMonster ? null : game.equipmentDeck.length,
       marcoChoices: !isMonster && activeHero?.character === 'marco' ? [...new Set(game.itemDiscard.filter(card => ['adrenaline', 'sedative'].includes(card.kind)).map(card => card.kind))] : [],
-      killerActions: game.killerActions, powerPlayed: game.powerPlayed, killerStrength: killer ? strength(game, Boolean(game.pendingAttack)) : 0, killerLevel: game.killerLevel,
+      killerActions: game.killerActions, hadCollision: isMonster && Boolean(game.hadCollision), powerPlayed: game.powerPlayed, killerStrength: killer ? strength(game, Boolean(game.pendingAttack)) : 0, killerLevel: game.killerLevel,
       killerCharacter: killer?.character, killerName: killer ? characterName(killer) : null,
       killerLevels: killer ? killerCatalog[killer.character].levels : [],
       hand: isMonster ? (player.hand || []).map(card => ({ ...card, type: card.kind === 'roar' && game.killerLevel >= 4 ? 'instant' : card.type })) : [],

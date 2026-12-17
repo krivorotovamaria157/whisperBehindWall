@@ -844,18 +844,28 @@
     $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots}</div><div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${itemNoise(card) ? warning(itemNoise(card)) : ''}${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${colocated.map(target => `<button data-give="${card.uid}" data-recipient="${target.id}" ${!canUseFreeAction() || target.inventory.length >= target.maxSlots ? 'disabled' : ''}>Передать · ${esc(target.characterName)}</button>`).join('')}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
   }
   function effectiveType(card) { return card.kind === 'roar' && state.killerLevel >= 4 ? 'instant' : card.type; }
-  function cardDisabled(card) {
-    if (state.awaitingAmulet) return true;
-    if (state.pendingHandDiscard) return false;
-    if (state.maniacBarricades) return true;
-    if (state.pendingAttack) return card.kind !== 'stalk' || state.pendingAttack.bonus > 0;
-    if (state.phase !== 'monster' || state.pendingRevealTarget || state.wildRepeatAvailable) return true;
+  function cardRestriction(card) {
+    if (state.awaitingAmulet) return 'Ждём решения об амулете';
+    if (state.pendingHandDiscard) return '';
+    if (state.maniacBarricades) return 'Сначала разместите баррикады';
+    if (state.pendingAttack) {
+      if (card.kind !== 'stalk') return 'Недоступна во время защиты';
+      return state.pendingAttack.bonus > 0 ? 'Атака уже усилена' : '';
+    }
+    if (state.phase !== 'monster') return 'Дождитесь хода убийцы';
+    if (state.pendingRevealTarget) return 'Сначала выберите жертву';
+    if (state.wildRepeatAvailable) return 'Сначала повторите «Дикую ярость»';
     const type = effectiveType(card);
-    if (state.hand.length - 1 < card.cost) return true;
-    if (type === 'instant' && (state.killerActions < 2 || state.powerPlayed)) return true;
-    if (type === 'power' && (state.killerActions < 2 || state.powerPlayed)) return true;
-    if (['planning', 'hybrid'].includes(type) && state.killerActions > 0 && !state.powerPlayed) return true;
-    return false;
+    const planning = type === 'planning' || type === 'hybrid';
+    if (planning && state.hadCollision) return 'После столкновения планирование закрыто';
+    if (state.hand.length - 1 < card.cost) return `Для оплаты есть ${state.hand.length - 1} из ${card.cost} карт`;
+    if (planning && state.killerActions > 0 && !state.powerPlayed) {
+      return state.killerActions === 1 ? 'Осталось выполнить одно действие' : 'После двух действий или усиления';
+    }
+    if (!planning && (state.killerActions < 2 || state.powerPlayed)) {
+      return type === 'power' ? 'Только вместо двух действий' : 'Только до действий и усиления';
+    }
+    return '';
   }
   const sigils = {
     instant: '<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>',
@@ -866,7 +876,7 @@
   };
   function renderKillerHand() {
     if (!isMonster()) { $('#killer-hand').innerHTML = ''; return; }
-    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${cardDisabled(card) ? 'disabled' : ''}><span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small></button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
+    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card), restriction = cardRestriction(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${restriction ? 'disabled' : ''}><span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small>${restriction ? '<span class="card-reason">' + esc(restriction) + '</span>' : ''}</button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
   }
   function renderSpecialActions() {
     if (state.crossroads && !isMonster() && (!me().hp || me().escaped)) {

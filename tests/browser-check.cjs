@@ -323,6 +323,8 @@ async function phase(page, text) {
   game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
   await supply(survivor, game); await phase(killer, 'Ход убийцы');
   assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
+  assert.match(await killer.locator('[data-kind="vanish"] .card-reason').first().textContent(), /После двух действий/);
+  assert.equal(await killer.locator('[data-kind="sense"] .card-reason').count(), 0);
   await killer.click('[data-kind="sense"]');
   await killer.click('[data-action="sense:red"]');
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
@@ -339,6 +341,7 @@ async function phase(page, text) {
   await killer.emulateMedia({ reducedMotion: 'no-preference' });
   await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
+  assert.equal(await killer.locator('[data-kind="vanish"] .card-reason').count(), 0);
   await killer.click('[data-kind="vanish"]');
   assert(await killer.locator('[data-show-targets]').isDisabled());
   await killer.click('#map-cancel');
