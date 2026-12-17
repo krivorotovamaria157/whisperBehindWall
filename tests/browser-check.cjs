@@ -171,6 +171,9 @@ async function phase(page, text) {
   assert(await survivor.locator('#map-cancel').isHidden());
   for (const page of [survivor, killer]) {
     assert(await page.locator('#objective-note').isHidden());
+    const rules = await page.locator('#game-rules').boundingBox();
+    const hints = await page.locator('#game-hints summary').boundingBox();
+    assert(hints.x >= rules.x + rules.width && Math.abs(hints.y - rules.y) < 2);
     await page.click('#game-hints summary');
     assert(await page.locator('#objective-note').isVisible());
   }
@@ -182,7 +185,7 @@ async function phase(page, text) {
   assert(heroes(game).every(hero => hero.position === 'k1' && !hero.acted));
   assert.equal(await killer.locator('[data-move-to]').count(), 0);
   for (const page of [survivor, killer]) {
-    await page.click('#game-hints summary');
+    if (page === killer) await page.keyboard.press('Escape');
     assert(await page.locator('#objective-note').isHidden());
     assert(await page.locator('#actions').isVisible());
   }

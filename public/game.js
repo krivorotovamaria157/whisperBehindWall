@@ -656,7 +656,24 @@
     locateTimer = setTimeout(clearRoutePreview, button.dataset.stop ? 5000 : 3000);
   }
   $('#map-frame').addEventListener('click', locateRoom);
-  $('#objective-note').addEventListener('click', locateRoom);
+  const hints = $('#game-hints');
+  function closeHints() {
+    hints.open = false;
+    hints.querySelector('summary').focus({preventScroll:true});
+  }
+  $('#objective-note').addEventListener('click', event => {
+    if (event.target.closest('[data-goal]')) closeHints();
+    locateRoom(event);
+  });
+  document.addEventListener('click', event => {
+    if (hints.open && !hints.contains(event.target)) hints.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && hints.open) {
+      event.preventDefault();
+      closeHints();
+    }
+  }, true);
 
   function renderMapPrompt(reachable) {
     const action = pendingAction;
