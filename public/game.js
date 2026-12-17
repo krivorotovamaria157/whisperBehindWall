@@ -272,9 +272,23 @@
     if (card.kind === 'toolbox' && (hero.position !== 's1' || state.radio.complete || state.radio.repairedThisRound || state.killerPosition === hero.position)) return false;
     return card.action === 'free' ? canUseFreeAction() : state.phase === 'survivors' && !state.pendingSearch && canAct() && card.action === 'main';
   }
+  // Match server pathBetween's room order, including ties between shortest routes.
+  function movePath(start, destination, limit, ignoreBarricades = false) {
+    const queue = [[start]], seen = new Set([start]);
+    while (queue.length) {
+      const path = queue.shift(), id = path.at(-1);
+      if (id === destination) return path;
+      if (path.length > limit) continue;
+      for (const next of MANOR.neighbors[id] || []) {
+        if (seen.has(next) || (!ignoreBarricades && state.barricades.includes(edgeId(id, next)))) continue;
+        seen.add(next);
+        queue.push([...path, next]);
+      }
+    }
+    return [];
+  }
   function distance(start, destination, limit, ignoreBarricades = false) {
-    const queue = [[start, 0]], seen = new Set([start]);
-    while (queue.length) { const [id, steps] = queue.shift(); if (id === destination) return steps; if (steps >= limit) continue; for (const next of MANOR.neighbors[id]) { if (seen.has(next) || (!ignoreBarricades && state.barricades.includes(edgeId(id, next)))) continue; seen.add(next); queue.push([next, steps + 1]); } } return -1;
+    return movePath(start, destination, limit, ignoreBarricades).length - 1;
   }
   function reachableRooms() {
     const start = currentPosition(); if (!start || state.awaitingAmulet || ['equipment', 'equipment-target'].includes(state.phase) || state.pendingSearch || state.pendingHandDiscard) return [];
@@ -472,16 +486,20 @@
   }
   function previewRoute(button) {
     const stops = [...$('#last-move').querySelectorAll('[data-stop]')].map(el => el.dataset.stop);
+    button.setAttribute('aria-pressed', 'true');
+    drawPath(stops, 'route-preview');
+  }
+  function drawPath(stops, style) {
+    if (stops.length < 2) return;
     const center = id => {
       const room = roomById(id);
       return [room.x * 413, room.y * 320];
     };
-    button.setAttribute('aria-pressed', 'true');
     const path = walkFrames(stops, center(stops[0]), center(stops[stops.length-1]), 1, 1);
     if (!path) return;
     const trail = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
     trail.setAttribute('points', path.points.join(' '));
-    trail.setAttribute('class', 'walk-trail route-preview');
+    trail.setAttribute('class', 'walk-trail ' + style);
     $('#connections').append(trail);
   }
 
@@ -610,7 +628,29 @@
   let previousRoomsMarkup;
   const routes = $('#move-routes');
   const routeList = $('#route-list');
+  let guideTarget;
+  function clearMoveGuide() {
+    guideTarget = null;
+    $('.move-guide')?.remove();
+  }
+  function guideMove(event) {
+    if (event.pointerType === 'touch') return;
+    const target = event.target.closest('.map-room.reachable, [data-move-to]');
+    if (!target || (event.type === 'pointermove' && (guideTarget === target || !event.movementX && !event.movementY))) return;
+    if (event.type === 'pointerout' && target.contains(event.relatedTarget)) return;
+    clearMoveGuide();
+    if (event.type === 'pointerout' || event.type === 'focusout' || routes.classList.contains('hidden')) return;
+    const id = target.dataset.room || target.dataset.moveTo;
+    if (!routeList.querySelector('[data-move-to="' + id + '"]')) return;
+    guideTarget = target;
+    drawPath(movePath(currentPosition(), id, 3, isMonster()), 'move-guide');
+  }
+  for (const parent of [routeList, $('#map-rooms')]) {
+    for (const type of ['pointermove','pointerout','focusin','focusout']) parent.addEventListener(type, guideMove);
+  }
+  routes.addEventListener('toggle', clearMoveGuide);
   function renderRoutes(position, reachable) {
+    clearMoveGuide();
     const moves = canAct() && (!pendingAction || pendingAction.type === 'move') ? reachable : [];
     routes.classList.toggle('hidden', !moves.length);
     if (!moves.length) {
@@ -621,14 +661,16 @@
     $('#route-summary').textContent = `Куда пойти? · Вариантов: ${moves.length}`;
     const html = moves.map(id => ({
       room: roomById(id),
-      steps: isMonster() ? 1 : distance(position, id, 3)
-    })).sort((a, b) => a.steps - b.steps).map(({ room, steps }) => {
+      path: movePath(position, id, 3, isMonster())
+    })).sort((a, b) => a.path.length - b.path.length).map(({ room, path }) => {
+      const steps = path.length - 1;
+      const via = steps > 1 ? '<small class="via-rooms">через ' + path.slice(1,-1).map(id => roomById(id).code).join(' → ') + '</small>' : '';
       const noisy = steps === 3 && !state.flare;
       const blocked = isMonster() && state.barricades.includes(edgeId(position, room.id));
       const effect = blocked ? 'Снести баррикаду' : noisy ? warning('Шум') + ' Шум' : '';
       const length = steps ? steps + (steps === 1 ? ' шаг' : ' шага') : 'Остаться';
       return `<button type="button" class="route-option zone-${room.zone}" data-move-to="${room.id}">
-        <b>${room.code}</b><span>${esc(room.name)}<small>${length}${effect ? ' · ' + effect : ''}</small></span>
+        <b>${room.code}</b><span>${esc(room.name)}<small>${length}${effect ? ' · ' + effect : ''}</small>${via}</span>
       </button>`;
     }).join('');
     if (routeList.innerHTML !== html) routeList.innerHTML = html;
@@ -1417,7 +1459,7 @@
   async function doAction(type, extra = {}) {
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
-    if (type !== 'search' || isMonster()) toast(response.message);
+    if (type !== 'select-hero' && (type !== 'search' || isMonster())) toast(response.message);
     playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }

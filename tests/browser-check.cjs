@@ -349,6 +349,11 @@ async function phase(page, text) {
   // Произвольный выбор активного героя, тихое движение и экипировка всей команды.
   // A corner of the printed corridor that was outside the old rectangular button.
   const board = survivor.locator('#map-rooms');
+  await survivor.locator('[data-room="k5"]').focus();
+  assert.equal((await survivor.locator('.move-guide').getAttribute('points')).split(' ').length, 5);
+  assert.equal(await killer.locator('.move-guide').count(), 0);
+  await survivor.locator('#map-center').focus();
+  assert.equal(await survivor.locator('.move-guide').count(), 0);
   await board.scrollIntoViewIfNeeded();
   const box = await board.boundingBox();
   await survivor.mouse.click(box.x + box.width * 106 / 413, box.y + box.height * 183 / 320);

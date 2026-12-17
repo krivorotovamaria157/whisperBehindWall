@@ -755,3 +755,6 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .mix-panel button{width:100%;min-height:44px;color:#ffdf9a;background:#283327;border:1px solid #83704a;border-radius:5px;font:600 14px Arial,sans-serif}
 .mix-panel small{color:#ebcdbc;font:13px Arial,sans-serif}
 @media(max-width:360px){#music-volume{width:58px}.top-actions #leave-btn{max-width:60px}}
+
+.move-guide{stroke:#ffed93;stroke-width:4;stroke-dasharray:6 5;pointer-events:none;filter:drop-shadow(0 1px 2px #151307)}
+.route-option .via-rooms{color:#f3cd86;font-weight:600;line-height:1.35}
