@@ -284,6 +284,25 @@
   const jumpBar = $('.game-jumps');
   const jumpTargets = [...jumpBar.querySelectorAll('button')];
   const jumpTarget = id => document.getElementById(id === 'cards' ? (isMonster() ? 'killer-hand' : 'inventory') : id);
+  function updateJumpDetails(turn, player, room) {
+    const killer = isMonster();
+    const counts = killer ? [state.hand.length, 5] : [player.inventory.length, player.maxSlots];
+    const chooseCard = state.pendingHandDiscard || supplyChoice !== null;
+    const action = !turn.mine ? 'Ждём' : turn.label.startsWith('Ваш ход') ? 'Ваш ход' :
+      state.pendingAttack ? 'Защита' : 'Выбор';
+    const labels = {
+      'identity-card': character(player).name.split(' ')[0],
+      'action-heading': chooseCard && turn.mine ? '→ Карты' : action,
+      cards: counts.join('/'),
+      'map-frame': player.escaped ? 'Выход' : room?.code || '—',
+      history: 'Раунд ' + state.round
+    };
+    for (const button of jumpTargets) {
+      const id = button.dataset.jump;
+      button.querySelector('small').textContent = labels[id];
+      button.classList.toggle('needs-input', turn.mine && id === (chooseCard ? 'cards' : 'action-heading'));
+    }
+  }
   let jumpFrame;
   function refreshJumpBar() {
     if (jumpFrame) return;
@@ -1197,6 +1216,7 @@
     const turn = actionPrompt(player, active);
     $('.action-panel').classList.toggle('your-turn', turn.mine);
     $('#action-status').textContent = turn.label;
+    updateJumpDetails(turn, player, room);
     const special = renderSpecialActions();
     if (isMonster()) {
       $('#objective-note').innerHTML = `<strong>Одна смерть — ваша победа</strong><br>Мгновенные карты → усиление ИЛИ два действия → планирование. Стоимость оплачивается другими картами.`;
@@ -1328,7 +1348,7 @@
     $('#round-number').textContent = state.round; $('#key-count').textContent = state.crossroads && isMonster() ? '? / 3' : `${state.keysFound} / ${state.keysRequired}`; $('#radio-count').textContent = state.radio.complete ? `спасение: ${state.radio.countdown}` : state.radio.progress === null ? '? / 5' : `${state.radio.progress} / 5`; $('#radio-count').title = state.radio.progress === null ? 'Убийца не видит ход ремонта даже в гостиной. Его присутствие мешает чинить передатчик.' : '';
     $('#strength-count').textContent = state.killerStrength;
     $('#game').classList.toggle('finished', state.status === 'ended');
-    $('[data-jump="identity-card"]').textContent = isMonster() ? 'Убийца' : 'Герои';
+    $('[data-jump="identity-card"] span').textContent = isMonster() ? 'Убийца' : 'Герои';
     renderMap(); renderActions();
     const info = [];
     if (state.phase === 'skills' || state.phase === 'plans') {

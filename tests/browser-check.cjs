@@ -292,6 +292,9 @@ async function phase(page, text) {
   await survivor.locator('[data-room="k1"]').screenshot({path:path.join(artifacts,'board-team.png')});
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-start.png'), fullPage: true });
   assert(!(await survivor.locator('.game-jumps').isVisible()));
+  assert.equal(await killer.locator('[data-jump="action-heading"] small').textContent(), 'Ждём');
+  assert.equal(await killer.locator('[data-jump="map-frame"] small').textContent(), 'З5');
+  assert.equal(await killer.locator('.game-jumps .needs-input').count(), 0);
   await killer.emulateMedia({ reducedMotion: 'reduce' });
   for (const [jump, section] of [['cards', 'killer-hand'], ['map-frame', 'map-frame'], ['action-heading', 'action-heading']]) {
     await killer.click('[data-jump="' + jump + '"]');
@@ -361,6 +364,7 @@ async function phase(page, text) {
   assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
   assert.match(await killer.locator('[data-kind="vanish"] .card-reason').first().textContent(), /После двух действий/);
   assert.equal(await killer.locator('[data-kind="sense"] .card-reason').count(), 0);
+  assert.equal(await killer.locator('[data-jump="action-heading"].needs-input small').textContent(), 'Ваш ход');
   await killer.click('[data-kind="sense"]');
   await killer.click('[data-action="sense:red"]');
   await until(() => !hunter.hand.includes(sense), 'Чутьё не разыгралось в красной зоне');
