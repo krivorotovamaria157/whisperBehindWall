@@ -165,6 +165,10 @@ async function phase(page, text) {
     assert.deepEqual(choices, rooms);
     assert(choices.length > 0);
   }
+  await survivor.click('#game-rules');
+  await survivor.keyboard.press('1');
+  await survivor.keyboard.press('Escape');
+  assert(await survivor.locator('#map-cancel').isHidden());
   assert.equal(await survivor.locator('[data-goal]').count(), 3);
   assert.equal(await killer.locator('[data-goal]').count(), 0);
   assert.match(await survivor.locator('[data-goal="z5"]').innerText(), /Нужен план здания/);

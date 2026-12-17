@@ -669,3 +669,17 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .log-round .log-item.good{color:#bee3b1}
 .log-round .log-item svg{flex:none;width:17px;height:17px;margin-top:1px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .log-round.current .log-item:first-child{background:#e5bc6b0e;font-weight:600}
+
+#game-rules,#lobby-rules{min-height:44px;padding:7px 12px;color:#ffe1a3;background:#242c23;border:1px solid #756342;border-radius:5px;font:600 13px Arial,sans-serif}
+#game-rules{margin-top:7px}
+#rules-dialog{padding:0;width:min(670px,calc(100% - 24px));border-radius:8px;overscroll-behavior:contain}
+.rules-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#1a231c;border-bottom:1px solid #776440;padding:7px 16px;z-index:1}
+.rules-head h2{margin:0;font:26px Georgia,serif;color:#ffe4ad}
+.rules-head button{position:static;color:#ffe4ad}
+#rules-options{padding:14px 16px 0;color:#e3c18b;font:600 13px/1.5 Arial,sans-serif}
+#rules-dialog .rules-grid{display:block;margin:10px 16px 16px}
+.rules-grid details{border-bottom:1px solid #414a38;scroll-margin-top:62px}
+.rules-grid summary{cursor:pointer;padding:13px 3px;color:#ffdfaa;font:17px/1.4 Georgia,serif}
+.rules-grid details[open] summary{color:#fff3dc}
+.rules-grid details p{margin:0 0 15px;color:#e3ddcf;font:14px/1.55 Arial,sans-serif}
+#rules-dialog .rules-source{margin:0;padding:14px 16px;line-height:1.55}

@@ -300,6 +300,7 @@
   if (window.ResizeObserver) new ResizeObserver(refreshJumpBar).observe($('.game-layout'));
   function jumpToSection(id) {
     if (!jumpBar.offsetHeight) return;
+    $('#toast').classList.remove('visible');
     const target = jumpTarget(id);
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     target.tabIndex = -1;
@@ -1527,7 +1528,24 @@
     else if (pendingAction.type === 'play-card' && reachableRooms().length) jumpToSection('map-frame');
     else jumpToSection('action-heading');
   });
-  $('#rules-btn').addEventListener('click', () => $('#rules-dialog').showModal()); $('#close-rules').addEventListener('click', () => $('#rules-dialog').close()); $('#rules-dialog').addEventListener('click', event => { if (event.target === $('#rules-dialog')) $('#rules-dialog').close(); });
+  const rules = $('#rules-dialog');
+  function showRules() {
+    const options = [];
+    if (state) {
+      options.push(state.crossroads ? 'На распутье' : 'Командная игра');
+      if (state.plans) options.push('Есть план!');
+      if (state.difficulty) options.push('Навыки · ' + $('#difficulty').options[state.difficulty].text);
+      if (state.startingToolbox) options.push('Ящик Джонсона');
+      if (state.optionalBarricades) options.push('Баррикады Маньяка по выбору');
+    }
+    $('#rules-options').textContent = state ? options.join(' · ') : 'Базовые правила и варианты партии';
+    for (const section of rules.querySelectorAll('details')) section.open = false;
+    rules.showModal();
+    rules.scrollTop = 0;
+  }
+  for (const id of ['rules-btn', 'game-rules', 'lobby-rules']) $('#' + id).addEventListener('click', showRules);
+  $('#close-rules').addEventListener('click', () => rules.close());
+  rules.addEventListener('click', event => { if (event.target === rules) rules.close(); });
   $('#music-btn').addEventListener('click', () => {
     sound.setMusic(!sound.musicEnabled);
     updateSoundButton();
@@ -1540,7 +1558,7 @@
   $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
   const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
   $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
-  document.addEventListener('keydown', event => { if (!state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
+  document.addEventListener('keydown', event => { if (rules.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
