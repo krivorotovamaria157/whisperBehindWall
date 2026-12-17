@@ -184,7 +184,18 @@ async function phase(page, text) {
   assert(await survivor.locator('[data-action="unbarricade"]').isDisabled(), 'Пустое снятие баррикады должно быть отключено');
   assert((await killer.locator('.killer-card small').allTextContents()).every(text => text.trim().length > 20), 'У карт нет полного описания');
   const marco = heroes(game).find(hero => hero.character === 'marco');
+  const initialBag = marco.inventory;
+  marco.hp = 1;
+  marco.inventory = [...initialBag, ...['trap', 'herb'].map(kind => game.equipmentDeck.find(card => card.kind === kind))];
   await selectHero(survivor, marco);
+  await survivor.click('[data-action="use-special"]');
+  assert.equal(await survivor.locator('[data-action^="special-item:"]').count(), 3);
+  assert.equal(await survivor.locator('[data-action^="special-item:"] .noise-warning').count(), 1);
+  assert.equal(await killer.locator('[data-action^="special-item:"]').count(), 0);
+  await survivor.click('[data-action="cancel-pending"]');
+  assert(!marco.acted && marco.inventory.length === initialBag.length + 2);
+  marco.inventory = initialBag;
+  marco.hp = 2;
   assert.match(await survivor.locator('#inventory').textContent(), /Карты активного героя/);
   assert.match(await survivor.locator('#inventory').textContent(), /одно ранение/i);
   // Отключаем сеть одного клиента и возвращаем её без перезагрузки страницы.

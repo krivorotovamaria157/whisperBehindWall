@@ -634,3 +634,5 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 
 .killer-card .card-reason{display:block;border-top:1px solid #b998624d;padding-top:7px;margin-top:8px;color:#ffda99;font:600 12px/1.35 Arial,sans-serif;letter-spacing:normal;text-transform:none}
 .killer-card{scroll-margin-top:58px}
+
+#actions .action-btn[data-action^="special-item:"],#actions:has([data-action^="special-item:"]) [data-action="cancel-pending"]{grid-column:1/-1}
