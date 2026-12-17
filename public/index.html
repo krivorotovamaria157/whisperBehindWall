@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
   <link rel="icon" href="/assets/official/item-key.webp">
-  <link rel="stylesheet" href="/style.css?v=44">
+  <link rel="stylesheet" href="/style.css?v=45">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -15,7 +15,17 @@
     <div class="top-actions"><span class="connection" id="connection"><i></i><span>Подключение</span></span><button class="icon-btn" id="music-btn" aria-label="Музыка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6L20 3v12M9 10l11-3"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="slash" d="M2 2L22 22"/></svg></button>
       <div class="music-volume">
         <input type="range" id="music-volume" aria-label="Громкость музыки" title="Громкость музыки" min="0" max="100" step="1" value="70">
-        <output for="music-volume" id="music-percent">70%</output>
+        <details id="audio-mix">
+          <summary aria-label="Громкость музыки и эффектов" title="Громкость музыки и эффектов"><span id="music-percent">70%</span></summary>
+          <div class="mix-panel">
+            <label for="mix-music">Музыка <output for="mix-music" id="mix-music-percent"></output></label>
+            <input id="mix-music" type="range" min="0" max="100">
+            <label for="mix-effects">Звуковые эффекты <output for="mix-effects" id="mix-effects-percent"></output></label>
+            <input id="mix-effects" type="range" min="0" max="100">
+            <button type="button" id="mix-test">Проверить звук шагов</button>
+            <small id="mix-muted" hidden>Включите звук кнопкой с динамиком.</small>
+          </div>
+        </details>
       </div>
       <button class="icon-btn" id="sound-btn" aria-label="Включить звук" title="Звук"></button><button class="text-btn hidden" id="leave-btn">Покинуть игру</button></div>
   </header>
@@ -117,6 +127,6 @@
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/sound.js?v=6"></script><script src="/map-effects.js?v=1"></script><script src="/game.js?v=45"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/sound.js?v=7"></script><script src="/map-effects.js?v=1"></script><script src="/game.js?v=46"></script>
 </body>
 </html>

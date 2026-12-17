@@ -10,7 +10,15 @@ window.WhisperSound = (() => {
   const defaultVolume = 70;
   const savedVolume = Number(localStorage.getItem('whisper-music-volume') ?? defaultVolume);
   let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
-  let musicLevel;
+  let musicLevel, effectsLevel;
+  const savedEffects = Number(localStorage.getItem('whisper-effects-volume') ?? 100);
+  let effectsVolume = Number.isFinite(savedEffects) ? Math.min(100, Math.max(0, savedEffects)) : 100;
+  function setEffectsVolume(value) {
+    if (!Number.isFinite(value)) return;
+    effectsVolume = Math.min(100, Math.max(0, value));
+    if (effectsLevel) effectsLevel.gain.setTargetAtTime(effectsVolume / 100, context.currentTime, .015);
+    localStorage.setItem('whisper-effects-volume', String(effectsVolume));
+  }
   function setVolume(value) {
     if (!Number.isFinite(value)) return;
     volume = Math.min(100, Math.max(0, value));
@@ -117,6 +125,9 @@ window.WhisperSound = (() => {
         return;
       }
       master = context.createGain();
+      effectsLevel = context.createGain();
+      effectsLevel.gain.value = effectsVolume / 100;
+      effectsLevel.connect(master);
       const limiter = context.createDynamicsCompressor();
       limiter.threshold.value = -15;
       limiter.ratio.value = 6;
@@ -147,7 +158,7 @@ window.WhisperSound = (() => {
   }
 
   function play(effect, delay = 0) {
-    if (!enabled || !context || context.state !== 'running') return;
+    if (!enabled || !effectsVolume || !context || context.state !== 'running') return;
     const start = context.currentTime + delay;
 
     // Hold the lower level across overlapping cues, then ease back in.
@@ -166,7 +177,7 @@ window.WhisperSound = (() => {
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(volume, at + attack);
       gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
-      gain.connect(master);
+      gain.connect(effectsLevel);
       const air = type === 'noise';
       const source = air ? context.createBufferSource() : context.createOscillator();
       const filter = context.createBiquadFilter();
@@ -225,7 +236,7 @@ window.WhisperSound = (() => {
             motor.frequency.linearRampToValueAtTime(hz * ratio, start + i * .105);
             gain.gain.linearRampToValueAtTime(i && i < revs.length - 1 ? .035 + hz * .00034 : 0, start + i * .105);
           });
-          motor.connect(filter).connect(gain).connect(master);
+          motor.connect(filter).connect(gain).connect(effectsLevel);
           voices.add(motor);
           motor.onended = () => voices.delete(motor);
           motor.start(start);
@@ -314,5 +325,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { unlock, play, setEnabled, setMusic, setGame, setVolume, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

@@ -46,17 +46,42 @@
   function setScreen(id) { sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
+  const mixer = $('#audio-mix');
+  const musicMix = $('#mix-music'), effectsMix = $('#mix-effects');
   function showVolume() {
     volumeSlider.value = sound.volume;
     volumeSlider.setAttribute('aria-valuetext', sound.volume + '%');
-    $('#music-percent').value = sound.volume + '%';
+    $('#music-percent').textContent = sound.volume + '%';
+    musicMix.value = sound.volume;
+    effectsMix.value = sound.effectsVolume;
+    for (const input of [musicMix, effectsMix]) {
+      input.setAttribute('aria-valuetext', input.value + '%');
+      document.getElementById(input.id + '-percent').value = input.value + '%';
+    }
+    $('#mix-test').disabled = !sound.enabled || !sound.effectsVolume;
+    $('#mix-muted').hidden = sound.enabled;
   }
   volumeSlider.addEventListener('input', () => {
     sound.setVolume(volumeSlider.valueAsNumber);
     showVolume();
   });
+  musicMix.addEventListener('input', () => { sound.setVolume(musicMix.valueAsNumber); showVolume(); });
+  effectsMix.addEventListener('input', () => { sound.setEffectsVolume(effectsMix.valueAsNumber); showVolume(); });
+  $('#mix-test').addEventListener('click', () => sound.play('move'));
+  document.addEventListener('click', event => {
+    if (mixer.open && !mixer.contains(event.target)) mixer.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (mixer.open && event.key === 'Escape') {
+      event.preventDefault();
+      mixer.open = false;
+      mixer.querySelector('summary').focus();
+    }
+  }, true);
   function updateSoundButton() {
     volumeSlider.disabled = !sound.enabled || !sound.musicEnabled;
+    musicMix.disabled = volumeSlider.disabled;
+    effectsMix.disabled = !sound.enabled;
     showVolume();
     const music = $('#music-btn');
     music.disabled = !sound.enabled;
@@ -1620,7 +1645,7 @@
   $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
   const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
   $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
-  document.addEventListener('keydown', event => { if (rules.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
+  document.addEventListener('keydown', event => { if (rules.open || mixer.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }

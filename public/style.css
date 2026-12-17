@@ -743,3 +743,15 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
   .game-jumps button:is([aria-current],:active) small{color:#322714}
   .game-jumps button[aria-current].needs-input{box-shadow:inset 0 -3px #855326}
 }
+
+#audio-mix summary{display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;cursor:pointer;list-style:none}
+#audio-mix summary::-webkit-details-marker{display:none}
+#audio-mix summary:after{content:'';width:6px;height:6px;border:solid #e5c586;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 0}
+#audio-mix[open] summary:after{transform:rotate(225deg);margin:4px 2px 0 0}
+.mix-panel{position:absolute;top:calc(100% - 5px);right:clamp(10px,4vw,60px);width:min(310px,94vw);padding:16px;background:#17241d;border:1px solid #977b4c;border-radius:8px;box-shadow:0 10px 24px #000b}
+.mix-panel label{display:flex;justify-content:space-between;font:600 14px/1.4 Arial,sans-serif;letter-spacing:0;text-transform:none;color:#f1e4ce;margin:0}
+.mix-panel output{color:#ffdc95}
+.mix-panel input{accent-color:var(--amber);width:100%;height:44px;margin:0 0 7px;padding:0;cursor:pointer}
+.mix-panel button{width:100%;min-height:44px;color:#ffdf9a;background:#283327;border:1px solid #83704a;border-radius:5px;font:600 14px Arial,sans-serif}
+.mix-panel small{color:#ebcdbc;font:13px Arial,sans-serif}
+@media(max-width:360px){#music-volume{width:58px}.top-actions #leave-btn{max-width:60px}}
