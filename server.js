@@ -691,10 +691,6 @@ function beginMonsterPhase(game) {
 function beginEquipment(game) {
   if (game.status !== 'playing') return;
   if (!game.equipmentDeck.length) {
-    // Rulebook pp. 17 and 28: Crossroads has individual end conditions.
-    if (!game.crossroads && !game.radio.complete) {
-      return endGame(game, 'monster', 'К началу раздачи экипировка закончилась, а помощь ещё не вызвана.');
-    }
     addLog(game, 'Колода экипировки пуста. В этом раунде раздача пропущена.', 'neutral', 'survivors');
     return finishDeal(game);
   }

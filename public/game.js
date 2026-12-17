@@ -1323,16 +1323,6 @@
     const turn = actionPrompt(player, active);
     $('.action-panel').classList.toggle('your-turn', turn.mine);
     $('#action-status').textContent = turn.label;
-    const alert = $('#equipment-alert');
-    const cardsLeft = state.equipmentCardsLeft;
-    const warn = !isMonster() && !state.crossroads && !state.radio.complete &&
-      state.status === 'playing' && cardsLeft <= 2 &&
-      (['survivors','equipment-target'].includes(state.phase) || (state.phase === 'equipment' && cardsLeft === 0));
-    alert.hidden = !warn;
-    const message = !warn ? '' : cardsLeft
-      ? 'Последняя раздача экипировки. К следующей раздаче нужно вызвать помощь или сбежать.'
-      : 'Экипировка закончилась. Если к началу следующей раздачи не вызвать помощь, команда проиграет.';
-    if (alert.textContent !== message) alert.textContent = message;
     updateJumpDetails(turn, player, room);
     const special = renderSpecialActions();
     if (isMonster()) {

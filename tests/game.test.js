@@ -250,11 +250,10 @@ test('получатель экипировки выбран до вскрыти
   assert.deepEqual(m.killer.latest.noises.map(noise => noise.roomId), ['z4']);
 });
 
-test('Пустая экипировка до вызова помощи завершает игру, после вызова пропускается', async () => {
+test('Пустая колода экипировки пропускает раздачу и до вызова помощи, и после', async () => {
   const first = await match(); first.game.equipmentDeck = [];
   await finishTeam(first);
-  assert.equal(first.game.status, 'ended'); assert.equal(first.game.winner, 'monster');
-  assert.match(first.game.endReason, /экипировка закончилась/);
+  assert.equal(first.game.status, 'playing'); assert.equal(first.game.phase, 'monster');
   const second = await match(); second.game.equipmentDeck = []; second.game.radio.complete = true; second.game.radio.countdown = 5;
   await finishTeam(second);
   assert.equal(second.game.status, 'playing'); assert.equal(second.game.phase, 'monster');
@@ -727,9 +726,11 @@ test('Последняя карта экипировки доступна; пу�
   await finishTeam(m);
   await skipEquipment(m);
   assert.equal(m.game.status, 'playing');
+  assert.equal(m.game.equipmentDeck.length, 0);
   await endMonster(m); await finishTeam(m);
-  assert.equal(m.game.status, 'ended');
-  assert.equal(m.game.winner, 'monster');
+  assert.equal(m.game.status, 'playing');
+  assert.equal(m.game.phase, 'monster');
+  assert.equal(m.game.equipmentDeck.length, 0);
 });
 
 test('Четвёртый уровень Маньяка требует все четыре баррикады до следующего раунда', async () => {
