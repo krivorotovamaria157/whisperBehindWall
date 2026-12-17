@@ -407,6 +407,16 @@ async function phase(page, text) {
   assert.equal(await killer.locator('.payment').count(), 0);
   assert(await killer.locator('#map-cancel').isHidden());
   assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
+  for (const cancel of ['button', 'keyboard']) {
+    await killer.click('[data-kind="vanish"]');
+    assert.match(await killer.locator('.payment .choice-confirm').innerText(), /ещё 1 карту/);
+    await killer.check('[data-cost-choice="paymentIds"]');
+    if (cancel === 'button') await killer.click('[data-cancel-payment]');
+    else await killer.keyboard.press('Escape');
+    assert.equal(await killer.locator('.payment').count(), 0);
+    assert(await killer.locator('[data-kind="vanish"]').evaluate(el => el === document.activeElement));
+    assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
+  }
   await killer.click('[data-kind="vanish"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
   assert(await killer.locator('[data-show-targets]').isEnabled());

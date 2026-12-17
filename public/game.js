@@ -806,7 +806,7 @@
     const section = action.cardId || action.itemId ? 'cards' : 'action-heading';
     if (section !== 'cards') jumpToSection(section);
     const source = action.cardId ? $('[data-card="' + action.cardId + '"]') :
-      action.itemId ? $('[data-item="' + action.itemId + '"]') : $('[data-action="' + action.type + '"]');
+      action.itemId ? $('[data-item="' + action.itemId + '"]') : $('[data-action="' + (action.action || action.type) + '"]');
     source?.focus({ preventScroll: true });
     if (source && section === 'cards') {
       source.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -814,6 +814,11 @@
   }
   $('#map-cancel').addEventListener('click', cancelTarget);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && $('.payment') && !$('dialog[open]') &&
+        !event.target.matches('textarea,select,input:not([data-cost-choice])')) {
+      event.preventDefault();
+      return cancelTarget();
+    }
     if (event.key !== 'Escape' || event.defaultPrevented || $('#map-cancel').hidden ||
         event.target.matches('input,textarea,select') || $('dialog[open]') || state?.status !== 'playing') return;
     event.preventDefault();
@@ -1113,7 +1118,7 @@
     const cost = discard ? pendingAction.cost : card.cost;
     const selected = pendingAction[field] || [];
     const needsTarget = !discard && ['vanish', 'fatal', 'threat', 'frenzy', 'roar', 'wild', 'methodical'].includes(card.kind);
-    const title = discard ? 'Карты для сброса' : 'Оплата «' + esc(card.name) + '»';
+    const title = discard ? (pendingAction.action === 'ghost-search' ? 'Поиск Призрака' : 'Паника → ранение') : 'Оплата «' + esc(card.name) + '»';
     const choices = state.hand.filter(value => value !== card).map(value =>
       `<label class="card-choice">
         <input type="checkbox" data-cost-choice="${field}" value="${value.uid}" ${selected.includes(value.uid) ? 'checked' : ''}>
@@ -1122,11 +1127,13 @@
       </label>`).join('');
     return `<div class="choice-panel payment" data-cost="${cost}">
       <strong role="status">${title} · <span data-count></span></strong>
-      <p>Отмеченные карты уйдут в сброс без эффекта. Нажмите ещё раз, чтобы снять отметку.</p>
+      ${card ? '<p class="payment-effect">' + esc(card.text) + '</p>' : ''}
+      <p>Цена карт для сброса не важна. Их эффекты не сработают.</p>
       ${choices}
+      <div class="payment-controls"><button type="button" data-cancel-payment>Отмена</button>
       <button class="choice-confirm" ${discard ? 'data-pay-discard' : needsTarget ? 'data-show-targets' : 'data-confirm-card'}>
-        ${discard ? 'Сбросить выбранные карты' : needsTarget ? 'Перейти к выбору цели на карте' : 'Оплатить и разыграть'}
-      </button></div>`;
+        ${discard ? 'Сбросить выбранные карты' : needsTarget ? 'Выбрать цель на карте' : 'Оплатить и разыграть'}
+      </button></div></div>`;
   }
   function updatePayment() {
     const panel = $('#choice-panels .payment');
@@ -1135,7 +1142,10 @@
     const count = panel.querySelectorAll('input:checked').length;
     panel.querySelector('[data-count]').textContent = count + '/' + cost;
     for (const input of panel.querySelectorAll('input')) input.disabled = !input.checked && count >= cost;
-    panel.querySelector('button').disabled = count !== cost;
+    const confirm = panel.querySelector('.choice-confirm');
+    confirm.dataset.readyLabel ||= confirm.textContent.trim();
+    confirm.disabled = count !== cost;
+    confirm.textContent = confirm.disabled ? 'Выберите ещё ' + (cost - count) + (cost - count === 1 ? ' карту' : ' карты') : confirm.dataset.readyLabel;
   }
   function renderChoicePanels() {
     const paymentHtml = paymentPanel();
@@ -1555,6 +1565,7 @@
     if (event.target.matches('[data-relocation]')) { pendingAction.relocateEdges = [...event.target.selectedOptions].map(option => option.value); }
   });
   $('#choice-panels').addEventListener('click', event => {
+    if (event.target.closest('[data-cancel-payment]')) return cancelTarget();
     if (event.target.closest('[data-confirm-card]')) playPendingCard();
     if (event.target.closest('[data-pay-discard]') && pendingAction?.type === 'discard-cost' && pendingAction.discardIds.length === pendingAction.cost) {
       doAction(pendingAction.action, { discardIds: pendingAction.discardIds });
@@ -1687,7 +1698,7 @@
   $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
   const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
   $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
-  document.addEventListener('keydown', event => { if (rules.open || mixer.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
+  document.addEventListener('keydown', event => { if (rules.open || mixer.open || $('.payment') || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
