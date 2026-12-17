@@ -133,6 +133,10 @@ async function phase(page, text) {
   assert.equal(await volume.inputValue(), '1');
   await survivor.fill('#player-name', 'Эвелин'); await survivor.click('#enter-btn');
   await survivor.waitForSelector('#lobby:not(.hidden)');
+  assert.equal(await survivor.locator('.lobby-controls input, .lobby-controls #lobby-rules').count(), 0);
+  await survivor.click('.lobby-heading #lobby-rules');
+  assert(await survivor.isVisible('#rules-dialog'));
+  await survivor.keyboard.press('Escape');
   assert.equal(await survivor.locator('.character-card').count(), 5);
   assert.equal(await survivor.locator('.character-card.selected').count(), 3);
   assert.equal(await survivor.locator('.character-card:disabled').count(), 2);

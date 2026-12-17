@@ -339,8 +339,8 @@ function broadcast(game) {
       round: game.round, players: others, lobbyPlayers,
       youId: isMonster ? player.id : activeHero?.id || player.id,
       controllerId: player.id, controllerName: player.name, controlledIds: [...player.heroIds],
-      actingHeroId: isMonster ? null : game.actingHeroId || null, optionalBarricades: Boolean(game.optionalBarricades),
-      teamCharacters: [...game.teamCharacters], startingToolbox: Boolean(game.startingToolbox), equipmentTargetId: isMonster ? null : game.equipmentTargetId,
+      actingHeroId: isMonster ? null : game.actingHeroId || null,
+      teamCharacters: [...game.teamCharacters], equipmentTargetId: isMonster ? null : game.equipmentTargetId,
       pendingHandDiscard: isMonster && game.pendingHandDiscard,
       awaitingAmulet: Boolean(amuletTarget),
       pendingAmulet: !isMonster && amuletTarget ? { targetId: amuletTarget.id, controllerId: amuletTarget.controllerId } : null,
@@ -691,6 +691,10 @@ function beginMonsterPhase(game) {
 function beginEquipment(game) {
   if (game.status !== 'playing') return;
   if (!game.equipmentDeck.length) {
+    // Rulebook pp. 17 and 28: Crossroads has individual end conditions.
+    if (!game.crossroads && !game.radio.complete) {
+      return endGame(game, 'monster', 'К началу раздачи экипировка закончилась, а помощь ещё не вызвана.');
+    }
     addLog(game, 'Колода экипировки пуста. В этом раунде раздача пропущена.', 'neutral', 'survivors');
     return finishDeal(game);
   }
@@ -1076,15 +1080,10 @@ function handleMonsterAction(game, player, data, callback) {
     return;
   }
   if (game.maniacBarricades > 0 && player.character === 'maniac') {
-    if (data.type === 'skip-level-barricades' && game.optionalBarricades) {
-      game.maniacBarricades = 0;
-      addLog(game, 'Маньяк завершил размещение баррикад.');
-    } else {
-      if (data.type !== 'level-barricade') return fail(callback, 'Завершите размещение баррикад четвёртого уровня.');
-      const result = placeBarricade(game, data.fromId, data.roomId, 'monster', [...(data.relocateEdges || [])]);
-      if (!result.ok) return fail(callback, result.error);
-      game.maniacBarricades--;
-    }
+    if (data.type !== 'level-barricade') return fail(callback, 'Завершите размещение баррикад четвёртого уровня.');
+    const result = placeBarricade(game, data.fromId, data.roomId, 'monster', [...(data.relocateEdges || [])]);
+    if (!result.ok) return fail(callback, result.error);
+    game.maniacBarricades--;
     if (!game.maniacBarricades && game.endingMonsterTurn) finishKillerDraw(game);
     if (typeof callback === 'function') callback({ ok: true, message: `Осталось баррикад уровня: ${game.maniacBarricades}.` });
     return;
@@ -1163,7 +1162,7 @@ io.on('connection', socket => {
     const gameCode = code(); const player = makePlayer(socket, data?.name, role);
     const game = {
       code: gameCode, hostId: socket.id, status: 'lobby', phase: 'lobby', round: 1,
-      users: new Map([[socket.id, player]]), players: new Map(), teamCharacters: ['anna', 'william', 'marco'], startingToolbox: false, difficulty: 0, plans: false, crossroads: false,
+      users: new Map([[socket.id, player]]), players: new Map(), teamCharacters: ['anna', 'william', 'marco'], difficulty: 0, plans: false, crossroads: false,
       log: [], noises: [], keysFound: 0,
       killerHidden: false, pendingReveal: null, pendingRevealTarget: null, lastKnownKillerPosition: secret,
       barricades: new Map(), traps: new Set(), flare: false,
@@ -1243,19 +1242,6 @@ io.on('connection', socket => {
     }
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
   });
-  for (const [event, field] of [['set-starting-toolbox', 'startingToolbox'], ['set-optional-barricades', 'optionalBarricades']]) {
-    socket.on(event, (data, callback) => {
-      const { game, player } = locate(socket);
-      if (!game || game.status !== 'lobby' || player.id !== game.hostId) return fail(callback, 'Домашние правила выбирает хозяин комнаты до начала партии.');
-      if (typeof data?.enabled !== 'boolean') return fail(callback, 'Укажите, включено ли домашнее правило.');
-      if (game[field] !== data.enabled) {
-        game[field] = data.enabled;
-        for (const user of game.users.values()) user.ready = false;
-      }
-      if (typeof callback === 'function') callback({ ok: true });
-      broadcast(game);
-    });
-  }
   socket.on('set-variants', (data, callback) => {
     const { game, player } = locate(socket);
     if (!game || game.status !== 'lobby' || player.id !== game.hostId ||
@@ -1290,10 +1276,6 @@ io.on('connection', socket => {
     game.teamCharacters.forEach((character, index) => {
       const owner = teamControllers[index % teamControllers.length];
       const hero = makeHero(character, owner.id);
-      if (character === 'johnson' && game.startingToolbox) {
-        const index = game.equipmentDeck.findIndex(card => card.kind === 'toolbox');
-        if (index >= 0) hero.inventory.push(...game.equipmentDeck.splice(index, 1));
-      }
       game.players.set(hero.id, hero);
       owner.heroIds.push(hero.id); if (!owner.activeHeroId) owner.activeHeroId = hero.id;
     });

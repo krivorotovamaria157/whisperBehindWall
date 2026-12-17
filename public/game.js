@@ -39,7 +39,7 @@
     if (!socket.connected) return Promise.resolve({ ok: false, error: 'Нет связи с сервером.' });
     return new Promise(resolve => socket.timeout(10000).emit(event, data, (error, response) => {
       if (error || !response?.ok) sound.play('error');
-      else if (['select-role', 'select-character', 'set-variants', 'set-starting-toolbox', 'set-optional-barricades'].includes(event)) sound.play('select');
+      else if (['select-role', 'select-character', 'set-variants'].includes(event)) sound.play('select');
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
@@ -158,7 +158,7 @@
       case 'escape': sound.play('move'); break;
       case 'resolve-amulet': if (data.use) sound.play('defend'); break;
       case 'select-hero': case 'choose-defender': case 'finish-free':
-      case 'skip-escape': case 'skip-level-barricades': case 'choose-reveal-target':
+      case 'skip-escape': case 'choose-reveal-target':
         sound.play('select'); break;
       case 'ghost-search': sound.play('hunt'); break;
       case 'wild-repeat': sound.play('wild'); break;
@@ -205,8 +205,6 @@
     const count = state.difficulty - 1;
     $('#skill-help').textContent = !state.difficulty ? 'Базовые способности персонажей. Выберите уровень, чтобы добавить навыки.' :
       'Каждый герой тайно выбирает 1 из 2. ' + (count ? `Убийца выбирает ${count} из ${count * 2}. Его навыки видны всем.` : 'Убийца играет без навыков.');
-    $('#optional-barricades').checked = Boolean(state.optionalBarricades); $('#optional-barricades').disabled = !host;
-    $('#starting-toolbox').checked = Boolean(state.startingToolbox); $('#starting-toolbox').disabled = !host;
     $('#start-btn').disabled = (state.crossroads && state.lobbyPlayers.length !== 4) || !(state.lobbyPlayers.filter(p => p.role === 'monster').length === 1 && state.lobbyPlayers.some(p => p.role === 'survivor') && state.teamCharacters.length === 3 && state.lobbyPlayers.every(p => p.ready && p.connected));
     const catalog = isMonster() ? CONTENT.killers : CONTENT.survivors;
     $('#character-heading').textContent = isMonster() ? 'Выбор убийцы' : 'Команда выживших';
@@ -1063,8 +1061,7 @@
     }
     if (state.maniacBarricades && !state.pendingHandDiscard) {
       $('#actions').innerHTML = isMonster()
-        ? actionButton('level-barricade', 'Поставить баррикаду', `Четвёртый уровень · осталось ${state.maniacBarricades}. Выберите две комнаты с общей дверью.`, 'barricade') +
-          (state.optionalBarricades ? actionButton('skip-level-barricades', 'Закончить размещение', 'Оставшиеся баррикады этого уровня сгорают', 'wait') : '')
+        ? actionButton('level-barricade', 'Поставить баррикаду', `Четвёртый уровень · осталось ${state.maniacBarricades}. Выберите две комнаты с общей дверью.`, 'barricade')
         : '<p class="special-note">Маньяк размещает баррикады четвёртого уровня.</p>';
       return true;
     }
@@ -1326,6 +1323,16 @@
     const turn = actionPrompt(player, active);
     $('.action-panel').classList.toggle('your-turn', turn.mine);
     $('#action-status').textContent = turn.label;
+    const alert = $('#equipment-alert');
+    const cardsLeft = state.equipmentCardsLeft;
+    const warn = !isMonster() && !state.crossroads && !state.radio.complete &&
+      state.status === 'playing' && cardsLeft <= 2 &&
+      (['survivors','equipment-target'].includes(state.phase) || (state.phase === 'equipment' && cardsLeft === 0));
+    alert.hidden = !warn;
+    const message = !warn ? '' : cardsLeft
+      ? 'Последняя раздача экипировки. К следующей раздаче нужно вызвать помощь или сбежать.'
+      : 'Экипировка закончилась. Если к началу следующей раздачи не вызвать помощь, команда проиграет.';
+    if (alert.textContent !== message) alert.textContent = message;
     updateJumpDetails(turn, player, room);
     const special = renderSpecialActions();
     if (isMonster()) {
@@ -1576,14 +1583,6 @@
   });
   $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));
   $('#room-code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-  $('#optional-barricades').addEventListener('change', async event => {
-    const response = await emit('set-optional-barricades', { enabled: event.target.checked });
-    if (!response?.ok) { renderLobby(); $('#lobby-error').textContent = response?.error || 'Не удалось изменить правило.'; }
-  });
-  $('#starting-toolbox').addEventListener('change', async event => {
-    const response = await emit('set-starting-toolbox', { enabled: event.target.checked });
-    if (!response?.ok) { renderLobby(); $('#lobby-error').textContent = response?.error || 'Не удалось изменить правило.'; }
-  });
   $('#ready-btn').addEventListener('click', async () => { const response = await emit('toggle-ready', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
   $('#start-btn').addEventListener('click', async () => { const response = await emit('start-game', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
   $$('[data-lobby-role]').forEach(button => button.addEventListener('click', async () => { $('#lobby-error').textContent = ''; const response = await emit('select-role', { role: button.dataset.lobbyRole }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Роль занята'; }));
@@ -1709,8 +1708,6 @@
       options.push(state.crossroads ? 'На распутье' : 'Командная игра');
       if (state.plans) options.push('Есть план!');
       if (state.difficulty) options.push('Навыки · ' + $('#difficulty').options[state.difficulty].text);
-      if (state.startingToolbox) options.push('Ящик Джонсона');
-      if (state.optionalBarricades) options.push('Баррикады Маньяка по выбору');
     }
     $('#rules-options').textContent = state ? options.join(' · ') : 'Базовые правила и варианты партии';
     for (const section of rules.querySelectorAll('details')) section.open = false;

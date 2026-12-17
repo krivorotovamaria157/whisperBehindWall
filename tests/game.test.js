@@ -58,7 +58,6 @@ async function match(survivorCount = 1, options = {}) {
     for (const character of options.team) assert.equal((await emit(first, 'select-character', { character })).ok, true);
   }
   if (options.variants) assert.equal((await emit(first, 'set-variants', options.variants)).ok, true);
-  if (options.startingToolbox) assert.equal((await emit(first, 'set-starting-toolbox', { enabled: true })).ok, true);
   for (const socket of [...survivors, killer]) await emit(socket, 'toggle-ready');
   assert.equal((await emit(first, 'start-game')).ok, true);
   for (const socket of [...survivors, killer]) await waitFor(socket, state => state?.status === 'playing');
@@ -251,10 +250,11 @@ test('получатель экипировки выбран до вскрыти
   assert.deepEqual(m.killer.latest.noises.map(noise => noise.roomId), ['z4']);
 });
 
-test('пустая колода экипировки — пропуск раздачи до и после вызова спасателей', async () => {
+test('Пустая экипировка до вызова помощи завершает игру, после вызова пропускается', async () => {
   const first = await match(); first.game.equipmentDeck = [];
   await finishTeam(first);
-  assert.equal(first.game.status, 'playing'); assert.equal(first.game.phase, 'monster');
+  assert.equal(first.game.status, 'ended'); assert.equal(first.game.winner, 'monster');
+  assert.match(first.game.endReason, /экипировка закончилась/);
   const second = await match(); second.game.equipmentDeck = []; second.game.radio.complete = true; second.game.radio.countdown = 5;
   await finishTeam(second);
   assert.equal(second.game.status, 'playing'); assert.equal(second.game.phase, 'monster');
@@ -641,47 +641,35 @@ test('после разрыва сохраняются активный геро
   assert.equal((await emit(restored, 'game-action', { type: 'resolve-search', keep: false })).ok, true);
 });
 
-test('базовые стартовые предметы и ящик Джонсона по домашнему правилу', async () => {
-  const team = ['johnson', 'marco', 'sofia'];
-  for (const startingToolbox of [false, true]) {
-    const m = await match(1, { team, startingToolbox });
-    const [johnson, marco, sofia] = players(m.game, 'survivor');
-    assert.deepEqual(johnson.inventory.map(c => c.kind), startingToolbox ? ['toolbox'] : []);
-    assert.deepEqual(marco.inventory.map(c => c.kind), ['bandage']);
-    assert.deepEqual(sofia.inventory.map(c => c.kind), ['camera']);
-    assert.equal(m.game.equipmentDeck.filter(c => c.kind === 'toolbox').length, startingToolbox ? 1 : 2);
-    assert.equal(m.game.searchDeck.filter(c => c.kind === 'toolbox').length, 2);
-    assert.equal(m.killer.latest.startingToolbox, startingToolbox);
-    assert.equal(m.killer.latest.players.some(p => 'inventory' in p), false);
-    assert.equal((await emit(m.survivor, 'set-starting-toolbox', { enabled: !startingToolbox })).ok, false);
-    if (startingToolbox) {
-      const toolbox = johnson.inventory[0];
-      assert.equal((await emit(m.survivor, 'game-action', { type: 'use-item', itemId: toolbox.uid })).ok, false);
-      assert.equal(johnson.inventory[0].uid, toolbox.uid);
-      johnson.position = 's1';
-      assert.equal((await emit(m.survivor, 'game-action', { type: 'use-item', itemId: toolbox.uid })).ok, true);
-      assert.equal(m.game.radio.progress, 3);
-      assert.equal(johnson.inventory.length, 0);
-      assert.equal(m.game.itemDiscard.filter(c => c.uid === toolbox.uid).length, 1);
-    }
+test('Джонсон начинает без предметов, аптечка у Марко, фотоаппарат у Софии', async () => {
+  const m = await match(1, { team: ['johnson', 'marco', 'sofia'] });
+  const [johnson, marco, sofia] = players(m.game, 'survivor');
+  assert.deepEqual(johnson.inventory, []);
+  assert.deepEqual(marco.inventory.map(c => c.kind), ['bandage']);
+  assert.deepEqual(sofia.inventory.map(c => c.kind), ['camera']);
+  assert.equal(m.game.equipmentDeck.filter(c => c.kind === 'toolbox').length, 2);
+  assert.equal(m.game.searchDeck.filter(c => c.kind === 'toolbox').length, 2);
+  for (const socket of [m.survivor, m.killer]) {
+    assert(!('startingToolbox' in socket.latest || 'optionalBarricades' in socket.latest));
   }
-  const noJohnson = await match(1, { startingToolbox: true });
-  assert.equal(noJohnson.game.equipmentDeck.filter(c => c.kind === 'toolbox').length, 2);
+  assert.equal(m.killer.latest.players.some(p => 'inventory' in p), false);
+  const toolbox = take(m.game, 'toolbox');
+  johnson.inventory.push(toolbox);
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'use-item', itemId: toolbox.uid })).ok, false);
+  assert.equal(johnson.inventory[0].uid, toolbox.uid);
+  johnson.position = 's1';
+  assert.equal((await emit(m.survivor, 'game-action', { type: 'use-item', itemId: toolbox.uid })).ok, true);
+  assert.equal(m.game.radio.progress, 3);
+  assert.equal(johnson.inventory.length, 0);
+  assert.equal(m.game.itemDiscard.filter(c => c.uid === toolbox.uid).length, 1);
 });
 
-test('изменение домашнего правила требует подтверждения готовности обеих сторон', async () => {
-  const host = client(), guest = client();
-  const { code } = await emit(host, 'create-game', { name: 'Хозяин', role: 'monster' });
-  await emit(guest, 'join-game', { code, name: 'Гость', role: 'survivor' });
-  for (const socket of [host, guest]) await emit(socket, 'toggle-ready');
-  assert.equal((await emit(guest, 'set-starting-toolbox', { enabled: true })).ok, false);
-  assert.equal((await emit(host, 'set-starting-toolbox', { enabled: 'false' })).ok, false);
-  assert.equal((await emit(host, 'set-starting-toolbox', { enabled: false })).ok, true);
-  assert.equal([...games.get(code).users.values()].every(player => player.ready), true);
-  assert.equal((await emit(host, 'set-starting-toolbox', { enabled: true })).ok, true);
-  const lobby = await waitFor(guest, s => s?.startingToolbox);
-  assert.equal(lobby.lobbyPlayers.every(player => !player.ready), true);
-  assert.equal((await emit(host, 'start-game')).ok, false);
+test('На распутье: пустая экипировка не завершает партию за живых героев', async () => {
+  const m = await match(3, { variants: { difficulty: 0, plans: false, crossroads: true } });
+  m.game.equipmentDeck = [];
+  await finishTeam(m);
+  assert.equal(m.game.status, 'playing');
+  assert.equal(m.game.phase, 'monster');
 });
 
 test('аптечка Марко лечит раненого рядом, фотоаппарат Софии создаёт шум без основного действия', async () => {
@@ -740,30 +728,27 @@ test('Последняя карта экипировки доступна; пу�
   await skipEquipment(m);
   assert.equal(m.game.status, 'playing');
   await endMonster(m); await finishTeam(m);
-  assert.equal(m.game.status, 'playing');
-  assert.equal(m.game.phase, 'monster');
+  assert.equal(m.game.status, 'ended');
+  assert.equal(m.game.winner, 'monster');
 });
 
-test('Четвёртый уровень Маньяка разрешается до следующего раунда; домашнее правило допускает 0–4', async () => {
+test('Четвёртый уровень Маньяка требует все четыре баррикады до следующего раунда', async () => {
   const { doors } = require('../public/manor');
-  for (const n of [0, 1, 2, 3, 4]) {
-    const m = await match(1, { killer: 'maniac' });
-    await toMonster(m);
-    m.game.killerLevel = 3;
-    m.game.killerDiscard.push(...m.game.killerDeck.splice(1));
-    assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, true);
-    assert.equal(m.game.maniacBarricades, 4);
+  const m = await match(1, { killer: 'maniac' });
+  await toMonster(m);
+  m.game.killerLevel = 3;
+  m.game.killerDiscard.push(...m.game.killerDeck.splice(1));
+  assert.equal((await emit(m.killer, 'game-action', { type: 'end-turn' })).ok, true);
+  for (const [index, [fromId, roomId]] of doors.slice(0, 4).entries()) {
+    assert.equal(m.game.maniacBarricades, 4 - index);
     assert.equal((await emit(m.killer, 'game-action', { type: 'skip-level-barricades' })).ok, false);
     assert.equal(m.game.round, 1);
-    m.game.optionalBarricades = n < 4;
-    for (const [fromId, roomId] of doors.slice(0, n)) {
-      assert.equal((await emit(m.killer, 'game-action', { type: 'level-barricade', fromId, roomId })).ok, true);
-    }
-    if (n < 4) assert.equal((await emit(m.killer, 'game-action', { type: 'skip-level-barricades' })).ok, true);
-    assert.equal(m.game.barricades.size, n);
-    assert.equal(m.game.round, 2); assert.equal(m.game.phase, 'survivors');
-    assert.equal(m.game.maniacBarricades, 0);
+    assert.equal((await emit(m.killer, 'game-action', { type: 'level-barricade', fromId, roomId })).ok, true);
   }
+  assert.equal(m.game.barricades.size, 4);
+  assert.equal(m.game.round, 2);
+  assert.equal(m.game.phase, 'survivors');
+  assert.equal(m.game.maniacBarricades, 0);
 });
 
 test('Смерть до прибытия помощи завершает игру сразу; запросы после финала отклоняются', async () => {
@@ -936,6 +921,7 @@ test('Навыки: закрытый выбор героев, три откры�
   await waitFor(m.survivor, state => state.phase === 'survivors');
   assert.equal(m.survivor.latest.killerSkills.length, 3);
   assert.ok(m.killer.latest.players.every(hero => !hero.skill));
+  m.game.radio.complete = true; m.game.radio.countdown = 5;
   m.game.equipmentDeck = [];
   const plan = m.game.routes[0];
   for (const hero of players(m.game, 'survivor')) hero.position = plan.steps[0];
@@ -1321,6 +1307,7 @@ test('Reconnect during draft preserves private choices and consumes calm only on
   assert.deepEqual(team.map(hero => hero.fear), [0, 1, 1]);
   assert.ok(team[0].spent);
   team[0].position = hunter.position;
+  m.game.radio.complete = true; m.game.radio.countdown = 5;
   m.game.equipmentDeck = [];
   for (const hero of team) {
     hero.acted = true;
@@ -1338,9 +1325,8 @@ test('Hero and killer first-defense bonuses expire together', async () => {
   hunter.skills = ['ambush'];
   hero.skill = 'lucky';
   hero.position = hunter.position;
-  m.game.equipmentDeck = [];
   for (let turn = 0; turn < 2; turn++) {
-    await finishTeam(m);
+    await toMonster(m);
     assert.ok((await emit(m.killer, 'game-action', { type: 'search' })).ok);
     assert.ok((await emit(m.survivor, 'game-action', { type: 'resolve-attack' })).ok);
     assert.equal(m.game.lastCombat.strength, turn ? 2 : 4);
