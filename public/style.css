@@ -636,3 +636,13 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .killer-card{scroll-margin-top:58px}
 
 #actions .action-btn[data-action^="special-item:"],#actions:has([data-action^="special-item:"]) [data-action="cancel-pending"]{grid-column:1/-1}
+
+.escape-goals{display:grid;gap:6px;font:13px/1.35 Arial,sans-serif}
+.escape-goals>strong{font:600 15px Georgia,serif;margin-bottom:2px}
+.escape-goals>small{font-size:12px}
+.escape-goal{display:grid;align-items:center;grid-template-columns:30px 1fr 16px;gap:6px;padding:7px;min-height:48px;text-align:left;border:1px solid #625841;border-radius:5px;background:#1f2720;color:#ffe4ae;font:600 13px/1.35 Arial,sans-serif}
+.escape-goal b{padding:5px 0;text-align:center;background:#101812;color:#f7d593;border-radius:4px}
+.escape-goal small{display:block;color:#e3ddcf;font:12px/1.4 Arial,sans-serif;margin-top:2px}
+.escape-goal i{font:18px Arial;text-align:center}
+.escape-goal.ready{background:#1d3930;border-color:#76b9a2;color:#b1f4d0}
+.escape-goal:hover,.escape-goal:focus-visible{outline:2px solid #f4cf90;outline-offset:1px}

@@ -635,15 +635,15 @@
     </details>`;
   }
   let locateTimer;
-  $('#map-frame').addEventListener('click', event => {
-    const button = event.target.closest('[data-locate],[data-stop]');
+  function locateRoom(event) {
+    const button = event.target.closest('[data-locate],[data-stop],[data-goal]');
     if (!button) return;
     const wasPressed = button.getAttribute('aria-pressed') === 'true';
     clearRoutePreview();
     if (wasPressed) return;
     trackingPiece = null;
     if (button.dataset.stop) previewRoute(button);
-    const room = $('#map-rooms').querySelector(`[data-room="${button.dataset.locate || button.dataset.stop}"]`);
+    const room = $('#map-rooms').querySelector(`[data-room="${button.dataset.locate || button.dataset.stop || button.dataset.goal}"]`);
     const face = room.querySelector('.room-face').getBoundingClientRect();
     const view = mapView.getBoundingClientRect();
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -652,7 +652,9 @@
       top:face.top + face.height / 2 - view.top - mapView.clientHeight / 2, behavior });
     room.classList.add('located');
     locateTimer = setTimeout(clearRoutePreview, button.dataset.stop ? 5000 : 3000);
-  });
+  }
+  $('#map-frame').addEventListener('click', locateRoom);
+  $('#objective-note').addEventListener('click', locateRoom);
 
   function renderMapPrompt(reachable) {
     const action = pendingAction;
@@ -806,6 +808,9 @@
   function cardFace(card, extra = '', inventory = false) {
     const noise = inventory ? itemNoise(card) : drawNoise(card) ? 'Шум при любом выборе' : '';
     if (state.crossroads && card.kind === 'key') card = { ...card, text: 'Личный ключ. Соберите три для побега. Место в рюкзаке не занимает.' };
+    if (card.kind === 'map') card = { ...card, text: state.crossroads
+      ? 'Соберите 3 личных ключа и начните раунд в Саду (З5) с планом в своём рюкзаке.'
+      : 'Соберите 5 ключей и начните раунд всей командой в Саду (З5). План нужен одному из героев.' };
     const official = { key: 'item-key', toolbox: 'item-toolbox', fertilizer: 'item-fertilizer', axe: 'item-axe', herb: 'item-herb', map: 'manor-board' };
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
@@ -1114,6 +1119,39 @@
     return prompt(false, '', actor ? 'Ходит ' + actor.characterName : 'Ход команды');
   }
 
+  function escapeObjectives(player) {
+    const solo = state.crossroads;
+    const living = state.players.filter(hero => hero.role === 'survivor' && hero.hp && !hero.escaped);
+    const group = solo ? living.filter(hero => hero === player) : living;
+    const keys = solo ? player.keys : state.keysFound;
+    const enough = keys >= state.keysRequired;
+    const holder = group.find(hero => hero.inventory.some(card => card.kind === 'map'));
+    const row = (id, label, detail, ready) => {
+      const room = roomById(id);
+      return `<button type="button" class="escape-goal${ready ? ' ready' : ''}" data-goal="${id}" title="Показать на карте без перемещения">
+        <b>${room.code}</b><span>${label}<small>${detail}</small></span><i aria-hidden="true">${ready ? '✓' : '⌖'}</i></button>`;
+    };
+    const exit = (id, secret) => {
+      const count = group.filter(hero => hero.position === id).length;
+      const together = group.length > 0 && count === group.length;
+      const position = solo ? (together ? 'Вы здесь' : 'Доберитесь сюда') : `Героев здесь: ${count}/${group.length}`;
+      const map = holder ? (solo ? 'План у вас' : 'План — ' + esc(holder.characterName.split(' ')[0])) : 'Нужен план здания';
+      return row(id, secret ? 'Сад · потайной выход' : 'Холл · главный вход',
+        position + (secret ? ' · ' + map : ''), enough && together && (!secret || holder));
+    };
+    const radio = state.radio;
+    const rescue = radio.complete ? 'До спасения раундов: ' + radio.countdown :
+      `Шестерёнки: ${radio.progress}/5 · затем ждать 5 раундов`;
+    const exits = group.length ? `<strong>${solo ? 'На распутье · личные ключи' : 'Ключи команды'} · ${keys}/${state.keysRequired}</strong>
+      ${exit(MANOR.entrance, false)}${exit(MANOR.secret, true)}` : '';
+    return `<div class="escape-goals">${exits}
+      ${row(MANOR.radio, 'Гостиная · передатчик', rescue, radio.complete && radio.countdown <= 0)}
+      <small>${solo ? 'Для побега нужны 3 личных ключа.' : 'Для побега нужны 5 ключей и вся команда у одного выхода.'} Проверка в начале раунда.</small>
+      <small>Нажмите, чтобы найти комнату без перемещения.</small>
+      ${solo ? '<small>Ремонт даёт карту поиска. Вещи погибших можно забрать в их комнате.</small>' : ''}
+    </div>`;
+  }
+
   function renderActions() {
     const player = me(), active = canAct(), data = character(player);
     const heroSwitch = heroTabs();
@@ -1140,7 +1178,7 @@
       const freePassage = player.character === 'sofia' && lantern;
       const passage = MANOR.passageExits[player.position];
       const adjacentBarricades = MANOR.neighbors[player.position].filter(id => state.barricades.includes(edgeId(player.position, id)));
-      $('#objective-note').innerHTML = state.radio.complete ? `<strong>Помощь уже в пути</strong><br>Осталось раундов: ${state.radio.countdown}. Не дайте убийце ранить любого дважды.` : `<strong>Два пути к спасению</strong><br>5 ключей + вся команда в К1, или 5 шестерёнок в С1 + 5 раундов.`;
+      $('#objective-note').innerHTML = escapeObjectives(player);
       if (!special) $('#actions').innerHTML = [
         actionButton('move', 'Перемещение', player.character === 'william' ? state.flare ? 'До 3 локаций · шум скрыт' : 'До 3 локаций · третий шаг создаёт шум' : 'До 2 локаций · без шума', 'move', { disabled: !active, selected: pendingAction?.type === 'move', key: '1' }),
         actionButton('search', 'Обыскать комнату', killerHere ? 'Убийца в этой локации' : room.search ? `Взять карту поиска · осталось ${state.searchCardsLeft}` : 'Здесь нет знака поиска', 'search', { disabled: !active || killerHere || !room.search || state.searchCardsLeft < 1, key: '2' }),
@@ -1202,8 +1240,7 @@
     }
 
     if (state.crossroads) {
-      $('#objective-note').textContent = isMonster() ? 'На распутье · убейте двух героев для победы. Три жертвы дают звание «Непобедимый».' :
-        'На распутье · 3 личных ключа и К1 или З5 с планом здания. Проверка в начале раунда. Ремонт даёт карту поиска. Вещи погибших можно забрать в их комнате.';
+      if (isMonster()) $('#objective-note').textContent = 'На распутье · убейте двух героев для победы. Три жертвы дают звание «Непобедимый».';
       if (state.first) info.push('Жетон первого игрока · ' + heroById(state.first).name);
       if (!isMonster() && (!me().hp || me().escaped)) info.push(me().escaped ? 'Вы сбежали. Наблюдайте за партией.' : 'Ваш герой погиб. Вы наблюдаете за партией.');
     }

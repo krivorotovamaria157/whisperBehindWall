@@ -165,6 +165,12 @@ async function phase(page, text) {
     assert.deepEqual(choices, rooms);
     assert(choices.length > 0);
   }
+  assert.equal(await survivor.locator('[data-goal]').count(), 3);
+  assert.equal(await killer.locator('[data-goal]').count(), 0);
+  assert.match(await survivor.locator('[data-goal="z5"]').innerText(), /Нужен план здания/);
+  await survivor.click('[data-goal="z5"]');
+  assert.equal(await survivor.locator('.map-room.located').getAttribute('data-room'), 'z5');
+  assert(heroes(game).every(hero => hero.position === 'k1' && !hero.acted));
   assert.equal(await killer.locator('[data-move-to]').count(), 0);
   await checkMoves(survivor);
   await survivor.click('#route-summary');
