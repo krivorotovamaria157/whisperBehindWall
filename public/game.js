@@ -857,6 +857,14 @@
       const noisyMove = reachable.includes(room.id) && !isMonster() && !state.flare &&
         ((!pendingAction || pendingAction.type === 'move') && me().character === 'william' && distance(position, room.id, 3) === 3 ||
           pendingAction?.type === 'use-item' && me().inventory.some(card => card.uid === pendingAction.itemId && card.kind === 'whiskey'));
+      const available = reachable.includes(room.id);
+      const moving = available && (!pendingAction || pendingAction.type === 'move');
+      const path = moving ? movePath(position, room.id, 3, isMonster()) : [];
+      const hints = [position === room.id && 'Вы здесь', available && 'доступная цель',
+        moving && (path.length === 1 ? 'остаться' : 'шагов: ' + (path.length - 1)),
+        path.length > 2 && 'через ' + path.slice(1,-1).map(id => roomById(id).code).join(', '),
+        moving && isMonster() && state.barricades.includes(edgeId(position, room.id)) && 'снести баррикаду',
+        noisyMove && 'будет шум'].filter(Boolean);
       const flags = features.map(([symbol, label]) => `<span title="${label}">${icon(symbol)}${symbol === 'search' ? 'Поиск' : symbol === 'tools' ? 'Склад' : symbol === 'passage' ? '<b class="passage-mark">' + room.secretPassage + '</b>' : ''}</span>`).join('');
       const points = MANOR.outlines[room.id];
       const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
@@ -867,7 +875,7 @@
       const label = `--label-x:${100*(cx-left)/width}%;--label-y:${100*(cy-top)/height}%;--plate:${100*plate/width}%`;
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${reachable.includes(room.id) ? ', доступная цель' : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available ? 0 : -1}" aria-disabled="${!available}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup, state.movement);
