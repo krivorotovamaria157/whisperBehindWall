@@ -1008,6 +1008,31 @@
     if (!isMonster()) { $('#killer-hand').innerHTML = ''; return; }
     $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card), restriction = cardRestriction(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${restriction ? 'disabled' : ''}><span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small>${restriction ? '<span class="card-reason">' + esc(restriction) + '</span>' : ''}</button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
   }
+  function defenseOptions(target, items) {
+    const { diceCount, skill, shelter, trapBonus } = state.defenseStats;
+    const base = skill + shelter + trapBonus;
+    // Each die has three equally likely faces. Count all sums, including ties.
+    let sums = [0];
+    for (let i = 0; i < diceCount; i++) sums = sums.flatMap(n => [n, n + 1, n + 2]);
+    function chance(extra) {
+      const wins = sums.filter(n => n + base + extra >= state.killerStrength).length;
+      return '<b class="defense-odds">Шанс ' + Math.round(100 * wins / sums.length) + '%</b>';
+    }
+    const modifiers = [skill && 'Навык +' + skill, shelter && 'Укрытие +1', trapBonus && 'Капкан +2'].filter(Boolean);
+    const heading = `<div class="defense-summary"><strong>${esc(target.characterName)} · сила атаки ${state.killerStrength}</strong>
+      <span>Кубиков: ${diceCount} · на каждом 0, 1 или 2</span>
+      ${modifiers.length ? '<span>' + modifiers.join(' · ') + '</span>' : ''}
+      <span>При равенстве защита успешна.</span></div>`;
+    const choices = items.map(card => {
+      const label = card.kind === 'ammo' ? 'Револьвер + патроны' : esc(card.name);
+      const detail = card.kind === 'axe' ? 'При защите топор сбрасывается.' : esc(card.text);
+      return actionButton('defense:' + card.uid, label + ' · +' + card.defense, chance(card.defense) + detail, 'shield');
+    });
+    choices.push(actionButton('resolve-attack', 'Защищаться без предмета',
+      chance(0) + (trapBonus ? 'Капкан сработает автоматически.' : 'Бросить кубики без расхода предметов.'), 'shield', { danger: items.length > 0 }));
+    return heading + choices.join('');
+  }
+
   function renderSpecialActions() {
     if (state.crossroads && !isMonster() && (!me().hp || me().escaped)) {
       $('#actions').innerHTML = '<p class="special-note">Наблюдение за партией</p>';
@@ -1065,7 +1090,7 @@
         const target = heroById(pending.currentTargetId), ownsTarget = target?.controllerId === state.controllerId;
         const defenderChoice = pending.targetIds.length > 1 ? `<p class="special-note">Команда выбирает следующего защитника:</p>${pending.targetIds.map(id => { const hero = heroById(id); return actionButton(`defender:${id}`, hero.characterName, `${hero.hp}/2 здоровья · страх ${hero.fear} · защищаться первым`, 'person'); }).join('')}` : '';
         const defenseItems = ownsTarget ? target.inventory.filter(card => ['fertilizer', 'sword', 'shortSword', 'axe'].includes(card.kind) || (card.kind === 'ammo' && target.inventory.some(item => item.kind === 'revolver'))) : [];
-        const defense = ownsTarget ? `<p class="special-note">${esc(target.characterName)}: ${Math.max(0, 4 - target.fear)} кубика. Выберите один предмет или защищайтесь без него. Патроны автоматически объединяются с револьвером.</p>${defenseItems.map(card => actionButton(`defense:${card.uid}`, card.kind === 'ammo' ? `Револьвер + патроны · +${card.defense}` : `${card.name}${card.defense ? ` · +${card.defense}` : ''}`, card.text, 'card')).join('')}${actionButton('resolve-attack', 'Защищаться без предмета', 'Бросить кубики; капкан в локации всё равно даёт +2', 'shield', { danger: true })}` : `<p class="special-note">Сейчас защищается ${esc(target?.characterName)}. Его игрок выбирает защитную карту.</p>`;
+        const defense = ownsTarget ? defenseOptions(target, defenseItems) : `<p class="special-note">Сейчас защищается ${esc(target?.characterName)}. Его игрок выбирает защитную карту.</p>`;
         $('#actions').innerHTML = `<p class="supply-intro">Столкновение · выбор команды</p>${defenderChoice}${defense}`;
       }
       return true;
@@ -1517,6 +1542,7 @@
     const before = state;
     if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
+    if (next.pendingAttack && !before?.pendingAttack) $('#toast').classList.remove('visible');
     if (state.status === 'ended' || (pendingAction?.type === 'choose-special' && (state.youId !== before?.youId || !canAct() || state.pendingSearch))) pendingAction = null;
     if (!before || before.code !== next.code || next.status === 'lobby') {
       document.querySelectorAll('.action-fx,.flight-echo').forEach(node => node.remove());

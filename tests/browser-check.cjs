@@ -475,6 +475,9 @@ async function phase(page, text) {
   await killer.click('[data-room="k2"]'); await killer.click('[data-action="search"]');
   await survivor.waitForSelector('[data-action="resolve-attack"]');
   assert.match(await survivor.locator('#identity-card').textContent(), /София Скотт/, 'При защите должен быть активен сам защитник');
+  assert.match(await survivor.locator('.defense-summary').innerText(), /сила атаки 10/);
+  assert.match(await survivor.locator('[data-action="resolve-attack"] .defense-odds').innerText(), /Шанс 0%/);
+  assert.equal(await killer.locator('.defense-summary').count(), 0);
   await survivor.screenshot({ path: path.join(artifacts, 'defense.png'), fullPage: true });
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#combat-result:not(.hidden)');

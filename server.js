@@ -364,6 +364,8 @@ function broadcast(game) {
       killerLevels: killer ? killerCatalog[killer.character].levels : [],
       hand: isMonster ? (player.hand || []).map(card => ({ ...card, type: card.kind === 'roar' && game.killerLevel >= 4 ? 'instant' : card.type })) : [],
       instinct: isMonster ? game.instinct : null, lastCombat: game.lastCombat,
+      defenseStats: !isMonster && game.pendingAttack?.targetIds.length
+        ? defenseStats(game, game.players.get(game.pendingAttack.targetIds[0])) : null,
       pendingAttack: game.pendingAttack ? { targetIds: [...game.pendingAttack.targetIds], targetNames: game.pendingAttack.targetIds.map(id => game.players.get(id)?.name), currentTargetId: game.pendingAttack.targetIds[0], bonus: game.attackBonus } : null,
       pendingRevealTarget: isMonster && game.pendingRevealTarget ? alive(game).map(p => ({ id: p.id, name: p.name })) : null,
       ghostSearchOffer: isMonster && game.ghostSearchOffer, wildRepeatAvailable: isMonster && game.wildRepeatAvailable,
@@ -571,12 +573,17 @@ function finishKillerDraw(game) {
     beginSurvivorPhase(game);
   }
 }
+function defenseStats(game, target) {
+  const skill = target.skill === 'guard' ? 1 : target.skill === 'lucky' && !target.spent ? 2 : 0;
+  return { diceCount: Math.max(0, 4 - target.fear), skill,
+    shelter: game.reward === 'shelter' ? 1 : 0, trapBonus: game.traps.has(target.position) ? 2 : 0 };
+}
 function defend(game, target, data = {}) {
   const allowed = ['ammo', 'fertilizer', 'sword', 'shortSword', 'axe'];
   const chosen = data.defenseItemId ? target.inventory.find(card => card.uid === data.defenseItemId) : null;
   if (data.defenseItemId && (!chosen || !allowed.includes(chosen.kind))) return { error: 'Выберите доступную защитную карту этого героя или защиту без предмета.' };
   if (chosen?.kind === 'ammo' && !target.inventory.some(card => card.kind === 'revolver')) return { error: 'Патроны можно применить только вместе с револьвером.' };
-  const diceCount = Math.max(0, 4 - target.fear);
+  const { diceCount, skill, shelter, trapBonus } = defenseStats(game, target);
   const dice = Array.from({ length: diceCount }, () => crypto.randomInt(3));
   let bonus = 0; const used = [];
   if (chosen) {
@@ -589,12 +596,10 @@ function defend(game, target, data = {}) {
     if (!chosen.persistent) game.itemDiscard.push(removeItem(target, chosen.uid));
     if (chosen.kind === 'sword') drawKillerCards(game, 1);
   }
-  if (game.reward === 'shelter') bonus++;
-  if (target.skill === 'guard') bonus++;
-  if (target.skill === 'lucky' && !target.spent) { bonus += 2; target.spent = true; }
+  bonus += skill + shelter;
+  if (target.skill === 'lucky' && skill) target.spent = true;
   if (monster(game).skills?.includes('ambush')) monster(game).spent = true;
-  let trapBonus = 0;
-  if (game.traps.has(target.position)) { trapBonus = 2; game.traps.delete(target.position); }
+  if (trapBonus) game.traps.delete(target.position);
   return { target: target.name, dice, itemBonus: bonus, trapBonus, used, total: dice.reduce((a, b) => a + b, 0) + bonus + trapBonus };
 }
 function beginAttack(game, cause = 'Поиск в локации') {

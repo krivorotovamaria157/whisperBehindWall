@@ -766,3 +766,8 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .payment-controls [data-cancel-payment]:hover{border-color:#f6d69d;background:#363a2e}
 .payment-controls .choice-confirm:disabled{opacity:1;color:#dfd7c6;background:#30332d;border-color:#514f42}
 .payment [data-count]{white-space:nowrap;color:#fff4d8}
+
+.defense-summary{grid-column:1/-1;display:grid;gap:4px;padding:10px 12px;border-left:3px solid #e3b57b;background:#101914;color:#d4d7cc;font:13px/1.35 Arial,sans-serif}
+.defense-summary strong{color:#ffdc95;font-size:14px}
+.defense-odds{display:block;font:700 13px/1.3 Arial,sans-serif;margin:3px 0 5px}
+#actions .action-btn[data-action="resolve-attack"]:nth-of-type(odd){grid-column:1/-1;min-height:84px}
