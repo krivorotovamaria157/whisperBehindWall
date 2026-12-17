@@ -10,6 +10,8 @@
   let state = null, entryMode = 'create', pendingAction = null, supplyChoice = null;
   let toastTimer, lastLogId = null, notesCode = null;
   const icons = {
+    keep: '<path d="M4 13v7h16v-7M7 8l5 5 5-5M12 13V3"/>',
+    discard: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
     passage: '<path d="M4 20V4h10v16M7 17l4 2V6L7 5zM15 12h6m-3-3 3 3-3 3"/>',
     tools: '<path d="m4 20 9-10-2-2-9 10zM9 6l4-4 5 2 3 4-2 2-4-3-2 2z"/>',
     lantern: '<path d="M3 9h6v6H3zM9 9l5-3v12l-5-3M17 8l4-2m-4 6h5m-5 4 4 2"/>',
@@ -843,7 +845,7 @@
   function renderPending() {
     if (state.pendingSearch) {
       const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key';
-      $('#actions').innerHTML = `${cardFace(state.pendingSearch)}${actionButton('keep-search', 'Оставить карту', needsSpace ? 'Затем выберите заменяемый предмет в рюкзаке' : 'Забрать находку', 'card', { key: '1' })}${actionButton('drop-search', 'Сбросить', drawNoise(state.pendingSearch) ? 'При сбросе тоже будет шум' : 'Без шума', 'card', { key: '2' })}`;
+      $('#actions').innerHTML = `${cardFace(state.pendingSearch)}${actionButton('keep-search', 'Оставить карту', needsSpace ? 'Затем выберите заменяемый предмет в рюкзаке' : 'Забрать находку', 'keep', { key: '1' })}${actionButton('drop-search', 'Сбросить', drawNoise(state.pendingSearch) ? 'При сбросе тоже будет шум' : 'Без шума', 'discard', { key: '2' })}`;
     } else if (state.phase === 'equipment-target') {
       $('#actions').innerHTML = isMonster()
         ? '<p class="supply-intro">Экипировка выживших</p><p class="special-note">Команда выбирает получателя. Карты и инвентари героев скрыты от вас.</p>'
@@ -851,7 +853,7 @@
     } else if (state.phase === 'equipment') {
       const target = heroById(state.equipmentTargetId), ownsTarget = target?.controllerId === state.controllerId;
       const cards = state.supplyChoices.map(card => cardFace(card)).join('');
-      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('card')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : state.supplyChoices.length === 1 ? 'Забрать последнюю карту' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'wait') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
+      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('keep')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : state.supplyChoices.length === 1 ? 'Забрать последнюю карту' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'discard') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
     }
   }
   function setReplacement(choice) {
@@ -1357,7 +1359,8 @@
   async function doAction(type, extra = {}) {
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
-    toast(response.message); playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
+    if (type !== 'search' || isMonster()) toast(response.message);
+    playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
   async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }

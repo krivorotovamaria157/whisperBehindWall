@@ -706,3 +706,17 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .action-fx svg{position:absolute;left:-38px;top:-38px;width:76px;height:76px;overflow:visible;filter:drop-shadow(0 2px 3px #090706)}
 .flight-echo{z-index:14;background:#c0faff;border-radius:50%;filter:blur(4px);box-shadow:0 0 14px #96e5ff}
 .ghost-flight .piece-face{filter:drop-shadow(0 0 6px #b4faff) brightness(1.35)}
+
+/* Keep and discard stay distinct even without colour or keyboard hints. */
+#actions .action-btn:is([data-action="drop-search"],[data-action="supply-skip"]):enabled{
+  background:linear-gradient(145deg,#412924,#291f1e);border-color:#ad7260;
+  color:#ffe2d3;box-shadow:inset 0 1px #ffffff16,0 3px #502d25
+}
+#actions .action-btn:is([data-action="drop-search"],[data-action="supply-skip"]):enabled:is(:hover,:focus-visible){
+  background:#58342c!important;border-color:#ffc1a8!important;color:#fff4ea!important;box-shadow:0 4px #502d25!important
+}
+#actions :is([data-action="drop-search"],[data-action="supply-skip"]) small{color:#eac6b6!important}
+#actions :is([data-action="drop-search"],[data-action="supply-skip"])>svg{stroke:#ffbda3!important}
+#actions [data-action="drop-search"] kbd{color:#ffe2d3;border-color:#c09481;background:#211816}
+#actions [data-action="supply-skip"]{grid-column:1/-1;min-height:60px;flex-direction:row;align-items:center}
+#actions :is([data-action="keep-search"],[data-action="drop-search"],[data-supply],[data-action="supply-skip"])>svg{stroke-width:2}
