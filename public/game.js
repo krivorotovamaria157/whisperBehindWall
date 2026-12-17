@@ -1179,8 +1179,21 @@
 
   function renderActions() {
     const player = me(), active = canAct(), data = character(player);
-    const heroSwitch = heroTabs();
-    $('#identity-card').innerHTML = `${heroSwitch}<div class="identity"><div class="identity-top"><img class="role-portrait" src="/assets/official/${data.portrait}.webp" alt="${esc(data.name)}"><div><span class="role-label">${isMonster() ? 'Сторона убийцы' : 'Выбранный герой'}</span><h2>${esc(data.name)}</h2><small>Игрок: ${esc(state.controllerName)} · ${esc(data.title)}</small></div></div><p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong>${esc(data.text)}</p>${!isMonster() ? `<div class="hp"><span>Здоровье</span><span class="hp-hearts">${'◆'.repeat(player.hp)}${'◇'.repeat(2 - player.hp)}</span></div><div class="hp"><span>Страх</span><span class="fear-pips">${'●'.repeat(Math.max(0, Math.min(2, player.fear)))}${'○'.repeat(Math.max(0, 2 - player.fear))}</span></div>` : `<div class="hp"><span>Основные действия</span><span class="fear-pips">${'●'.repeat(state.killerActions)}${'○'.repeat(2 - state.killerActions)}</span></div>`}</div>`;
+    const room = roomById(player.position);
+    const location = player.escaped ? 'Покинул особняк' : room ? room.code + ' · ' + room.name : '';
+    $('#identity-card').innerHTML = `${heroTabs()}
+      <div class="identity">
+        <div class="identity-top">
+          ${isMonster() ? '<img class="role-portrait" src="/assets/official/' + data.portrait + '.webp" alt="">' : ''}
+          <div>
+            <span class="role-label">${esc(location)}</span>
+            <h2>${esc(data.name)}</h2>
+            <small>${esc(data.title)} · ${esc(state.controllerName)}</small>
+          </div>
+        </div>
+        <p class="identity-ability"><strong>${esc(data.ability || 'Особая колода')}</strong> · ${esc(data.text)}</p>
+        ${isMonster() ? '<div class="hp"><span>Основные действия</span><strong>' + state.killerActions + ' / 2</strong></div>' : ''}
+      </div>`;
     const turn = actionPrompt(player, active);
     $('.action-panel').classList.toggle('your-turn', turn.mine);
     $('#action-status').textContent = turn.label;

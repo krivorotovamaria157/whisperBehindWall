@@ -720,3 +720,16 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #actions [data-action="drop-search"] kbd{color:#ffe2d3;border-color:#c09481;background:#211816}
 #actions [data-action="supply-skip"]{grid-column:1/-1;min-height:60px;flex-direction:row;align-items:center}
 #actions :is([data-action="keep-search"],[data-action="drop-search"],[data-supply],[data-action="supply-skip"])>svg{stroke-width:2}
+
+/* The selector already shows each survivor's portrait, health and fear. */
+#identity-card .hero-switch{margin:0;padding:0 0 10px}
+#identity-card .identity{padding:10px 0 12px;margin:0 0 8px;overflow-wrap:anywhere}
+#identity-card .identity-top{float:none;margin:0;gap:10px}
+#identity-card .role-portrait{width:50px;height:60px}
+#identity-card .role-label{font:600 12px/1.35 Arial,sans-serif;letter-spacing:.04em;color:#ffda90}
+#identity-card h2{font-size:21px;margin:2px 0 4px}
+#identity-card small{font-size:12px}
+#identity-card .identity-ability{padding:0;border:0;margin:8px 0 0;font:13px/1.45 Arial,sans-serif;color:#d4d1c3}
+#identity-card .identity-ability strong{display:inline;font-size:inherit}
+#identity-card .hp{margin-top:8px;color:#ddd5c5}
+#identity-card .hp strong{font-size:14px;color:#ffdf9a}
