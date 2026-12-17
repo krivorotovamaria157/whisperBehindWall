@@ -110,11 +110,15 @@
       if (next.noises.some(n => !before.noises.some(old => old.id === n.id))) cues.add('noise');
     }
     // Leave room for the outcome after an impact, especially during a long rev.
+    const delays = new Map();
     let delay = 0;
     for (const cue of cues) {
+      if (cue === 'wound' && delays.has('roar')) delay = Math.max(delay, delays.get('roar') + .8);
+      delays.set(cue, delay);
       sound.play(cue, delay);
-      delay += cue === 'roar' ? .55 : .13;
+      delay += cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
     }
+    window.playMapEffects(before, next, cues, delays);
   }
 
   function playChoice(type, data) {
@@ -1098,7 +1102,7 @@
     const owner = state.lobbyPlayers.find(user => user.id === hero.controllerId)?.name || 'Команда';
     const location = state.status === 'ended' ? roomById(hero.position)?.name : '';
     const detail = [heroStatus(hero), location, state.crossroads && !isMonster() ? 'Ключей ' + hero.keys : ''].filter(Boolean).join(' · ');
-    return `<div class="mini-player ${!isMonster() && hero.id === turnToken() ? 'acting' : ''}">
+    return `<div data-team-hero="${esc(hero.id)}" class="mini-player ${!isMonster() && hero.id === turnToken() ? 'acting' : ''}">
       <div class="mini-head"><span class="team-art"><img src="/assets/official/${character(hero).portrait}.webp" alt=""></span>
         <div><b title="${esc(hero.characterName)}">${esc(hero.characterName.split(' ')[0])}</b><small title="${esc(owner)}">${esc(owner)}</small></div>
       </div>${vitals(hero)}${detail ? `<div class="hero-detail">${esc(detail)}</div>` : ''}
@@ -1401,10 +1405,13 @@
     if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
     if (state.status === 'ended' || (pendingAction?.type === 'choose-special' && (state.youId !== before?.youId || !canAct() || state.pendingSearch))) pendingAction = null;
+    if (!before || before.code !== next.code || next.status === 'lobby') {
+      document.querySelectorAll('.action-fx,.flight-echo').forEach(node => node.remove());
+    }
     if (state.status === 'lobby') { lastMapFocus = ''; previousRoomsMarkup = null; delete $('#map-rooms').dataset.game; }
     if (state.status === 'lobby') history.replaceState(null, '', inviteUrl(state.code));
     render();
-    delete next.movement;
+
     if (next.status === 'playing' && before?.status === 'playing' && before.code === next.code) {
       // Only animate newly dealt cards, never a redraw or hero switch.
       if (isMonster()) {
@@ -1418,6 +1425,7 @@
       }
     }
     playChanges(before, next);
+    delete next.movement;
   });
   $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));
   $('#room-code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });

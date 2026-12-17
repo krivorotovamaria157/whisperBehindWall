@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
-for (const file of ['server.js', 'public/game.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
+for (const file of ['server.js', 'public/game.js', 'public/map-effects.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
   execFileSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
 }
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });

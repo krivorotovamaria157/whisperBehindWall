@@ -107,13 +107,13 @@ const makeKillerDeck = character => shuffle(killerDeckLists[character].flatMap((
   Array.from({ length: count }, () => killerCard(kind))).filter(card => !card.unlockLevel));
 
 const survivorSounds = {
-  move: 'move', search: 'search', repair: 'repair', toolbox: 'repair', 'secret-step': 'secret-step',
+  axe: 'axe', move: 'move', search: 'search', repair: 'repair', toolbox: 'repair', 'secret-step': 'secret-step',
   exchange: 'exchange', loot: 'exchange', 'give-key': 'key', 'marco-resource': 'exchange',
   'clear-fear': 'calm', sedative: 'calm', herb: 'heal', bandage: 'heal', trap: 'trap',
   flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
 };
-function addLog(game, text, tone = 'neutral', audience = 'all', sound) {
-  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound });
+function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId) {
+  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound, actorId });
   game.log = game.log.slice(0, 32);
 }
 function makePlayer(socket, name, role) {
@@ -1373,7 +1373,7 @@ io.on('connection', socket => {
             const label = { move: 'Перемещение', search: 'Поиск', repair: 'Ремонт', exchange: 'Обмен', loot: 'Подбор', 'give-key': 'Передача ключа', 'clear-fear': 'Снять страх',
               'use-item': usedItem?.name, 'secret-step': 'Тайный проход', unbarricade: 'Снять баррикаду', 'marco-resource': 'Возврат предмета' }[data.type];
             const effect = data.type === 'use-item' ? usedItem?.kind : data.type;
-            addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect]);
+            addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect], hero.id);
           }
           advanceSurvivors(game);
           if (hero.freeDone || game.phase !== 'survivors') game.actingHeroId = null;

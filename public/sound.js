@@ -234,6 +234,9 @@ window.WhisperSound = (() => {
         voice('noise', 500, 3000, 1.28, .12, 0, .52);
         break;
       }
+      case 'axe':
+        voice('noise', 430, 2500, .3, .18, 0, .22);
+        break;
       case 'break':
         // Plank impact, split, then scattered chips with short resonances.
         voice('noise', 510, 155, .58, .48, 0, .009);

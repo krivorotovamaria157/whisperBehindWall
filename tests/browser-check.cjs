@@ -268,9 +268,11 @@ async function phase(page, text) {
   assert.equal(await survivor.locator('.moving-piece').count(), 0);
   await survivor.emulateMedia({ reducedMotion: 'no-preference' });
   await survivor.evaluate(() => {
+    window.mapEffects = [];
     window.movedPieces = [];
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
+        if (node.dataset?.effect) window.mapEffects.push(node.dataset.effect);
         if (!node.classList?.contains('moving-piece')) continue;
         window.movedPieces.push(node.dataset.piece);
         const frames = node.getAnimations()[0]?.effect.getKeyframes();
@@ -389,6 +391,8 @@ async function phase(page, text) {
   assert.equal(await killer.locator('.payment [data-count]').textContent(), '1/1');
   await killer.click('[data-room="z2"]');
   await survivor.waitForSelector('.killer-token.last-seen', { state: 'attached' });
+  assert.equal(await survivor.locator('.flight-echo').count(), 0);
+  assert(!await survivor.evaluate(() => window.mapEffects.includes('vanish')));
   assert.equal(game.pendingHandDiscard, false);
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-stealth.png'), fullPage: true });
   assert.equal(await survivor.locator('.killer-token:not(.last-seen)').count(), 0);
@@ -426,7 +430,8 @@ async function phase(page, text) {
   }
   await killer.locator('.map-room:has(.noise-marker)').first().screenshot({path:path.join(artifacts,'board-noise.png'),scale:'css'});
   await killer.locator('.map-room:has(.killer-token)').first().screenshot({path:path.join(artifacts,'board-killer.png'),scale:'css'});
-  assert(await survivor.evaluate(() => window.cues.includes('search')));
+  assert(await survivor.evaluate(() => window.cues.includes('search') && window.mapEffects.includes('search')));
+  assert(await survivor.evaluate(() => window.mapEffects.includes('sense')));
   assert(await killer.evaluate(() => window.cues.includes('noise') && !window.cues.includes('search')));
   await killer.screenshot({ path: path.join(artifacts, 'killer-noise.png'), fullPage: true });
   assert.equal(await killer.locator('.token:not(.killer-token)').count(), 0, 'Убийца видит фишку жертвы');

@@ -699,3 +699,10 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #game-hints[open] summary{border-color:var(--amber)}
 #game-hints[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
 .game-help #game-hints summary:hover,.game-help #game-hints summary:focus-visible{border-color:#e4bb73;background:#263329}
+
+/* Temporary feedback stays on the board, clear of the hit targets. */
+.action-fx,.flight-echo{position:absolute;pointer-events:none;z-index:18}
+.action-fx{width:0;height:0}
+.action-fx svg{position:absolute;left:-38px;top:-38px;width:76px;height:76px;overflow:visible;filter:drop-shadow(0 2px 3px #090706)}
+.flight-echo{z-index:14;background:#c0faff;border-radius:50%;filter:blur(4px);box-shadow:0 0 14px #96e5ff}
+.ghost-flight .piece-face{filter:drop-shadow(0 0 6px #b4faff) brightness(1.35)}
