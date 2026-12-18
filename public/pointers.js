@@ -1,0 +1,132 @@
+// Match controls by game identity, so different viewport sizes and scroll positions work.
+window.installGamePointers = function (socket, getState, secretMove) {
+  const markers = new Map();
+  const areas = { map: '#manor-map', team: '#survivor-list', panel: '.action-panel', history: '#history' };
+  const labels = { map: 'Карта', room: 'Локация', action: 'Действие', item: 'Карта', cards: 'Карты', hero: 'Герой', panel: 'Действия', team: 'Команда', history: 'Летопись' };
+  const actions = { move: 'Перемещение', search: 'Поиск', repair: 'Ремонт', 'clear-fear': 'Снять страх',
+    'end-turn': 'Завершить ход', 'finish-free': 'Завершить ход героя', 'supply-skip': 'Сброс карт',
+    'use-special': 'Особое действие', unbarricade: 'Убрать баррикаду' };
+  let last = 0, visible = false, trailing;
+
+  function hide() {
+    clearTimeout(trailing);
+    if (visible && socket.connected) socket.emit('game-pointer', { kind: 'hide' });
+    visible = false;
+  }
+  function send(event, click = false) {
+    clearTimeout(trailing);
+    const state = getState();
+    if (!socket.connected || state?.status !== 'playing') return;
+    const user = state.lobbyPlayers.find(p => p.id === state.controllerId);
+    if (!user?.pointing || !event.target.closest('#game') || event.target.closest('textarea,input,dialog,#deduction-panel')) return hide();
+    const now = performance.now();
+    if (!click && now - last < 55) {
+      trailing = setTimeout(() => send(event), 56 - (now - last));
+      return;
+    }
+    const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-pointer-item],[data-item],[data-supply],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
+    if (!el) return hide();
+    const d = el.dataset;
+    let kind, id;
+    if (el.id === 'manor-map' || d.moveTo) {
+      if (user.role === 'monster' && (state.killerHidden || secretMove())) return hide();
+      kind = d.moveTo ? 'room' : 'map';
+      id = d.moveTo;
+    } else if (d.hero || d.teamHero) {
+      kind = 'hero'; id = d.hero || d.teamHero;
+    } else if (d.pointerItem || d.item || d.supply !== undefined) {
+      kind = 'item'; id = d.pointerItem || d.item || state.supplyChoices[d.supply]?.uid;
+    } else if (d.action) {
+      kind = 'action'; id = d.action;
+    } else {
+      kind = Object.keys(areas).find(key => el.matches(areas[key])) || 'cards';
+    }
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) return hide();
+    const fraction = n => Math.max(0, Math.min(1, n));
+    const x = fraction((event.clientX - box.left) / box.width);
+    const y = fraction((event.clientY - box.top) / box.height);
+    last = now;
+    visible = true;
+    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click });
+  }
+  document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') send(e); }, true);
+  document.addEventListener('pointerdown', e => { if (e.button === 0) send(e, true); }, true);
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) hide(); }, true);
+  window.addEventListener('blur', hide);
+
+  function remove(id) {
+    const marker = markers.get(id);
+    if (!marker) return;
+    clearTimeout(marker.timer);
+    marker.node.remove();
+    markers.delete(id);
+  }
+  function place(marker) {
+    const { node, data, name } = marker;
+    const { kind, id, x, y } = data;
+    const attr = { action: 'action', hero: 'team-hero', item: 'pointer-item', room: 'room' }[kind];
+    const selector = attr ? '[data-' + attr + '="' + CSS.escape(id) + '"]' : areas[kind];
+    const privatePanel = marker.node.classList.contains('monster') && ['panel','action'].includes(kind);
+    const el = !privatePanel && selector && document.querySelector(selector);
+    const box = el && el.getBoundingClientRect();
+    const map = kind === 'map' || kind === 'room';
+    const bounds = map ? document.querySelector('#map-viewport').getBoundingClientRect() : null;
+    const px = box && box.left + box.width * (kind === 'room' ? 0.5 : x);
+    const py = box && box.top + box.height * (kind === 'room' ? 0.5 : y);
+    const anchored = box?.width && box.height && px >= 0 && px < innerWidth && py >= 0 && py < innerHeight &&
+      (!map || (px >= bounds.left && px <= bounds.right && py >= bounds.top && py <= bounds.bottom));
+    const fallback = !anchored;
+    const index = [...markers.values()].indexOf(marker);
+    node.classList.toggle('docked', fallback);
+    node.classList.toggle('left', anchored && px > innerWidth - 196);
+    node.classList.toggle('above', anchored && py > innerHeight - 52);
+    const label = kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
+    node.lastElementChild.textContent = name + (fallback ? ' · ' + label : '');
+    node.style.transform = 'translate3d(' + (anchored ? px : 12) + 'px,' + (anchored ? py : 74 + index * 36) + 'px,0)';
+  }
+  socket.on('game-pointer', data => {
+    const state = getState();
+    if (state?.status !== 'playing') return;
+    const user = state.lobbyPlayers.find(p => p.id === data.playerId);
+    if (!user?.pointing || data.kind === 'hide') return remove(data.playerId);
+    let marker = markers.get(user.id);
+    if (!marker) {
+      const node = document.createElement('div');
+      node.className = 'remote-pointer ' + user.role;
+      node.setAttribute('aria-hidden', 'true');
+      node.innerHTML = '<svg width="21" height="25" viewBox="0 0 21 25"><path d="M1 1L19 14 11 15 6 23Z" stroke="#131714" stroke-width="1.5" fill="currentColor"/></svg><span></span>';
+      document.body.append(node);
+      marker = { node, name: user.name };
+      markers.set(user.id, marker);
+    }
+    marker.data = data;
+    if (data.click) marker.node.style.transition = 'none';
+    else marker.node.style.transition = '';
+    place(marker);
+    clearTimeout(marker.timer);
+    marker.timer = setTimeout(() => remove(user.id), 1600);
+    if (data.click) {
+      const ring = document.createElement('i');
+      const rect = marker.node.getBoundingClientRect();
+      ring.className = 'pointer-pulse';
+      ring.style.left = rect.left + 'px';
+      ring.style.top = rect.top + 'px';
+      ring.style.color = getComputedStyle(marker.node).color;
+      document.body.append(ring);
+      setTimeout(() => ring.remove(), 480);
+    }
+  });
+  const refresh = () => markers.forEach(place);
+  window.addEventListener('scroll', refresh, true);
+  window.addEventListener('resize', refresh);
+  socket.on('state', next => {
+    for (const [id, marker] of markers) {
+      const user = next.lobbyPlayers.find(p => p.id === id);
+      if (next.status !== 'playing' || !user?.pointing || (user.role === 'monster' && next.killerHidden)) remove(id);
+      else place(marker);
+    }
+  });
+  socket.on('session-replaced', () => markers.forEach((_, id) => remove(id)));
+  socket.on('disconnect', () => { hide(); markers.forEach((_, id) => remove(id)); });
+};

@@ -361,7 +361,7 @@ function broadcast(game) {
     const lobbyPlayers = [...game.users.values()].map(user => {
       const characters = game.teamCharacters.filter(id => game.owners.get(id) === user);
       return {
-        characters,
+        characters, pointing: canPoint(game, user),
         id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
         character: user.role === 'monster' ? user.character : characters[0],
         characterName: user.role === 'monster' ? killerCatalog[user.character]?.name : characters.map(id => survivorCatalog[id].name.split(' ')[0]).join(' · ') || 'Нет героя'
@@ -417,6 +417,60 @@ function broadcast(game) {
   }
 }
 function fail(callback, message) { if (typeof callback === 'function') callback({ ok: false, error: message }); }
+function canPoint(game, user) {
+  if (game.status !== 'playing' || !user.connected) return false;
+  const owns = id => game.players.get(id)?.controllerId === user.id;
+  if (game.pendingAmulet) return owns(game.pendingAmulet.targetId);
+  if (game.pendingAttack) return owns(game.pendingAttack.targetIds[0]);
+  if (game.phase === 'skills') return user.role === 'monster' ? !!user.offers?.length :
+    user.heroIds.some(id => game.players.get(id)?.offers?.length);
+  if (game.maniacBarricades || game.phase === 'monster') return user.role === 'monster';
+  if (user.role !== 'survivor') return false;
+  if (game.phase === 'equipment') return owns(game.equipmentTargetId);
+  if (game.phase === 'plans') return firstHero(game)?.controllerId === user.id;
+  if (game.phase === 'survivors' && game.actingHeroId) return owns(game.actingHeroId);
+  return alive(game).some(hero => owns(hero.id) && (game.phase === 'equipment-target' ||
+    (game.phase === 'escape' && hero.escapeAvailable) || (game.phase === 'survivors' && !hero.freeDone)));
+}
+
+const pointerKinds = new Set(['map','room','hero','action','item','cards','panel','team','history','hide']);
+function sharePointer(socket, data) {
+  const { game, player } = locate(socket);
+  if (!game || !pointerKinds.has(data?.kind) || !canPoint(game, player)) return;
+  const now = Date.now();
+  const click = data.click === true;
+  if (now < socket.data.nextPointer && !click && data.kind !== 'hide') return;
+  if (now >= (socket.data.pointerReset || 0)) {
+    socket.data.pointerReset = now + 1000;
+    socket.data.pointerCount = 0;
+  }
+  if (++socket.data.pointerCount > 32) return;
+  socket.data.nextPointer = now + 38;
+  let { kind, id, x, y } = data;
+  if (kind !== 'hide' && ![x,y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return;
+  if (kind === 'room' && !roomIds.has(id)) return;
+  if (kind === 'hero' && game.players.get(id)?.role !== 'survivor') return;
+  if (kind === 'item' && (typeof id !== 'string' || !/^i[0-9]{1,14}$/.test(id))) return;
+  if (kind === 'action' && (typeof id !== 'string' || !/^[a-z0-9:_-]{1,80}$/i.test(id))) return;
+  const hunter = player.role === 'monster';
+  if (hunter && game.killerHidden) kind = 'hide';
+  // Never send a hand slot, payment choice or private draft ID to spectators.
+  const publicButton = kind === 'action' && ['move','search','end-turn'].includes(id);
+  if (kind !== 'hide' && (game.phase === 'skills' || (hunter && !publicButton && !['map','room','history'].includes(kind)))) {
+    kind = kind === 'panel' || kind === 'action' ? 'panel' : 'cards';
+    x = y = 0.5;
+  }
+  const pointer = { playerId: player.id, kind };
+  if (kind !== 'hide') {
+    Object.assign(pointer, { x, y, click });
+    if (['hero','room','item','action'].includes(kind)) pointer.id = String(id).slice(0,80);
+  }
+  for (const user of game.users.values()) {
+    if (user !== player && user.connected && user.role === 'survivor')
+      (click || kind === 'hide' ? io.to(user.id) : io.to(user.id).volatile).emit('game-pointer', pointer);
+  }
+}
+
 function locate(socket) {
   const game = games.get(socket.data.gameCode);
   const player = game?.users.get(socket.id);
@@ -1335,6 +1389,7 @@ io.on('connection', socket => {
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
   });
+  socket.on('game-pointer', data => sharePointer(socket, data));
   socket.on('game-action', (rawData, callback) => {
     const { game, player } = locate(socket); const data = rawData || {};
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');

@@ -232,6 +232,41 @@ test('Три игрока выбирают по герою, замена в со
     assert.deepEqual((await waitFor(p, s => s?.status === 'playing')).controlledIds, ['hero-' + id]);
 });
 
+test('Курсор виден только выжившим своей комнаты, скрывает руку и тайное перемещение убийцы', async () => {
+  const m = await match(2), other = await match();
+  const [a,b] = m.survivors;
+  const received = [], leaks = [];
+  b.on('game-pointer', p => received.push(p));
+  for (const p of [m.killer, other.survivor]) p.on('game-pointer', data => leaks.push(data));
+  const point = { kind: 'map', x: .3, y: .4, click: true };
+  const send = async (socket, data) => {
+    socket.emit('game-pointer', data);
+    // Acknowledgement acts as an ordering barrier without changing the game.
+    await emit(socket, 'assign-hero', {});
+  };
+  await send(m.killer, point);
+  await send(a, { ...point, x: -1 });
+  await send(a, { ...point, playerId: 'spoofed' });
+  await waitFor(b, () => received.length);
+  assert.deepEqual(received, [{ ...point, playerId: a.id }]);
+  m.game.actingHeroId = m.game.users.get(b.id).activeHeroId;
+  await send(a, point);
+  m.game.actingHeroId = null;
+  await toMonster(m);
+  await send(a, point);
+  await send(m.killer, { ...point, kind: 'cards', id: 'secret' });
+  await send(m.killer, point);
+  m.game.killerHidden = true;
+  await send(m.killer, point);
+  await waitFor(b, () => received.at(-1)?.kind === 'hide');
+  assert.deepEqual(received.slice(1), [
+    { playerId: m.killer.id, kind: 'cards', x: .5, y: .5, click: true },
+    { playerId: m.killer.id, ...point },
+    { playerId: m.killer.id, kind: 'hide' }
+  ]);
+  assert.deepEqual(leaks, []);
+});
+
 test('три героя распределяются между двумя игроками команды', async () => {
   const m = await match(2, { team: ['sofia', 'johnson', 'marco'] });
   assert.equal(m.survivors[0].latest.controlledIds.length, 2);
