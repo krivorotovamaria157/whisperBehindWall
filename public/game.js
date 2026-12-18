@@ -39,7 +39,7 @@
     if (!socket.connected) return Promise.resolve({ ok: false, error: 'Нет связи с сервером.' });
     return new Promise(resolve => socket.timeout(10000).emit(event, data, (error, response) => {
       if (error || !response?.ok) sound.play('error');
-      else if (['select-role', 'select-character', 'set-variants'].includes(event)) sound.play('select');
+      else if (['select-role', 'select-character', 'assign-hero', 'set-variants'].includes(event)) sound.play('select');
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
@@ -191,7 +191,46 @@
     if (!response.ok) { toast(response.error); renderLobby(); }
   });
   let previousRoster;
+  function renderOwners() {
+    const panel = $('#hero-owners');
+    const team = state.lobbyPlayers.filter(p => p.role === 'survivor');
+    panel.hidden = isMonster() || team.length < 2;
+    if (panel.hidden) { panel.replaceChildren(); return; }
+    if (state.teamCharacters.length !== 3) {
+      panel.textContent = 'Сначала выберите трёх героев в разделе «Команда выживших».';
+      return;
+    }
+    const label = p => p.id === state.controllerId ? 'Вы' : p.name;
+    const name = id => CONTENT.survivors[id].name.split(' ')[0];
+    const focus = document.activeElement?.dataset.assign;
+    panel.innerHTML = '<h3>Кто кем играет</h3>' + state.teamCharacters.map(id => {
+      const owner = team.find(p => p.characters.includes(id));
+      const mine = owner.id === state.controllerId;
+      const options = team.filter(p => p !== owner && (mine || p.id === state.controllerId)).map(p => {
+        const swaps = owner.characters.length === 1 ? p.characters : [null];
+        return swaps.map(hero => '<option value="' + esc(p.id) + ':' + (hero || '') + '" data-to="' + esc(p.id) + '" data-swap="' + (hero || '') + '">' +
+          esc(label(p)) + (hero ? ' ↔ ' + esc(name(hero)) : ' · передача') + '</option>').join('');
+      }).join('');
+      return '<label class="hero-owner' + (mine ? ' mine' : '') + '"><img alt="" src="/assets/official/' +
+        CONTENT.survivors[id].portrait + '.webp"><span>' + esc(name(id)) + '</span>' +
+        '<select data-assign="' + id + '" data-from="' + esc(owner.id) + '" aria-label="Кто играет за персонажа ' +
+        esc(CONTENT.survivors[id].name) + '"><option value="">' + esc(label(owner)) + '</option>' + options + '</select></label>';
+    }).join('') + '<p>Выберите игрока рядом с героем. ↔ означает обмен на указанного героя.</p>';
+    if (focus) panel.querySelector('[data-assign="' + focus + '"]')?.focus({ preventScroll: true });
+  }
+
+  $('#hero-owners').addEventListener('change', async event => {
+    const select = event.target;
+    if (!select.value) return;
+    const response = await emit('assign-hero', {
+      character: select.dataset.assign, from: select.dataset.from, to: select.selectedOptions[0].dataset.to,
+      swap: select.selectedOptions[0].dataset.swap || null
+    });
+    if (!response?.ok) { renderOwners(); toast(response?.error || 'Не удалось передать героя'); }
+  });
+
   function renderLobby() {
+    renderOwners();
     $('#game-hints').open = false;
     const user = controller();
     setScreen('lobby'); $('#lobby-code').textContent = state.code; $('#player-count').textContent = `${state.lobbyPlayers.length} / 4`;

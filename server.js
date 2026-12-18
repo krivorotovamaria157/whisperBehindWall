@@ -307,7 +307,37 @@ function movePiece(game, actor, route) {
   actor.position = route[route.length - 1];
   if (route.length > 1) game.movement = { actor, route };
 }
+// Keep player references across socket changes. Rebalance only when the lobby changes.
+function balanceHeroes(game) {
+  const team = controllers(game);
+  const owners = game.owners;
+  const count = user => [...owners.values()].filter(owner => owner === user).length;
+  let changed = false;
+  for (const [id, owner] of owners) {
+    if (!team.includes(owner) || !game.teamCharacters.includes(id)) {
+      owners.delete(id);
+      changed = true;
+    }
+  }
+  if (!team.length) return;
+  for (const id of game.teamCharacters) {
+    if (owners.has(id)) continue;
+    owners.set(id, team.reduce((a, b) => count(a) <= count(b) ? a : b));
+    changed = true;
+  }
+  for (const user of team) {
+    if (count(user)) continue;
+    const donor = team.find(p => count(p) > 1);
+    if (!donor) break;
+    const id = game.teamCharacters.find((id, i) => i > 0 && owners.get(id) === donor);
+    owners.set(id, user);
+    changed = true;
+  }
+  if (changed) for (const user of team) user.ready = false;
+}
+
 function broadcast(game) {
+  if (game.status === 'lobby') balanceHeroes(game);
   const movement = game.movement;
   delete game.movement;
   for (const player of game.users.values()) {
@@ -328,11 +358,15 @@ function broadcast(game) {
       ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
         : isMonster && game.status !== 'ended' ? {} : { position: p.position })
     }));
-    const lobbyPlayers = [...game.users.values()].map(user => ({
-      id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
-      character: user.role === 'monster' ? user.character : game.teamCharacters[0],
-      characterName: user.role === 'monster' ? killerCatalog[user.character]?.name : 'Команда из трёх героев'
-    }));
+    const lobbyPlayers = [...game.users.values()].map(user => {
+      const characters = game.teamCharacters.filter(id => game.owners.get(id) === user);
+      return {
+        characters,
+        id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
+        character: user.role === 'monster' ? user.character : characters[0],
+        characterName: user.role === 'monster' ? killerCatalog[user.character]?.name : characters.map(id => survivorCatalog[id].name.split(' ')[0]).join(' · ') || 'Нет героя'
+      };
+    });
     const view = {
       ...variantView(game, player, killer),
       code: game.code, hostId: game.hostId, status: game.status, phase: game.phase,
@@ -1158,7 +1192,7 @@ io.on('connection', socket => {
     const gameCode = code(); const player = makePlayer(socket, data?.name, role);
     const game = {
       code: gameCode, hostId: socket.id, status: 'lobby', phase: 'lobby', round: 1,
-      users: new Map([[socket.id, player]]), players: new Map(), teamCharacters: ['anna', 'william', 'marco'], difficulty: 0, plans: false, crossroads: false,
+      users: new Map([[socket.id, player]]), players: new Map(), owners: new Map(), teamCharacters: ['anna', 'william', 'marco'], difficulty: 0, plans: false, crossroads: false,
       log: [], noises: [], keysFound: 0,
       killerHidden: false, pendingReveal: null, pendingRevealTarget: null, lastKnownKillerPosition: secret,
       barricades: new Map(), traps: new Set(), flare: false,
@@ -1238,6 +1272,25 @@ io.on('connection', socket => {
     }
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
   });
+  socket.on('assign-hero', (data, callback) => {
+    const { game, player } = locate(socket);
+    if (!game || game.status !== 'lobby' || player.role !== 'survivor' || game.teamCharacters.length !== 3)
+      return fail(callback, 'Распределять героев могут выжившие в лобби после выбора всей команды.');
+    const { character, from, to, swap } = data || {};
+    const owner = game.owners.get(character);
+    const target = game.users.get(to);
+    if (!owner || owner.id !== from || target?.role !== 'survivor' || target === owner ||
+        (player !== owner && player !== target))
+      return fail(callback, 'Распределение изменилось. Проверьте выбор героев.');
+    const single = [...game.owners.values()].filter(user => user === owner).length === 1;
+    if (single ? game.owners.get(swap) !== target : swap != null)
+      return fail(callback, 'У каждого игрока должен остаться хотя бы один герой.');
+    if (single) game.owners.set(swap, owner);
+    game.owners.set(character, target);
+    for (const user of controllers(game)) user.ready = false;
+    if (typeof callback === 'function') callback({ ok: true });
+    broadcast(game);
+  });
   socket.on('set-variants', (data, callback) => {
     const { game, player } = locate(socket);
     if (!game || game.status !== 'lobby' || player.id !== game.hostId ||
@@ -1264,13 +1317,16 @@ io.on('connection', socket => {
     if (!killer || teamControllers.length < 1 || teamControllers.length > 3) return fail(callback, 'Нужны один убийца и 1–3 игрока на стороне выживших.');
     if (![...game.users.values()].every(p => p.ready && p.connected)) return fail(callback, 'Все игроки должны быть готовы и на связи.');
     if (game.teamCharacters.length !== 3 || new Set(game.teamCharacters).size !== 3) return fail(callback, 'Выберите ровно трёх разных выживших.');
+    if (game.teamCharacters.some(id => !teamControllers.includes(game.owners.get(id))) ||
+        teamControllers.some(user => ![...game.owners.values()].includes(user)))
+      return fail(callback, 'Распределите героев между всеми выжившими.');
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
     killer.position = secret; killer.hand = game.killerDeck.splice(0, 2); game.lastKnownKillerPosition = secret;
     game.players = new Map([[killer.id, killer]]);
     for (const user of teamControllers) { user.heroIds = []; user.activeHeroId = null; }
-    game.teamCharacters.forEach((character, index) => {
-      const owner = teamControllers[index % teamControllers.length];
+    game.teamCharacters.forEach(character => {
+      const owner = game.owners.get(character);
       const hero = makeHero(character, owner.id);
       game.players.set(hero.id, hero);
       owner.heroIds.push(hero.id); if (!owner.activeHeroId) owner.activeHeroId = hero.id;

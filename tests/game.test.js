@@ -193,6 +193,45 @@ test('лобби: в дуэли один игрок управляет ровн�
   assert.equal(m.survivor.latest.players.length, 4);
 });
 
+test('Игроки меняются героями и передают второго героя до старта', async () => {
+  const a = client(), b = client(), k = client();
+  const { code } = await emit(a, 'create-game', { role: 'survivor' });
+  const ticket = await emit(b, 'join-game', { code, role: 'survivor' });
+  await emit(k, 'join-game', { code, role: 'monster' });
+  for (const p of [a,b,k]) await emit(p, 'toggle-ready');
+  const move = { character: 'william', from: b.id, to: a.id };
+  assert.equal((await emit(a, 'assign-hero', move)).ok, false);
+  assert.equal((await emit(k, 'assign-hero', { ...move, swap: 'anna' })).ok, false);
+  assert.equal((await emit(b, 'assign-hero', { ...move, swap: 'anna' })).ok, true);
+  assert.equal((await emit(a, 'start-game')).ok, false);
+  assert.equal((await emit(a, 'assign-hero', { character: 'marco', from: a.id, to: b.id })).ok, true);
+  assert.equal((await emit(b, 'assign-hero', { character: 'marco', from: a.id, to: b.id })).ok, false);
+  b.close();
+  const restored = client();
+  assert.equal((await emit(restored, 'resume-game', ticket)).ok, true);
+  const lobby = await waitFor(restored, state => state?.status === 'lobby');
+  assert.deepEqual(lobby.lobbyPlayers.find(p => p.id === restored.id).characters, ['anna','marco']);
+  for (const p of [a,restored]) await emit(p, 'toggle-ready');
+  assert.equal((await emit(a, 'start-game')).ok, true);
+  assert.deepEqual((await waitFor(a, s => s?.status === 'playing')).controlledIds, ['hero-william']);
+  assert.deepEqual((await waitFor(restored, s => s?.status === 'playing')).controlledIds, ['hero-anna','hero-marco']);
+  assert.equal((await emit(a, 'assign-hero', { character: 'anna', from: restored.id, to: a.id })).ok, false);
+});
+
+test('Три игрока выбирают по герою, замена в составе сохраняет остальные назначения', async () => {
+  const a = client(), b = client(), c = client(), k = client();
+  const { code } = await emit(a, 'create-game', { role: 'survivor' });
+  for (const p of [b,c,k]) await emit(p, 'join-game', { code, role: p === k ? 'monster' : 'survivor' });
+  const swap = { character: 'marco', from: c.id, to: a.id, swap: 'anna' };
+  assert.equal((await emit(b, 'assign-hero', swap)).ok, false);
+  assert.equal((await emit(a, 'assign-hero', swap)).ok, true);
+  for (const character of ['william','sofia']) await emit(b, 'select-character', { character });
+  for (const p of [a,b,c,k]) await emit(p, 'toggle-ready');
+  assert.equal((await emit(a, 'start-game')).ok, true);
+  for (const [p,id] of [[a,'marco'],[b,'sofia'],[c,'anna']])
+    assert.deepEqual((await waitFor(p, s => s?.status === 'playing')).controlledIds, ['hero-' + id]);
+});
+
 test('три героя распределяются между двумя игроками команды', async () => {
   const m = await match(2, { team: ['sofia', 'johnson', 'marco'] });
   assert.equal(m.survivors[0].latest.controlledIds.length, 2);
