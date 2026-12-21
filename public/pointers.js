@@ -77,12 +77,17 @@ window.installGamePointers = function (socket, getState, secretMove) {
     const anchored = box?.width && box.height && px >= 0 && px < innerWidth && py >= 0 && py < innerHeight &&
       (!map || (px >= bounds.left && px <= bounds.right && py >= bounds.top && py <= bounds.bottom));
     const fallback = !anchored;
-    const index = [...markers.values()].indexOf(marker);
+    const index = marker.slot;
     node.classList.toggle('docked', fallback);
-    node.classList.toggle('left', anchored && px > innerWidth - 196);
+
     node.classList.toggle('above', anchored && py > innerHeight - 52);
     const label = kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
     node.lastElementChild.textContent = name + (fallback ? ' · ' + label : '');
+    // Keep the tip on the target while fitting the name inside narrow viewports.
+    const tag = node.lastElementChild;
+    const width = tag.offsetWidth;
+    const offset = px + 13 + width <= innerWidth - 4 ? 13 : Math.max(4 - px, -width - 4);
+    tag.style.left = fallback ? '' : offset + 'px';
     node.style.transform = 'translate3d(' + (anchored ? px : 12) + 'px,' + (anchored ? py : 74 + index * 36) + 'px,0)';
   }
   socket.on('game-pointer', data => {
@@ -97,7 +102,10 @@ window.installGamePointers = function (socket, getState, secretMove) {
       node.setAttribute('aria-hidden', 'true');
       node.innerHTML = '<svg width="21" height="25" viewBox="0 0 21 25"><path d="M1 1L19 14 11 15 6 23Z" stroke="#131714" stroke-width="1.5" fill="currentColor"/></svg><span></span>';
       document.body.append(node);
-      marker = { node, name: user.name };
+      const occupied = new Set([...markers.values()].map(m => m.slot));
+      let slot = 0;
+      while (occupied.has(slot)) slot++;
+      marker = { node, name: user.name, slot };
       markers.set(user.id, marker);
     }
     marker.data = data;
