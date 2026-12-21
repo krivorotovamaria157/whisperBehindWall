@@ -1237,7 +1237,7 @@
     return `<div class="choice-panel payment" data-cost="${cost}">
       <strong role="status">${title} · <span data-count></span></strong>
       ${card ? '<p class="payment-effect">' + esc(card.text) + '</p>' : ''}
-      <p>Цена карт для сброса не важна. Их эффекты не сработают.</p>
+      <p>${cost === 1 ? 'Выберите одну карту для сброса. Чтобы заменить её, нажмите на другую.' : 'Выберите карты для сброса. Чтобы заменить карту, сначала снимите с неё отметку.'} Цена и эффекты сброшенных карт не учитываются.</p>
       ${choices}
       <div class="payment-controls"><button type="button" data-cancel-payment>Отмена</button>
       <button class="choice-confirm" ${discard ? 'data-pay-discard' : needsTarget ? 'data-show-targets' : 'data-confirm-card'}>
@@ -1250,7 +1250,7 @@
     const cost = Number(panel.dataset.cost);
     const count = panel.querySelectorAll('input:checked').length;
     panel.querySelector('[data-count]').textContent = count + '/' + cost;
-    for (const input of panel.querySelectorAll('input')) input.disabled = !input.checked && count >= cost;
+    for (const input of panel.querySelectorAll('input')) input.disabled = cost > 1 && !input.checked && count >= cost;
     const confirm = panel.querySelector('.choice-confirm');
     confirm.dataset.readyLabel ||= confirm.textContent.trim();
     confirm.disabled = count !== cost;
@@ -1661,6 +1661,12 @@
     if (!pendingAction) return;
     if (event.target.matches('[data-cost-choice]')) {
       const field = event.target.dataset.costChoice;
+      const panel = event.target.closest('.payment');
+      if (panel.dataset.cost === '1' && event.target.checked) {
+        for (const other of panel.querySelectorAll('[data-cost-choice]:checked')) {
+          if (other !== event.target) other.checked = false;
+        }
+      }
       pendingAction[field] = $$('#choice-panels [data-cost-choice]:checked').filter(input => input.dataset.costChoice === field).map(input => input.value);
       updatePayment();
     }

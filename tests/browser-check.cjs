@@ -429,7 +429,8 @@ async function phase(page, text) {
   const sense = pool.find(card => card.kind === 'sense');
   const vanish = pool.find(card => card.kind === 'vanish');
   const payment = pool.find(card => card !== sense && card !== vanish);
-  hunter.hand = [sense, vanish, payment];
+  const alternate = { ...require('../public/content').cards.soul, kind: 'soul', uid: 'browser-alternate' };
+  hunter.hand = [sense, vanish, payment, alternate];
   game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
   await supply(survivor, game, true); await phase(killer, 'Ход убийцы');
   assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
@@ -462,7 +463,13 @@ async function phase(page, text) {
   for (const cancel of ['button', 'keyboard']) {
     await killer.click('[data-kind="vanish"]');
     assert.match(await killer.locator('.payment .choice-confirm').innerText(), /ещё 1 карту/);
-    await killer.check('[data-cost-choice="paymentIds"]');
+    const options = killer.locator('[data-cost-choice="paymentIds"]');
+    await options.first().check();
+    await options.last().check();
+    assert.equal(await options.first().isChecked(), false);
+    assert.equal(await options.last().isChecked(), true);
+    assert.equal(await killer.locator('.payment [data-count]').textContent(), '1/1');
+    assert(hunter.hand.includes(payment) && hunter.hand.includes(alternate));
     if (cancel === 'button') await killer.click('[data-cancel-payment]');
     else await killer.keyboard.press('Escape');
     assert.equal(await killer.locator('.payment').count(), 0);
@@ -470,6 +477,7 @@ async function phase(page, text) {
     assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
   }
   await killer.click('[data-kind="vanish"]');
+  await killer.check('[data-cost-choice="paymentIds"][value="browser-alternate"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
   assert(await killer.locator('[data-show-targets]').isEnabled());
   await killer.click('[data-show-targets]');
@@ -479,6 +487,8 @@ async function phase(page, text) {
   assert.equal(await survivor.locator('.flight-echo').count(), 0);
   assert(!await survivor.evaluate(() => window.mapEffects.includes('vanish')));
   assert.equal(game.pendingHandDiscard, false);
+  assert(hunter.hand.includes(alternate) && !hunter.hand.includes(payment));
+  hunter.hand.splice(hunter.hand.indexOf(alternate), 1); // Remove the test-only payment option.
   await survivor.screenshot({ path: path.join(artifacts, 'survivor-stealth.png'), fullPage: true });
   assert.equal(await survivor.locator('.killer-token:not(.last-seen)').count(), 0);
   assert.equal(await survivor.locator('.killer-token.last-seen b').textContent(), '?');
