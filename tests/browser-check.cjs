@@ -38,7 +38,8 @@ async function finishTeam(page, game) {
     }
     if (!hero.freeDone) {
       await selectHero(page, hero);
-      await page.click('[data-action="finish-free"]');
+      await page.waitForSelector('[data-action="finish-free"][aria-keyshortcuts="7"]:enabled');
+      await page.keyboard.press('7');
       await until(() => hero.freeDone, 'Не завершился ход героя');
     }
   }
@@ -266,6 +267,16 @@ async function phase(page, text) {
     assert.equal(await activeToken.getAttribute('data-piece'), sofia.id);
     assert.deepEqual(await survivor.locator('.variant-group h3').allTextContents(), ['Навыки выживших','Навыки убийцы','Планы выживших']);
     assert.equal(await killer.locator('.hero-skills,.hero-plans,[data-turn]').count(), 0);
+    // With no end-turn button, 7 must not trigger the seventh action (instant passage).
+    const triggered = await survivor.evaluate(() => {
+      const clicks = [];
+      const record = e => { clicks.push(e.target.dataset.action); e.stopImmediatePropagation(); };
+      document.addEventListener('click', record, true);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '7', bubbles: true }));
+      document.removeEventListener('click', record, true);
+      return clicks;
+    });
+    assert.deepEqual(triggered, []);
     await survivor.click('[data-action="secret-step"]');
     await survivor.waitForSelector('[data-room="' + to + '"] [data-piece="' + sofia.id + '"]', { state:'attached', timeout:3000 });
     assert.equal(sofia.position, to);

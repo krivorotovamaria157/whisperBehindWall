@@ -965,7 +965,7 @@
       name = warning(noise) + name;
       if (type === 'search') detail += ' · возможен шум';
     }
-    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
+    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
   function cardFace(card, extra = '', inventory = false) {
     const noise = inventory ? itemNoise(card) : drawNoise(card) ? 'Шум при любом выборе' : '';
     if (state.crossroads && card.kind === 'key') card = { ...card, text: 'Личный ключ. Соберите три для побега. Место в рюкзаке не занимает.' };
@@ -1758,7 +1758,17 @@
   $('#deduction-notes').addEventListener('input', event => { if (state) localStorage.setItem(`whisper-notes-${state.code}`, event.target.value.slice(0, 2000)); });
   const requestLeave = () => { if (!state) return; if (state.status === 'playing' && !window.confirm('Покинуть начатую партию? Это завершит игру для всех.')) return; leaveGame(); };
   $('#leave-btn').addEventListener('click', requestLeave); $('#home-btn').addEventListener('click', requestLeave); $('#restart-btn').addEventListener('click', leaveGame);
-  document.addEventListener('keydown', event => { if (rules.open || mixer.open || $('.payment') || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !state || state.status !== 'playing' || !$('#ending').classList.contains('hidden') || event.target.matches('input,textarea')) return; const buttons = $$('#actions [data-action]'), index = Number(event.key) - 1; if (buttons[index] && !buttons[index].disabled) { event.preventDefault(); buttons[index].click(); } });
+  document.addEventListener('keydown', event => {
+    if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        state?.status !== 'playing' || rules.open || mixer.open || $('.payment') ||
+        !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
+    // Extra actions (e.g. a secret passage) must never inherit another button's number.
+    const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
+    if (!button) return;
+    event.preventDefault();
+    button.click();
+  });
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
