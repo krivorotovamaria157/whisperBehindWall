@@ -44,9 +44,18 @@ async function finishTeam(page, game) {
     }
   }
 }
-async function supply(page, game) {
+async function supply(page, game, checkReplacement = false) {
   await finishTeam(page, game);
   const target = heroes(game)[0];
+  const inventory = target.inventory;
+  if (checkReplacement) {
+    // A pair of keys bypasses the backpack limit. Guarantee a replaceable draw.
+    const deck = game.equipmentDeck;
+    const itemIndex = deck.findIndex(card => card.kind !== 'key');
+    assert(itemIndex >= 0);
+    deck.unshift(...deck.splice(itemIndex, 1));
+    target.inventory = deck.slice(2).filter(card => card.kind !== 'key').slice(0, 3);
+  }
   await page.waitForSelector(`[data-action="equip:${target.id}"]`);
   assert.equal(await page.locator('.your-turn #action-status').textContent(), 'Выберите получателя');
   assert.equal(game.supplyChoices.length, 0, 'Карты открылись до выбора получателя');
@@ -56,6 +65,23 @@ async function supply(page, game) {
   assert.equal(game.equipmentTargetId, target.id);
   assert.equal(game.supplyChoices.length, 2);
   assert.equal(await page.locator('#actions .item-card.just-drawn').count(), 2);
+  if (checkReplacement) {
+    const index = game.supplyChoices.findIndex(card => card.kind !== 'key');
+    assert(index >= 0);
+    const pick = page.locator('[data-supply="' + index + '"]');
+    for (const keyboard of [true, false]) {
+      await pick.click();
+      await page.waitForSelector('[data-cancel-swap]');
+      assert.equal(await page.locator('[data-drop]').count(), 3);
+      if (keyboard) await page.keyboard.press('Escape');
+      else await page.click('[data-cancel-swap]');
+      assert(await pick.evaluate(el => el === document.activeElement));
+      assert.equal(await page.locator('[data-drop]').count(), 0);
+      assert.equal(game.phase, 'equipment');
+      assert.equal(game.supplyChoices.length, 2);
+    }
+    target.inventory = inventory;
+  }
   await page.click('[data-action="supply-skip"]');
 }
 async function phase(page, text) {
@@ -405,7 +431,7 @@ async function phase(page, text) {
   const payment = pool.find(card => card !== sense && card !== vanish);
   hunter.hand = [sense, vanish, payment];
   game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
-  await supply(survivor, game); await phase(killer, 'Ход убийцы');
+  await supply(survivor, game, true); await phase(killer, 'Ход убийцы');
   assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
   assert.match(await killer.locator('[data-kind="vanish"] .card-reason').first().textContent(), /После двух действий/);
   assert.equal(await killer.locator('[data-kind="sense"] .card-reason').count(), 0);

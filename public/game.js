@@ -879,6 +879,11 @@
   }
   $('#map-cancel').addEventListener('click', cancelTarget);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && $('[data-cancel-swap]') &&
+        !$('dialog[open]') && !event.target.matches('input,textarea,select')) {
+      event.preventDefault();
+      return setReplacement(null);
+    }
     if (event.key === 'Escape' && !event.defaultPrevented && $('.payment') && !$('dialog[open]') &&
         !event.target.matches('textarea,select,input:not([data-cost-choice])')) {
       event.preventDefault();
@@ -1021,10 +1026,17 @@
     }
   }
   function setReplacement(choice) {
+    const previous = supplyChoice;
     supplyChoice = choice;
     renderActions();
-    const target = choice === null ? $('#action-heading') : $('#inventory');
-    focusChoice(target);
+    if (choice !== null) return focusChoice($('#inventory'));
+    const source = previous === -2 ? '[data-action="keep-search"]' :
+      typeof previous === 'number' ? '[data-supply="' + previous + '"]' :
+      '[data-action="marco:' + previous.kind + '"]';
+    const button = $('#actions ' + source);
+    if (!button || button.disabled) return focusChoice($('#action-heading'));
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   function renderReplacement() {
     const incoming = supplyChoice === -2 ? state.pendingSearch?.name :
@@ -1034,7 +1046,7 @@
     $('#inventory').innerHTML = `<div class="swap-heading">
       <strong>Рюкзак полон · ${esc(hero.characterName)} · ${hero.inventory.length}/${hero.maxSlots}</strong>
       <p>Чтобы взять «${esc(incoming)}», выберите одну карту для сброса.</p>
-      <button type="button" data-cancel-swap>Назад без замены</button></div>
+      <button type="button" data-cancel-swap aria-keyshortcuts="Escape">Назад без замены · Esc</button></div>
       <div class="inventory-items">${hero.inventory.map((card, index) =>
         `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">
           <button data-drop="${index}">Сбросить «${esc(card.name)}» и взять «${esc(incoming)}»</button>
@@ -1789,7 +1801,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
