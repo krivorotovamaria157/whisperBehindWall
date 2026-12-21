@@ -336,6 +336,17 @@ async function phase(page, text) {
     const piece = view.querySelector('.map-room.current .killer-token').getBoundingClientRect();
     return piece.left >= rect.left && piece.right <= rect.right && piece.top >= rect.top && piece.bottom <= rect.bottom;
   });
+  assert(await survivor.locator('#map-pan').isHidden());
+  await killer.waitForSelector('#map-pan:visible');
+  const currentRoom = await killer.locator('.map-room.current').getAttribute('data-room');
+  await killer.locator('#map-range').press('Home');
+  await killer.waitForSelector('#pan-left:disabled');
+  await killer.click('#pan-right');
+  await killer.waitForSelector('#pan-left:enabled');
+  await killer.locator('#map-range').press('End');
+  await killer.waitForSelector('#pan-right:disabled');
+  assert.equal(await killer.locator('.map-room.current').getAttribute('data-room'), currentRoom);
+  await killer.click('#map-center');
   await killer.click('#map-zoom');
   assert(await killerInView(), 'Zoom must keep the killer visible');
   for (const page of [survivor, killer]) {

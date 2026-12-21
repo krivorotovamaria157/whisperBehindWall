@@ -797,3 +797,12 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 .pointer-pulse{position:fixed;pointer-events:none;z-index:8999;width:36px;height:36px;margin:-18px;border:3px solid currentColor;border-radius:50%;animation:pointer-pulse .48s ease-out forwards}
 @keyframes pointer-pulse{from{transform:scale(.25);opacity:1}to{transform:scale(1.35);opacity:0}}
 @media(prefers-reduced-motion:reduce){.remote-pointer{transition:none}.pointer-pulse{animation:none}}
+
+#map-pan:not([hidden]){display:flex;align-items:center;gap:12px;margin:6px 0}
+#map-pan button{flex:0 0 44px;height:44px;background:#1a251e;border:1px solid var(--line);border-radius:5px;color:var(--amber-light);font:22px Arial,sans-serif}
+#map-pan button:disabled{opacity:.42}
+#map-pan button:enabled:hover{border-color:var(--amber)}
+#map-range{appearance:none;border:0;padding:0;min-width:0;flex:1;margin:0;height:44px;cursor:ew-resize;background:linear-gradient(#41483b,#41483b) center/100% 5px no-repeat}
+#map-range::-webkit-slider-thumb{appearance:none;width:var(--extent);height:12px;border:1px solid #e6cd91;border-radius:8px;background:#bc995c}
+#map-range::-moz-range-thumb{width:var(--extent);height:12px;border:1px solid #e6cd91;border-radius:8px;background:#bc995c}
+#map-range:focus-visible{outline:2px solid var(--amber);outline-offset:1px}

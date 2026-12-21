@@ -415,6 +415,34 @@
     if (button) jumpToSection(button.dataset.jump);
   });
   const mapView = $('#map-viewport');
+  const mapPan = $('#map-pan'), mapRange = $('#map-range');
+  function syncMapPan() {
+    const limit = mapView.scrollWidth - mapView.clientWidth;
+    mapPan.hidden = limit <= 1;
+    if (mapPan.hidden) return;
+    const left = Math.round(mapView.scrollLeft);
+    mapRange.value = Math.round(left / limit * 100);
+    mapRange.style.setProperty('--extent', Math.round(mapView.clientWidth / mapView.scrollWidth * 100) + '%');
+    const side = left <= 1 ? 'Левый край' : left >= limit - 1 ? 'Правый край' : mapRange.value + '%';
+    mapRange.setAttribute('aria-valuetext', side);
+    $('#pan-left').disabled = left <= 1;
+    $('#pan-right').disabled = left >= limit - 1;
+  }
+  mapView.addEventListener('scroll', syncMapPan, { passive: true });
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(syncMapPan);
+    observer.observe(mapView);
+    observer.observe($('#manor-map'));
+  } else window.addEventListener('resize', syncMapPan);
+  mapRange.addEventListener('input', () => {
+    mapView.scrollLeft = (mapView.scrollWidth - mapView.clientWidth) * mapRange.valueAsNumber / 100;
+  });
+  for (const [id, direction] of [['pan-left', -1], ['pan-right', 1]]) {
+    $('#' + id).addEventListener('click', () => {
+      mapView.scrollBy({ left: direction * mapView.clientWidth * .72,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
   function centerPosition(behavior = 'instant') {
     trackingPiece = null;
     const room = $('.map-room.current');
