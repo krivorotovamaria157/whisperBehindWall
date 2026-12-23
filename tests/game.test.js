@@ -246,9 +246,9 @@ test('Курсор виден только выжившим своей комн�
   };
   await send(m.killer, point);
   await send(a, { ...point, x: -1 });
-  await send(a, { ...point, playerId: 'spoofed' });
+  await send(a, { ...point, playerId: 'spoofed', preview: 'k2' });
   await waitFor(b, () => received.length);
-  assert.deepEqual(received, [{ ...point, playerId: a.id }]);
+  assert.deepEqual(received, [{ ...point, playerId: a.id, route: ['k1','k2'] }]);
   m.game.actingHeroId = m.game.users.get(b.id).activeHeroId;
   await send(a, point);
   m.game.actingHeroId = null;
@@ -1408,4 +1408,20 @@ test('Hero and killer first-defense bonuses expire together', async () => {
     assert.equal(m.game.lastCombat.itemBonus, turn ? 0 : 2);
     if (!turn) assert.ok((await emit(m.survivor, 'game-action', { type: 'skip-escape' })).ok);
   }
+});
+
+test('Маршруты и статистика появляются только после окончания партии', async () => {
+  const m = await match();
+  const [hero] = players(m.game, 'survivor');
+  await act(m, hero, { type:'move', roomId:'k2' });
+  for (const socket of [m.survivor,m.killer]) {
+    const view = await waitFor(socket,s => s?.status === 'playing');
+    assert.equal(view.report, undefined);
+  }
+  await emit(m.killer,'leave-game');
+  const end = await waitFor(m.survivor,s => s?.status === 'ended');
+  assert.equal(end.report.actors.length,4);
+  assert.equal(end.report.actors.find(a => a.id === hero.id).steps,1);
+  assert.deepEqual(end.report.routes[0].route,['k1','k2']);
+  assert.ok(end.report.seconds >= 0);
 });

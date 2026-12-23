@@ -806,3 +806,84 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #map-range::-webkit-slider-thumb{appearance:none;width:var(--extent);height:12px;border:1px solid #e6cd91;border-radius:8px;background:#bc995c}
 #map-range::-moz-range-thumb{width:var(--extent);height:12px;border:1px solid #e6cd91;border-radius:8px;background:#bc995c}
 #map-range:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+
+/* Event cards are overlays. Only the dismiss control receives pointer input. */
+#scene:not([hidden]){
+  position:fixed;z-index:80;bottom:18px;left:16px;width:min(430px,calc(100vw - 32px));pointer-events:none;
+  --trim:#e5bc77;--glow:#695328;overflow:hidden;border:1px solid var(--trim);border-radius:8px;
+  color:#fff1d2;background:radial-gradient(ellipse at 0 0,var(--glow),transparent 72%),#101914fa;
+  box-shadow:0 12px 35px #000b,inset 0 0 0 4px #0003;animation:deal .26s ease-out
+}
+#scene.danger{--trim:#fa9b77;--glow:#762716}
+#scene.safe{--trim:#b6efd0;--glow:#285d49}
+#scene.chapter{background:linear-gradient(112deg,#0d1815,var(--glow),#0d1815);text-align:center}
+#scene-body{display:flex;align-items:center;gap:12px;padding:14px 42px 14px 14px}
+#scene-body>div{flex:1}
+#scene-body img,#scores img{width:58px;height:76px;object-fit:cover;object-position:center top;border:1px solid #dcb771;border-radius:30px 30px 4px 4px}
+#scene-body small{display:block;color:var(--trim);letter-spacing:.08em;text-transform:uppercase;font:bold 11px/1.3 Arial}
+#scene-body strong{display:block;font:700 19px/1.15 Georgia;margin-top:4px}
+#scene-body p{margin:4px 0 0;font:14px/1.35 Arial;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#scene-body:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--trim);transform-origin:left;animation:drain var(--beat) linear forwards}
+#skip-scene{position:absolute;right:4px;top:4px;pointer-events:auto;background:#0004;border:none;font-size:23px;padding:0;width:36px;height:36px;color:var(--trim)}
+.duel #scene-body{text-align:center}
+.roll{display:flex;justify-content:center;align-items:center;gap:5px;margin:6px auto}
+.roll b{background:#ffedc5;border-radius:5px;box-shadow:0 3px #a68350;width:28px;color:#27180e;font:bold 20px/28px Georgia;animation:tumble .35s ease-out calc(var(--i)*65ms) backwards}
+.duel strong{animation:verdict .2s .48s backwards}
+@keyframes verdict{from{opacity:0;transform:scale(1.15)}}
+@keyframes tumble{from{opacity:0;transform:translateY(-18px) rotate(220deg)}}
+@keyframes deal{from{opacity:0;transform:perspective(500px) rotateY(24deg) translateY(14px)}}
+@keyframes drain{to{transform:scaleX(0)}}
+.manor-air{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;box-shadow:inset 0 0 75px rgba(0,0,0,var(--dread,.05));transition:box-shadow 1.6s}
+.night-hunt .manor-air{box-shadow:inset 0 0 96px rgba(116,12,4,var(--dread,.1))}
+.manor-air:before,.manor-air:after{content:"";position:absolute;inset:-10%;background:radial-gradient(ellipse at 33% 29%,#ffb54133,transparent 11%),radial-gradient(ellipse at 68% 63%,#ffcc6538,transparent 12%);animation:flicker 3.7s ease-in-out infinite alternate}
+.manor-air:after{background:radial-gradient(ellipse at 36% 80%,#cde9e21c,transparent 44%);animation:mist 17s ease-in-out infinite alternate}
+@keyframes flicker{0%,68%{opacity:.22}55%,100%{opacity:.85}70%{opacity:.53}}
+@keyframes mist{from{transform:translateX(-22%)}to{transform:translateX(33%)}}
+.still-manor .manor-air{display:none}
+.walk-trail.ally-route{stroke:#99fff1;stroke-width:3;stroke-dasharray:6 4;opacity:1;animation:none;pointer-events:none;filter:drop-shadow(0 1px 2px #071a17)}
+.mix-panel{max-height:calc(100dvh - 76px);overflow:auto}
+#scene-speed{display:block;width:100%;margin:5px 0 14px;padding:8px;background:#102019;color:#ffdea3;border:1px solid #91754d}
+.item-card[data-pointer-item]{cursor:zoom-in}
+.item-card .inspect-item{font:700 13px Arial;color:#493317;background:none;border:0;border-bottom:1px solid;padding:5px 0;min-height:32px;margin:4px 0 0;position:relative;z-index:1}
+.item-card:focus-within,.item-card[data-pointer-item]:hover{outline:2px solid #ffe4a3}
+#inspection{width:min(590px,94vw);max-height:90dvh;padding:0;color:#f6e8cd;background:#14241e;border:1px solid #bb955b;border-radius:10px;overflow:auto;box-shadow:0 16px 70px #000b}
+#inspection::backdrop{background:#050904bd}
+#inspection header{display:flex;gap:10px;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:3;background:#15241f;padding:10px 16px;border-bottom:1px solid #baa06177}
+#inspection h2{margin:0;font:700 23px Georgia;color:#f5d399}
+#inspection-close{font-size:22px;width:40px;padding:0}
+#inspection-body{padding:14px 16px;line-height:1.45}
+#inspection .inspect-item{display:none}
+#inspection .item-card{grid-template-columns:35% 1fr;cursor:auto;min-height:170px}
+#inspection .card-description{font-size:16px}
+#inspection .item-art{min-height:130px}
+.pair-info{padding:12px;border-left:3px solid #d5ab62;background:#ffcd7312;color:#ffde9e}
+#route-film{background:url('/assets/official/manor-board.webp') center/100% 100%;max-width:445px;margin:auto}
+#route-film svg{display:block;width:100%;background:#0003}
+.replay-control,#scores article{display:flex;align-items:center;gap:12px}
+#replay-step{accent-color:#e4bf79;min-width:0;flex:1;height:38px;cursor:pointer}
+#scores article{border-top:1px solid #dbc39340;padding:10px 0}
+#scores p,#inspection-body>p{margin:4px 0 10px}
+#scores p{font-size:14px}
+#scores strong{color:#ffdc95}
+#scores img{width:46px;height:59px}
+@media(max-width:700px){
+  #scene:not([hidden]){bottom:auto;top:60px;left:8px;width:calc(100vw - 16px)}
+  #scene-body{padding:10px 39px 10px 9px;gap:7px}
+  #scene-body img{width:38px;height:53px}
+  #scene-body strong{font-size:16px}
+  #scene-body p{font-size:13px;-webkit-line-clamp:2}
+  #inspection .item-card{grid-template-columns:1fr}
+  #inspection .item-art{background-size:contain;background-repeat:no-repeat}
+}
+@media(prefers-reduced-motion:reduce){
+  #scene,#scene *,#scene-body:after,.manor-air:before,.manor-air:after{animation:none!important}
+}
+
+#scene.handoff #scene-body{text-align:center}
+@media(prefers-reduced-motion:no-preference){
+  .handoff strong{animation:deliver .5s ease-out}
+  @keyframes deliver{from{transform:translateX(-22%);opacity:0}}
+}
+#inspection button:not(.inspect-item){color:#ffe2ae;border:1px solid #977b4c;background:#293931;border-radius:5px;min-height:40px}
+#inspection button:disabled{opacity:.55}
+#inspection button:enabled:hover{background:#46523d}

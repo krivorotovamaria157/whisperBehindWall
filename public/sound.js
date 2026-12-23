@@ -101,9 +101,31 @@ window.WhisperSound = (() => {
     timer = setInterval(scheduleMusic, 500);
   }
 
+  let breeze;
+  const airSlider = document.querySelector('#mix-air');
+  airSlider.value = localStorage.getItem('whisper-air') ?? 32;
+  function refreshAir() {
+    document.querySelector('#air-value').textContent = airSlider.value + '%';
+    if (!context) return;
+    if (!breeze) {
+      const wind = context.createBufferSource(), filter = context.createBiquadFilter();
+      const sway = context.createOscillator(), depth = context.createGain();
+      wind.buffer = noise; wind.loop = true;
+      filter.type = 'lowpass'; filter.frequency.value = 340;
+      sway.frequency.value = .095; depth.gain.value = 145;
+      sway.connect(depth).connect(filter.frequency);
+      breeze = context.createGain(); breeze.gain.value = 0;
+      wind.connect(filter).connect(breeze).connect(master);
+      wind.start(); sway.start();
+    }
+    breeze.gain.setTargetAtTime(inGame && enabled && !document.hidden ? airSlider.valueAsNumber * .0012 : 0, context.currentTime, .35);
+  }
+  airSlider.oninput = () => { localStorage.setItem('whisper-air', airSlider.value); refreshAir(); };
+  document.addEventListener('visibilitychange',refreshAir);
+  refreshAir();
   function setGame(active) {
     if (active === inGame) return;
-    inGame = active;
+    inGame = active; refreshAir();
     updateMusic();
   }
 
@@ -138,14 +160,14 @@ window.WhisperSound = (() => {
       duck = context.createGain();
       musicLevel = context.createGain();
       musicLevel.gain.value = volume / defaultVolume;
-      duck.connect(musicLevel).connect(master);
+      duck.connect(musicLevel).connect(master); refreshAir();
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
   }
 
   function setEnabled(value) {
-    enabled = value;
+    enabled = value; refreshAir();
     localStorage.setItem('whisper-sound', enabled ? 'on' : 'off');
     if (context) updateMusic();
     if (enabled) unlock();
@@ -157,9 +179,14 @@ window.WhisperSound = (() => {
     } else play('ready');
   }
 
-  function play(effect, delay = 0) {
+  function play(effect, delay = 0, pan = 0, stride = 0) {
     if (!enabled || !effectsVolume || !context || context.state !== 'running') return;
     const start = context.currentTime + delay;
+    const output = pan && context.createStereoPanner ? context.createStereoPanner() : effectsLevel;
+    if (output !== effectsLevel) {
+      output.pan.value = Math.max(-.85, Math.min(.85, pan));
+      output.connect(effectsLevel);
+    }
 
     // Hold the lower level across overlapping cues, then ease back in.
     if (music) {
@@ -177,7 +204,7 @@ window.WhisperSound = (() => {
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(volume, at + attack);
       gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
-      gain.connect(effectsLevel);
+      gain.connect(output);
       const air = type === 'noise';
       const source = air ? context.createBufferSource() : context.createOscillator();
       const filter = context.createBiquadFilter();
@@ -214,8 +241,8 @@ window.WhisperSound = (() => {
       }
     }
     function footsteps(heavy) {
-      for (const at of [0, heavy ? .39 : .29]) {
-        const heel = (heavy ? 83 : 126) + Math.random() * 12;
+      for (const at of [0, heavy ? .39 : .29 + stride * .012]) {
+        const heel = (heavy ? 83 : 126 + stride * 9) + Math.random() * 12;
         voice('noise', 430, 205, .32, heavy ? .32 : .19, at, .009);
         voice('sine', heel, heel * .72, .29, heavy ? .13 : .067, at, .011);
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
@@ -236,7 +263,7 @@ window.WhisperSound = (() => {
             motor.frequency.linearRampToValueAtTime(hz * ratio, start + i * .105);
             gain.gain.linearRampToValueAtTime(i && i < revs.length - 1 ? .035 + hz * .00034 : 0, start + i * .105);
           });
-          motor.connect(filter).connect(gain).connect(effectsLevel);
+          motor.connect(filter).connect(gain).connect(output);
           voices.add(motor);
           motor.onended = () => voices.delete(motor);
           motor.start(start);
@@ -266,7 +293,7 @@ window.WhisperSound = (() => {
           voice('triangle', 680, 440, .12, .08, at);
         }
         break;
-      case 'move': footsteps(false); break;
+      case 'move': footsteps(false); voice('noise', 970, 360, .18, .045, .17); break;
       case 'hunter': case 'pursuit': footsteps(true); break;
       case 'wild': hit(0, 115); hit(.15, 135); hit(.3, 150); break;
       case 'search': rustle(4, .085, 1700); hit(.32, 235, .09); break;

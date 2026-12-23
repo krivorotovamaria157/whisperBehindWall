@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -142,8 +142,15 @@
     for (const cue of cues) {
       if (cue === 'wound' && delays.has('roar')) delay = Math.max(delay, delays.get('roar') + .8);
       delays.set(cue, delay);
-      sound.play(cue, delay);
-      delay += cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
+      // Only spatialize a source present in this team's state.
+      const actor = next.players.find(p => p.id === next.log.find(e => e.actorId && !previousIds.has(e.id))?.actorId);
+      const noise = next.noises.find(n => !before.noises.some(old => old.id === n.id));
+      const origin = cue === 'noise' ? noise?.roomId :
+        ['victory','defeat','round','level','plan','radio','countdown'].includes(cue) ? null :
+        next.movement?.route.at(-1) || actor?.position || (next.phase === 'monster' ? next.killerPosition : null);
+      const pan = origin ? (roomById(origin).x - .5) * 1.65 : 0;
+      sound.play(cue, delay, pan, Object.keys(CONTENT.survivors).indexOf(actor?.character));
+      delay += cue === 'dice' ? .48 : cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
     }
     window.playMapEffects(before, next, cues, delays);
   }
@@ -566,6 +573,7 @@
     trail.setAttribute('points', path.points.join(' '));
     trail.setAttribute('class', 'walk-trail ' + style);
     $('#connections').append(trail);
+    return trail;
   }
 
   function showMovement(movement) {
@@ -1009,7 +1017,7 @@
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
-    return `<div data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? icon(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}</div></div>`;
+    return `<div data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? icon(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
   function renderPending() {
     if (state.pendingSearch) {
@@ -1647,6 +1655,7 @@
         for (const card of $$('#actions .item-card')) card.classList.add('just-drawn');
       }
     }
+    updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1807,7 +1816,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1818,7 +1827,8 @@
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
+  const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>
-    ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind));
+    ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);
   updateSoundButton(); renderConnections();
 })();

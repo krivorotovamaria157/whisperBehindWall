@@ -1,5 +1,5 @@
 // Match controls by game identity, so different viewport sizes and scroll positions work.
-window.installGamePointers = function (socket, getState, secretMove) {
+window.installGamePointers = function (socket, getState, secretMove, drawPath) {
   const markers = new Map();
   const areas = { map: '#manor-map', team: '#survivor-list', panel: '.action-panel', history: '#history' };
   const labels = { map: 'Карта', room: 'Локация', action: 'Действие', item: 'Карта', cards: 'Карты', hero: 'Герой', panel: 'Действия', team: 'Команда', history: 'Летопись' };
@@ -46,9 +46,12 @@ window.installGamePointers = function (socket, getState, secretMove) {
     const fraction = n => Math.max(0, Math.min(1, n));
     const x = fraction((event.clientX - box.left) / box.width);
     const y = fraction((event.clientY - box.top) / box.height);
+    const hovered = d.moveTo || event.target.closest('.map-room.reachable')?.dataset.room;
+    const preview = hovered && !state.crossroads && user.role === 'survivor' &&
+      document.querySelector('#route-list [data-move-to="' + CSS.escape(hovered) + '"]') ? hovered : undefined;
     last = now;
     visible = true;
-    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click });
+    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click, preview });
   }
   document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') send(e); }, true);
   document.addEventListener('pointerdown', e => { if (e.button === 0) send(e, true); }, true);
@@ -59,6 +62,7 @@ window.installGamePointers = function (socket, getState, secretMove) {
     const marker = markers.get(id);
     if (!marker) return;
     clearTimeout(marker.timer);
+    marker.trail?.remove();
     marker.node.remove();
     markers.delete(id);
   }
@@ -81,8 +85,9 @@ window.installGamePointers = function (socket, getState, secretMove) {
     node.classList.toggle('docked', fallback);
 
     node.classList.toggle('above', anchored && py > innerHeight - 52);
-    const label = kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
-    node.lastElementChild.textContent = name + (fallback ? ' · ' + label : '');
+    const item = kind === 'item' && getState().players.flatMap(p => p.inventory || []).find(c => c.uid === id);
+    const label = item ? item.name : kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
+    node.lastElementChild.textContent = name + (fallback || item ? ' · ' + label : '');
     // Keep the tip on the target while fitting the name inside narrow viewports.
     const tag = node.lastElementChild;
     const width = tag.offsetWidth;
@@ -108,6 +113,10 @@ window.installGamePointers = function (socket, getState, secretMove) {
       marker = { node, name: user.name, slot };
       markers.set(user.id, marker);
     }
+    if (marker.data?.route?.join() !== data.route?.join()) {
+      marker.trail?.remove();
+      marker.trail = data.route?.length > 1 ? drawPath(data.route, 'ally-route') : null;
+    }
     marker.data = data;
     if (data.click) marker.node.style.transition = 'none';
     else marker.node.style.transition = '';
@@ -132,7 +141,7 @@ window.installGamePointers = function (socket, getState, secretMove) {
     for (const [id, marker] of markers) {
       const user = next.lobbyPlayers.find(p => p.id === id);
       if (next.status !== 'playing' || !user?.pointing || (user.role === 'monster' && next.killerHidden)) remove(id);
-      else place(marker);
+      else { marker.trail?.remove(); marker.data.route = null; place(marker); }
     }
   });
   socket.on('session-replaced', () => markers.forEach((_, id) => remove(id)));

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
   <link rel="icon" href="/assets/official/item-key.webp">
-  <link rel="stylesheet" href="/style.css?v=55">
+  <link rel="stylesheet" href="/style.css?v=56">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -16,12 +16,16 @@
       <div class="music-volume">
         <input type="range" id="music-volume" aria-label="Громкость музыки" title="Громкость музыки" min="0" max="100" step="1" value="70">
         <details id="audio-mix">
-          <summary aria-label="Громкость музыки и эффектов" title="Громкость музыки и эффектов"><span id="music-percent">70%</span></summary>
+          <summary aria-label="Звук и карты событий" title="Звук и карты событий"><span id="music-percent">70%</span></summary>
           <div class="mix-panel">
             <label for="mix-music">Музыка <output for="mix-music" id="mix-music-percent"></output></label>
             <input id="mix-music" type="range" min="0" max="100">
             <label for="mix-effects">Звуковые эффекты <output for="mix-effects" id="mix-effects-percent"></output></label>
             <input id="mix-effects" type="range" min="0" max="100">
+            <label for="mix-air">Ветер в особняке <output id="air-value"></output></label>
+            <input id="mix-air" type="range" min="0" max="100">
+            <label for="scene-speed">Карты событий</label>
+            <select id="scene-speed"><option value="off">Выкл.</option><option value="fast">Быстро</option><option value="normal" selected>Обычно</option><option value="film">Кинематографично</option></select>
             <button type="button" id="mix-test">Проверить звук шагов</button>
             <small id="mix-muted" hidden>Включите звук кнопкой с динамиком.</small>
           </div>
@@ -77,7 +81,7 @@
             <div class="hints-body"><div class="objective-note" id="objective-note"></div>
             <div id="variant-info"></div>
           </div></details></div></div><div class="survivor-list" id="survivor-list"></div><div class="round-block"><span>Раунд</span><strong id="round-number">1</strong></div><div class="objective-block"><div><span>Ключи</span><strong id="key-count">0 / 5</strong></div><div><span>Передатчик</span><strong id="radio-count">0 / 5</strong></div><div><span>Сила убийцы</span><strong id="strength-count">5</strong></div></div></div>
-      <div id="ending" class="ending hidden" role="region" aria-live="polite" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
+      <div id="ending" class="ending hidden" role="region" aria-live="polite" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><button id="report-open" class="rules-link">Статистика и повтор</button><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
       <nav class="game-jumps" aria-label="Разделы партии">
         <button data-jump="identity-card"><span>Герой</span><small></small></button>
         <button data-jump="action-heading"><span>Действия</span><small></small></button>
@@ -99,7 +103,7 @@
             <div class="manor-map" id="manor-map">
               <img class="board-image" src="/assets/official/manor-board.webp" alt="Оригинальный план особняка: красная, синяя и зелёная зоны, 15 локаций">
               <svg id="connections" viewBox="0 0 413 320" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="board-detail" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.1" result="soft"/><feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.38" k3="-0.38"/></filter><linearGradient id="wall-red"><stop stop-color="#c7aa81"/><stop offset=".5" stop-color="#6e5243"/><stop offset="1" stop-color="#b59572"/></linearGradient><linearGradient id="wall-blue"><stop stop-color="#9cacaa"/><stop offset=".5" stop-color="#4c696e"/><stop offset="1" stop-color="#8da3a1"/></linearGradient><linearGradient id="wall-green"><stop stop-color="#93a381"/><stop offset=".5" stop-color="#415e4d"/><stop offset="1" stop-color="#819776"/></linearGradient><radialGradient id="room-vignette"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#050b08" stop-opacity=".72"/></radialGradient></defs><g id="connection-lines"></g><g id="barricade-lines"></g></svg>
-              <div id="map-rooms"></div>
+              <div class="manor-air" aria-hidden="true"></div><div id="map-rooms"></div>
             </div>
             </div>
             <div id="map-pan" hidden role="group" aria-label="Обзор карты">
@@ -132,8 +136,10 @@
     <details><summary>На распутье · 4 игрока</summary><p>Соберите 3 личных ключа и начните раунд в К1 или в З5 с планом в своём рюкзаке. Передавайте ключи в одной комнате. У погибшего можно забрать вещи и ключи. Ремонт даёт карту поиска, пока колода не пуста. Спасатели забирают всех уцелевших. Каждая гибель повышает уровень убийцы. При двух погибших убийца тоже побеждает, кроме случая эвакуации по плану.</p></details>
     <details><summary>Есть план!</summary><p>Команда получает два маршрута. После экипировки можно отметить один этап, если герой находится в нужной комнате. Решает игрок первого героя или владелец жетона первого игрока. Смена плана сбрасывает прогресс. Завершённый план даёт награду, а «Эвакуация» сразу завершает партию.</p></details>
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
+  <aside id="scene" hidden><div id="scene-body" role="status"></div><button id="skip-scene" aria-label="Пропустить событие">×</button></aside>
+  <dialog id="inspection" aria-labelledby="inspection-title"><header><h2 id="inspection-title"></h2><button id="inspection-close" aria-label="Закрыть">×</button></header><div id="inspection-body"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/sound.js?v=7"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=2"></script><script src="/game.js?v=58"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/scenes.js?v=1"></script><script src="/sound.js?v=8"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=3"></script><script src="/game.js?v=59"></script>
 </body>
 </html>

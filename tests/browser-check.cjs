@@ -276,6 +276,11 @@ async function phase(page, text) {
   assert.equal(game.users.size, 2);
   assert(!marco.acted && !marco.freeDone, 'Обрыв связи не должен расходовать ход');
   await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
+  await survivor.locator('#inventory .inspect-item').first().click();
+  await survivor.waitForSelector('#inspection[open] .item-card');
+  assert.match(await survivor.innerText('#inspection-body'), /одно ранение/i);
+  await survivor.keyboard.press('Escape');
+  assert.equal(await survivor.locator('#mix-air').count(),1);
   const sofia = heroes(game).find(hero => hero.character === 'sofia');
   // Exercise all four exits via the actual action button, with no board click.
   const hunterForMap = [...game.players.values()].find(p => p.role === 'monster');
@@ -541,7 +546,12 @@ async function phase(page, text) {
   assert.match(await survivor.locator('[data-action="resolve-attack"] .defense-odds').innerText(), /Шанс 0%/);
   assert.equal(await killer.locator('.defense-summary').count(), 0);
   await survivor.screenshot({ path: path.join(artifacts, 'defense.png'), fullPage: true });
+  await survivor.selectOption('#scene-speed','film',{force:true});
   await survivor.click('[data-action="resolve-attack"]');
+  await survivor.waitForSelector('#scene.duel:not([hidden])');
+  assert.deepEqual(await survivor.locator('.roll b').allTextContents(),game.lastCombat.dice.map(String));
+  await survivor.click('#skip-scene');
+  assert.equal(await survivor.isVisible('#scene'),false);
   await survivor.waitForSelector('#combat-result:not(.hidden)');
   for (const page of [survivor, killer]) {
     const panel = page.locator('#combat-result');
@@ -585,6 +595,12 @@ async function phase(page, text) {
   for (const page of [survivor, killer]) {
     await page.waitForSelector('#ending:not(.hidden)');
     await page.locator('#ending').screenshot({path:path.join(artifacts,page === killer ? 'mobile-ending.png' : 'desktop-ending.png'),scale:'css'});
+    await page.click('#report-open');
+    await page.waitForSelector('#scores article');
+    assert.equal(await page.locator('#scores article').count(),4);
+    await page.locator('#replay-step').press('End');
+    await page.waitForSelector('#route-film polyline',{state:'attached'});
+    await page.keyboard.press('Escape');
     assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);
     assert.match(await page.locator('#ending-reason').textContent(), /Холл/);
     assert.equal(await page.locator('[data-turn],.moving-piece').count(), 0);
