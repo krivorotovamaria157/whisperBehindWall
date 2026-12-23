@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { night.clear();  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -623,7 +623,7 @@
       };
       const left = shift(box.left + box.width/2 - view.left, mapView.clientWidth);
       const top = shift(box.top + box.height/2 - view.top, mapView.clientHeight);
-      if (left || top) mapView.scrollBy({left, top, behavior:'instant'});
+      if (left || top) mapView.scrollBy({left:left*.46, top:top*.46, behavior:'instant'});
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -690,8 +690,30 @@
         ? [{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}]
         : [{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}];
       const motion = copy.animate(frames, { duration:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
+      if(walking){
+        // Use the animation clock so interrupted paths do not leave delayed footsteps behind.
+        const gates=walking.frames.filter(f=>f.gate);
+        let next=0;
+        function crossing(){
+          if(!copy.isConnected||motion.playState==='finished'||motion.playState==='idle')return;
+          const time=motion.currentTime-160;
+          const frame=gates[next];
+          if(frame){
+            const left=frame.offset*walking.duration-time;
+            if(left<160)copy.dataset.gate=walking.points[frame.gate].join(',');
+            if(left<=0){
+              const room=roomById(route[++next]);
+              if($('#game').classList.contains('use-space')&&(id!=='killer'||state.killerCharacter!=='ghost'))
+                sound.play('floor-'+room.id,0,(room.x-.5)*1.3);
+              delete copy.dataset.gate;
+            }
+          }
+          if(next<gates.length)requestAnimationFrame(crossing);
+        }
+        requestAnimationFrame(crossing);
+      }
       window.faceTravel(copy,walking); window.animateWalk(copy,walking);
-      if (walking && from.local && document.body.classList.contains('follow')) trackWalk(copy);
+      if (walking && (from.local || document.body.classList.contains('camera')) && document.body.classList.contains('follow')) trackWalk(copy);
       motion.onfinish = motion.oncancel = () => {
         if (trackingPiece === copy) {
           trackingPiece = null;
@@ -1722,7 +1744,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1904,6 +1926,7 @@
   const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
   const roundTools=window.installRound({socket,emit,getState:()=>state,sessionKey,esc,isMonster,me,roomById,toast,doAction,sound});
   const night=window.installNight({socket,getState:()=>state,me,isMonster,roomById,esc,itemNoise,movePath,walkFrames,locateRoom});
+  const studio=window.installStudio({getState:()=>state,me,isMonster,esc,roomById,itemNoise,actionNoise,movePath,pending:()=>pendingAction,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

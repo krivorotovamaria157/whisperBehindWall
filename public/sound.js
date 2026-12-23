@@ -165,7 +165,12 @@ window.WhisperSound = (() => {
     timer = setInterval(scheduleMusic, 500);
   }
 
-  let breeze;
+  let breeze,airFilter,place='';
+  function setPlace(id){
+    place=id||'';
+    const freq={k1:385,k2:475,k3:285,k4:260,k5:224,s1:680,s2:490,s3:625,s4:298,s5:790,z1:890,z2:448,z3:390,z4:1020,z5:740};
+    if(airFilter)airFilter.frequency.setTargetAtTime(freq[place]||340,context.currentTime,.48);
+  }
   const airSlider = document.querySelector('#mix-air');
   airSlider.value = localStorage.getItem('whisper-air') ?? 32;
   function refreshAir() {
@@ -174,8 +179,10 @@ window.WhisperSound = (() => {
     if (!breeze) {
       const wind = context.createBufferSource(), filter = context.createBiquadFilter();
       const sway = context.createOscillator(), depth = context.createGain();
+      airFilter=filter;
       wind.buffer = noise; wind.loop = true;
       filter.type = 'lowpass'; filter.frequency.value = 340;
+      setPlace(place);
       sway.frequency.value = .095; depth.gain.value = 145;
       sway.connect(depth).connect(filter.frequency);
       breeze = context.createGain(); breeze.gain.value = 0;
@@ -265,7 +272,7 @@ window.WhisperSound = (() => {
       }
       output=filter;
     }
-    if (music && !effect.startsWith('room-')) {
+    if (music && !effect.startsWith('room-')&&!effect.startsWith('floor-')) {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
       duck.gain.cancelScheduledValues(now);
@@ -324,6 +331,21 @@ window.WhisperSound = (() => {
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
     }
+    if(effect.startsWith('floor-')){
+      const id=effect.slice(6);
+      if(id[0]==='z'&&id!=='z3'){
+        voice('noise',2450,420,.27,.078,0,.03);
+        voice('noise',1050,320,.24,.046,.16,.05);
+      }else if(['s3','s2','k1','k2'].includes(id)){
+        voice('triangle',348,163,.115,.051);
+        voice('noise',1820,240,.12,.068);
+        voice('sine',200,125,.18,.018,.12);
+      }else{
+        voice('triangle',182,97,.21,.038);
+        voice('noise',550,1210,.38,.064,.03,.098);
+      }
+      return;
+    }
     if(effect.startsWith('room-')){
       const tones={k1:[122,183],k2:[470,704],k3:[84,101],k4:[250,247],k5:[158,236],
         s1:[72,145],s2:[608,910],s3:[502,756],s4:[121,107],s5:[350,348],
@@ -331,6 +353,12 @@ window.WhisperSound = (() => {
       const id=effect.slice(5),[a,b]=tones[id]||[];
       const level=airSlider.valueAsNumber*.00052;
       if(!level||!a)return;
+      if(id==='k1')for(let i=0;i<6;i++)voice('noise',i%2?1750:1130,440,.062,level*1.6,i*.97);
+      if(id==='s1')for(let i=0;i<4;i++)voice('noise',2600,900,.29,level,.31*i,.05);
+      if(id==='z4')for(let i=0;i<15;i++)voice('sine',950+i*56,620,.12,level*.22,i*.17+Math.random()*.1);
+      if(id==='z3')rings([721,526,730],.17,.49,level*.34);
+      if(id==='z5')voice('noise',1650,490,1.9,level*1.3,.2,.77);
+      if(id==='k3')voice('triangle',185,355,.64,level*.64,.1,.24);
       if(['s3','z4','s2','k2'].includes(id)){
         rings([a,b,a*.99],.38,1.3,level);
         voice('noise',2200,140,.13,level,.3);
@@ -480,5 +508,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

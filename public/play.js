@@ -38,7 +38,10 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
  const rooms=()=>MANOR.rooms.map(r=>'<option value="'+r.id+'">'+esc(r.code+' · '+r.name)+'</option>').join('');
  function ping(id,wheel=false){
    if($('#signal').hidden||!getState())return;
-   ask('Сообщить команде','<label>Где<select id="ping-place">'+rooms()+'</select></label><div class="commands">'+Object.entries(names).map(([k,v])=>'<button data-ping="'+k+'">'+v+'</button>').join('')+'</div><small>Видно только союзникам в течение 20 секунд.</small>');
+   const items=getState().players.filter(p=>p.role==='survivor'&&p.hp&&!p.escaped&&p.controllerId!==getState().controllerId).flatMap(p=>p.inventory.map(c=>'<option value="'+esc(c.uid)+'">'+esc(p.characterName+' · '+c.name)+'</option>'));
+   const extra={ammo:'Нужны патроны',quiet:'Не шумите',block:'Я поставлю баррикаду',request:'Передайте мне'};
+   const commands=wheel?Object.entries(names):Object.entries({...names,...extra}).filter(([k])=>k!=='request'||items.length);
+   ask('Сообщить команде','<label>Где<select id="ping-place">'+rooms()+'</select></label><div class="commands">'+commands.map(([k,v])=>'<button data-ping="'+k+'">'+v+'</button>').join('')+'</div>'+(!wheel&&items.length?'<label>Предмет для запроса<select id="ping-item">'+items.join('')+'</select></label>':'')+'<small>'+(wheel?'Другие команды и запрос предмета — в меню «Сигнал». ':'')+'Видно только союзникам в течение 20 секунд.</small>');
    menu.classList.toggle('wheel17',wheel);
    menu.onclose=()=>menu.classList.remove('wheel17');
    if(wheel)all('[data-ping]').forEach((b,i)=>{
@@ -47,7 +50,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
    });
    $('#ping-place').value=id;
    all('[data-ping]').forEach(b=>b.onclick=async()=>{
-     const r=await emit('map-ping',{room:$('#ping-place').value,intent:b.dataset.ping});
+     const r=await emit('map-ping',{room:$('#ping-place').value,intent:b.dataset.ping,item:$('#ping-item')?.value});
      if(r?.ok)close();else toast(r?.error);
    });
  }
@@ -66,9 +69,11 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
      setTimeout(()=>{dot.remove();line.remove()},d.ttl);
      if(!d.own)sound.play('select');
    }
-   line.textContent=d.author+' · '+names[d.intent]+' · '+roomById(d.room).code+(d.confirmed.length?' · ✓ '+d.confirmed.join(', '):'');
-   if(!d.own&&!d.confirmed.includes(s.controllerName)){
+   line.textContent=d.author+' · '+(names[d.intent]||({quiet:'Не шумите',ammo:'Нужны патроны',block:'Я поставлю баррикаду',request:'Передайте мне · '+d.item})[d.intent])+' · '+roomById(d.room).code+(d.confirmed.length?' · ✓ '+d.confirmed.join(', '):'');
+   if(d.declined?.length)line.append(' · ✕ '+d.declined.join(', '));
+   if(!d.own&&!d.confirmed.includes(s.controllerName)&&!d.declined?.includes(s.controllerName)){
      const b=mk('button','',line);b.textContent='Понял';b.onclick=async()=>{const r=await emit('map-ping',{reply:d.id});if(!r?.ok)toast(r.error)};
+     const no=mk('button','decline19',line);no.textContent='Не могу';no.onclick=async()=>{const r=await emit('map-ping',{reply:d.id,decline:true});if(!r?.ok)toast(r.error)};
    }
  });
  let draft,turn;

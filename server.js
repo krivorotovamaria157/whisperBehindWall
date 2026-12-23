@@ -1649,6 +1649,46 @@ function startMatch(game,player,callback){
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
 }
+// Evaluate legal alternatives against the position before a successful action.
+// Only the completed report receives these notes. No future cards or dice are inspected.
+function decisionNote(game,h,d){
+ if(game.simulation||!game.report||!h||h.role!=='survivor')return;
+ const has=k=>h.inventory.some(c=>c.kind===k);
+ const note=(kind,text)=>({kind,text,step:game.report.events.length,hero:h.id});
+ if(d.type==='choose-supply'){
+   const missed=game.supplyChoices.find((c,i)=>i!==Number(d.choice)&&c.kind==='map');
+   if(missed)return note('item','При раздаче можно было взять план здания для Сада'+(h.inventory.length>=maxSlots(h)?', заменив предмет в полном рюкзаке.':'.'));
+ }
+ if(d.type==='resolve-search'&&!d.keep&&h.pendingSearch?.kind==='key')
+   return note('item','Ключ можно было взять без замены предмета. Он не занимает место.');
+ if(d.type==='resolve-attack'){
+   const gear=h.inventory.filter(c=>c.defense&&(c.kind!=='ammo'||has('revolver')));
+   const best=gear.sort((a,b)=>b.defense-a.defense)[0];
+   const used=gear.find(c=>c.uid===d.defenseItemId);
+   if(best&&best.defense>(used?.defense||0))
+     return note('defense',best.name+' давал больше защиты. Разница +'+(best.defense-(used?.defense||0))+' при том же броске.');
+ }
+ if(game.phase!=='survivors')return;
+ if(d.type==='finish-free'){
+   if(has('sedative')&&h.fear)return note('ability','Можно было снять страх транквилизатором до конца хода.');
+   if(h.character==='sofia'&&has('lantern')&&passageExits[h.position]?.length)
+     return note('ability','София с фонарём могла пройти в '+roomName(passageExits[h.position][0])+' дополнительным действием.');
+   if(has('adrenaline')&&neighbors[h.position].some(id=>!game.barricades.has(edgeId(h.position,id))))
+     return note('ability','Оставался дополнительный переход с адреналином. Сохранить карту тоже можно.');
+ }
+ if(d.type!=='move'||!roomIds.has(d.roomId))return;
+ const limit=h.character==='william'?3:2;
+ if(game.crossroads?h.keys>=3:game.keysFound>=5){
+   const map=game.crossroads?has('map'):alive(game).some(p=>p.inventory.some(c=>c.kind==='map'));
+   const choices=(map?[entrance,secret]:[entrance]).map(id=>pathBetween(game,h.position,id,limit)).filter(Boolean);
+   if(!choices.some(path=>path.at(-1)===d.roomId)&&choices.length){
+     const path=choices.sort((a,b)=>a.length-b.length)[0];
+     if(path.length>1)return note('route','До выхода можно было дойти за этот ход. '+path.map(roomName).join(' → ')+'. Условия проверяются в начале раунда.'+(game.crossroads?'':' Для побега нужна вся команда.'));
+   }
+ }
+ if(h.character==='sofia'&&passageExits[h.position]?.includes(d.roomId)&&has('lantern'))
+   return note('ability','Тайный ход с фонарём позволял Софии сохранить основное действие.');
+}
 function performAction(game,player,data,callback){
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
     if (paused(game)) return fail(callback,'Пауза до возвращения игроков.');
@@ -1662,6 +1702,7 @@ function performAction(game,player,data,callback){
     const choice = game.supplyChoices?.[data.choice];
     const receiver=game.players.get(game.equipmentTargetId)||actor;
     const spent=data.type==='resolve-attack'?data.defenseItemId:data.type==='resolve-amulet'&&data.use?game.pendingAmulet?.itemId:data.type==='use-item'?data.itemId:null;
+    const review=decisionNote(game,data.type==='choose-supply'?receiver:actor,data);
     const offeredCards=[...game.supplyChoices];
     const offered = game.supplyChoices.map(c => c.name).join(', ');
     const found = actor?.pendingSearch;
@@ -1702,6 +1743,7 @@ function performAction(game,player,data,callback){
           else game.report.events.push(entry);
         }
       }
+      if(result?.ok&&review&&game.report?.events[review.step])game.report.events[review.step].review=review;
       if (typeof reply === 'function') reply(result);
     };
     if (game.phase === 'skills') return chooseSkill(game, player, data, callback);
@@ -2010,11 +2052,14 @@ function setupEdition(socket){
     let signal;
     if(data?.reply){
       signal=active.find(s=>s.id===data.reply);
-      if(!signal||signal.owner===player.id||signal.confirmed.includes(player.name))return fail(ack,'Этот сигнал уже закрыт.');
-      signal.confirmed.push(player.name);
+      if(!signal||signal.owner===player.id||signal.confirmed.includes(player.name)||signal.declined?.includes(player.name))return fail(ack,'Этот сигнал уже закрыт.');
+      if(data.decline===true)(signal.declined??=[]).push(player.name);
+      else signal.confirmed.push(player.name);
     }else{
-      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit','keys'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
-      signal={id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+20000,confirmed:[]};
+      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit','keys','ammo','quiet','block','request'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
+      const requested=data.intent==='request'&&alive(game).filter(p=>p.controllerId!==player.id).flatMap(p=>p.inventory).find(c=>c.uid===data.item);
+      if(data.intent==='request'&&!requested)return fail(ack,'Выберите предмет союзника.');
+      signal={item:requested?requested.name:undefined,id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+20000,confirmed:[]};
       active.push(signal);
     }
     game.signals=active.slice(-6);

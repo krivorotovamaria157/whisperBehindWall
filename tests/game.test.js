@@ -1630,6 +1630,27 @@ test('Quick pings require an ally, a known location and a live confirmation',asy
  assert.equal(leak,false);
  assert.equal(game.survivorActionCount,before);
 });
+test('Inventory requests can be declined by allies only and cannot spoof a card',async()=>{
+ const {survivors:[a,b],killer,game}=await match(2);
+ const card=game.players.get('hero-marco').inventory[0];
+ const d={intent:'request',room:'k1',item:card.uid};
+ assert.equal((await emit(a,'map-ping',d)).ok,false);
+ assert.equal((await emit(killer,'map-ping',d)).ok,false);
+ const signal=new Promise(resolve=>a.once('map-ping',resolve));
+ assert.ok((await emit(b,'map-ping',d)).ok);
+ const packet=await signal;assert.equal(packet.item,card.name);
+ const result=new Promise(resolve=>b.once('map-ping',resolve));
+ assert.ok((await emit(a,'map-ping',{reply:packet.id,decline:true})).ok);
+ const reply=await result;assert.equal(reply.declined.length,1);assert.deepEqual(reply.confirmed,[]);
+});
+test('Postgame route advice uses the board as it was before the move',async()=>{
+ const m=await match(1),h=m.game.players.get('hero-anna');
+ m.game.keysFound=5;h.position='k2';
+ await act(m,h,{type:'move',roomId:'k3'});
+ assert.ok(m.game.report.events.some(e=>e.review?.kind==='route'));
+ assert.equal(m.killer.latest.report,undefined);
+ assert.ok(!JSON.stringify(m.killer.latest).includes('До выхода можно было'));
+});
 test('Balance samples and achievements exclude interrupted games and private identifiers',()=>{
  const ledger=require('../public/ledger');
  const g={status:'ended',endReason:'Побег в Саду',profile:'private name',matchId:'private-id',winner:'survivors',mine:['hero-anna'],round:8,killerCharacter:'ghost',report:{seconds:70,actors:[{id:'hero-anna',name:'private name',character:'anna',steps:4,guards:3,shots:3,repairs:5,noise:0}],events:[],outcome:{keys:5,team:[{hp:1},{hp:1},{hp:1}],finds:[{kind:'map',kept:false}]}}};

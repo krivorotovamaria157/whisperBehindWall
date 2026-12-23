@@ -99,10 +99,17 @@ window.installRound=({socket,emit,getState,sessionKey,esc,isMonster,me,roomById,
      const choices=all('#actions .guard-card').map(b=>hero.inventory.find(c=>'defense:'+c.uid===b.dataset.action)).filter(Boolean);
      modal.innerHTML='<header><h2>Столкновение · '+esc(roomById(hero.position).name)+'</h2><button id="fold-duel">К карте</button></header>'+
        '<div class="versus">'+preview.querySelector('img:last-of-type').outerHTML+'<div><b>'+esc(hero.characterName)+'</b><p>Здоровье '+hero.hp+'/2</p><strong>против</strong><p>'+esc(s.killerName)+' · сила '+s.killerStrength+'</p></div>'+preview.querySelector('img').outerHTML+'</div>'+
-       '<div class="weapons17"></div><p id="math17" aria-live="polite"></p><button class="primary-btn" id="roll17">Бросить кубики</button>';
+       '<div class="weapons17"></div><div id="gear-duel19"></div><p id="math17" aria-live="polite"></p><button class="primary-btn" id="roll17">Бросить кубики</button>';
      $('#fold-duel').onclick=()=>modal.close();
      function select(c){
        selection=c?.uid||'';
+       const art=$('#gear-duel19');
+       const item=c&&[...document.querySelectorAll('#inventory .item-card')].find(v=>v.dataset.pointerItem===c.uid);
+       art.replaceChildren();
+       if(item){
+         const face=item.querySelector('.item-art').cloneNode(true);
+         art.append(face,c.kind==='ammo'?'Выстрел · одна коробка патронов':c.name+(c.persistent?' · останется у вас':' · в сброс'));
+       }
        const bonus=base+(c?.defense||0),n=d.diceCount;
        let sums=[0];for(let i=0;i<n;i++)sums=sums.flatMap(v=>[v,v+1,v+2]);
        const odds=Math.round(100*sums.filter(v=>v+bonus>=s.killerStrength).length/sums.length);

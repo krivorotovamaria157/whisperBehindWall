@@ -135,9 +135,10 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
    let games=[];try{games=JSON.parse(localStorage.getItem('whisper-archive-v1')||'[]').filter(g=>g.profile);}catch{}
    const names=[...new Set(games.map(g=>g.profile))];
    if(!names.length){body.innerHTML='<p>После первой партии здесь появятся достижения.</p><div id="real-balance"></div>';window.ledger.panel($('#real-balance'),esc);return;}
-   body.innerHTML='<label>Игрок<select id="who">'+opts(names)+'</select></label><div id="badges"></div><div id="real-balance"></div><small>По сохранённым партиям на этом устройстве. Награды не меняют правила.</small>';
+   body.innerHTML='<label>Игрок<select id="who">'+opts(names)+'</select></label><section id="career19"></section><div id="badges"></div><div id="real-balance"></div><small>По сохранённым партиям на этом устройстве. Награды не меняют правила.</small>';
    const show=()=>{
     const list=games.filter(g=>g.profile===names[$('#who').value]);
+    window.showCareer($('#career19'),list,esc);
     const actors=list.flatMap(g=>g.report.actors.filter(a=>g.mine.includes(a.id)));
     const badges=[['Первый вечер',list.length,1],['Знаток особняка',new Set(actors.map(a=>a.character)).size,5],['Щит команды',actors.reduce((n,a)=>n+a.guards,0),5],['Радиомеханик',actors.reduce((n,a)=>n+a.gears,0),5],['Ночная охота',list.filter(g=>g.mine.includes('killer')&&g.winner==='monster').length,3]];
     window.ledger.panel($('#real-balance'),esc);
@@ -208,10 +209,10 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   $('#depth').innerHTML=html;
   $('#manor-map').style.setProperty('--beam',p.position?xy(p.position).map((v,i)=>100*v/(i?320:413)+'%').join(' '):'center');
  }
- const ambience=()=>{if(getState()?.status==='playing'&&roomId&&!document.hidden)sound.play('room-'+roomId,0,(roomById(roomId).x-.5)*.8);};
- setInterval(ambience,15500);
+ const ambience=()=>{if(getState()?.status==='playing'&&roomId&&!document.hidden&&$('#game').classList.contains('use-space'))sound.play('room-'+roomId,0,(roomById(roomId).x-.5)*.8);};
+ setInterval(ambience,12500);
  return (old,s)=>{
-  if(s.status!=='playing'){dialog.close();cancel?.(false);roomId=null;$('#depth').replaceChildren();}
+  if(s.status!=='playing'){dialog.close();cancel?.(false);roomId=null;sound.setPlace(null);$('#depth').replaceChildren();}
   if(s.status==='lobby'){
    $('#bots').hidden=s.hostId!==s.controllerId;
    $('#cpu-hunter').disabled=isMonster();
@@ -229,7 +230,7 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   if(s.editor&&!old?.editor)open('lab');
   else if(old?.editor&&!s.editor)dialog.close();
   paint(s,old,s.movement);
-  if(roomId!==me()?.position){roomId=me()?.position;ambience();}
+  if(roomId!==me()?.position){roomId=me()?.position;sound.setPlace($('#game').classList.contains('use-space')?roomId:null);ambience();}
   if(dialog.open&&['items','goals','plan','cards'].includes(tab)&&!s.editor)open(tab);
  };
 };

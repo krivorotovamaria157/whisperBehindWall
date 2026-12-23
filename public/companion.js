@@ -259,6 +259,11 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     }
     const card=p.inventory?.find(c=>c.uid===(data.itemId || data.defenseItemId)) || s.hand?.find(c=>c.uid===data.cardId) || s.supplyChoices?.[data.choice] || s.pendingSearch;
     if (card) lines.push(card.name,card.text);
+    if(type==='use-item'&&card){
+      lines.push('Карта уйдёт в сброс.');
+      if(card.kind==='axe')lines.push('Проход откроется.');
+      lines.push(card.action==='free'?'Дополнительное действие. Основное '+(p.acted?'уже выполнено.':'останется доступно.'):'Основное действие.');
+    }
     if (data.paymentIds?.length) lines.push('Оплата · '+s.hand.filter(c=>data.paymentIds.includes(c.uid)).map(c=>c.name).join(', '));
     if (item && data.roomId) lines.push('Цель · '+roomById(data.roomId).name);
     if (data.targetId) lines.push(s.players.find(q=>q.id===data.targetId)?.characterName);
@@ -272,8 +277,22 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     slots.className='pockets';
     const orderKey='bag-'+getState().matchId+'-'+p.id;
     let order=JSON.parse(localStorage.getItem(orderKey)||'[]');
-    order=order.filter(uid=>p.inventory.some(c=>c.uid===uid));
-    for (const c of p.inventory) if (!order.includes(c.uid)) order.push(c.uid);
+    order=Array.from({length:p.maxSlots},(_,i)=>p.inventory.some(c=>c.uid===order[i])?order[i]:null);
+    for(const c of p.inventory)if(!order.includes(c.uid))order[order.indexOf(null)]=c.uid;
+    let selected=-1;
+    const arrange=document.createElement('button');arrange.className='arrange19';arrange.type='button';
+    arrange.textContent='Переложить';arrange.setAttribute('aria-pressed','false');
+    arrange.onclick=()=>{
+      selected=-1;
+      const active=arrange.getAttribute('aria-pressed')!=='true';
+      arrange.setAttribute('aria-pressed',active);arrange.textContent=active?'Выберите предмет':'Переложить';sort();
+    };
+    function swap(a,b){
+      if(a<0||b<0||b>=order.length)return;
+      [order[a],order[b]]=[order[b],order[a]];
+      localStorage.setItem(orderKey,JSON.stringify(order));selected=-1;
+      arrange.textContent='Переложить';arrange.setAttribute('aria-pressed','false');sort();
+    }
     const ammo=p.inventory.some(c=>c.kind==='ammo');
     function sort() {
       slots.replaceChildren();
@@ -293,10 +312,22 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
           if (c.persistent || c.action==='passive') slot.classList.add('permanent');
           if (c.kind==='revolver' && ammo) slot.append(' · заряжен');
         }
+        if(c){
+          slot.classList.toggle('useful19',!!inv.querySelector('[data-item="'+CSS.escape(c.uid)+'"]:enabled'));
+          if(['ammo','revolver'].includes(c.kind)&&ammo&&p.inventory.some(v=>v.kind==='revolver'))slot.classList.add('kit19');
+        }
+        if(arrange.getAttribute('aria-pressed')==='true'){
+          slot.disabled=!c&&selected<0;
+          slot.setAttribute('aria-pressed',String(selected===i));
+          slot.onclick=()=>{
+            if(selected<0){selected=i;arrange.textContent='Куда переложить?';sort()}
+            else swap(selected,i);
+          };
+        }
         slots.append(slot);
       }
     }
-    sort(); inv.querySelector('.inventory-title').after(slots);
+    sort(); inv.querySelector('.inventory-title').after(slots);if(p.inventory.length)inv.querySelector('.inventory-title').append(arrange);
     const targets=p.inventory.length && [...new Set([...inv.querySelectorAll('[data-give]:enabled')].map(b=>b.dataset.recipient))];
     if (targets?.length) {
       const strip=document.createElement('div');strip.className='handover';
@@ -346,8 +377,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
         const give=inv.querySelector('[data-give="'+CSS.escape(uid)+'"][data-recipient="'+CSS.escape(dest.dataset.receiver)+'"]:enabled');
         if (give) give.click(); return;
       }
-      order.splice(order.indexOf(uid),1); order.splice(Number(dest.dataset.slot),0,uid);
-      localStorage.setItem(orderKey,JSON.stringify(order)); sort();
+      swap(order.indexOf(uid),Number(dest.dataset.slot));
     };
   }
   let watchTimer;

@@ -39,6 +39,10 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     const site=roomById(s.killerPosition||target?.position);
     scene.style.setProperty('--clash-site',site?site.x*100+'% '+site.y*100+'%':'center');
     const bonus = c.itemBonus + c.trapBonus;
+    const diceSum=c.dice.reduce((a,b)=>a+b,0);
+    const gear=bonus-(c.skill||0)-(c.shelter||0)-c.trapBonus;
+    // Keep unrevealed skills grouped in the hunter projection.
+    const steps=['Кубики '+diceSum,gear&&((c.skill==null?'Бонус':'Предмет')+' +'+gear),c.skill&&'Навык +'+c.skill,c.shelter&&'Укрытие +'+c.shelter,c.trapBonus&&'Капкан +'+c.trapBonus];
     const breakdown = [c.skill && 'Навык +' + c.skill, c.shelter && 'Укрытие +' + c.shelter,
       c.trapBonus && 'Капкан +' + c.trapBonus, ...(c.used || [])].filter(Boolean);
     const weapon = c.used?.some(name => /Револьвер/.test(name)) ? 'shot' :
@@ -47,7 +51,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     const verdict = c.defended ? 'Атака отражена' : s.awaitingAmulet ? 'Проверка амулета' : 'Защита пробита';
     show('duel ' + weapon + ' ' + (c.defended ? 'safe' : 'danger'), face(target) + '<div><small>' + esc(c.target) +
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
-      '</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
+      '</div><div class="sum19">'+steps.filter(Boolean).map((text,i)=>'<span style="--i:'+i+'">'+esc(text)+'</span>').join('')+'</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
     if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650,(i)=>sound.play('tap-die',0,i%2?.28:-.28));
   }
