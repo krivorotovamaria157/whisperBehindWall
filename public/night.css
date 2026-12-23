@@ -1,0 +1,45 @@
+.map-room.current:not(.reachable) .token[data-piece]:not(.dead){pointer-events:auto;cursor:pointer}
+#layers18{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
+#layers18 text{font:bold 10px Georgia,serif;paint-order:stroke;stroke:#0b1417;stroke-width:2.5;text-anchor:middle}
+#layers-panel:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;padding:5px 0}
+#layers-panel button,#digest18,#moments18 button,#recap18 button{padding:7px 10px;color:#edcc96;background:#172522;border:1px solid #86714c;border-radius:6px;min-height:34px}
+#layers-panel button[aria-pressed=true],#layers-btn[aria-expanded=true],#moments18 button:hover{background:#e3c587;color:#192224}
+body #layers-panel small{flex-basis:100%;color:#e1dccf;line-height:1.55}
+#layers-panel small:empty{display:none}
+#local-actions hr{border:0;border-top:1px solid #b99255;width:100%;margin:2px 0}
+#local-actions .act18,#local-actions .tool18{text-align:left;padding:9px 12px}
+#local-actions .tool18{color:#96eadb;border-left:3px solid currentColor}
+#local-actions svg{height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.7;vertical-align:middle;margin-right:6px}
+#local-actions small,#advice18{display:block;color:#ffdd96;line-height:1.35;font-size:12px;white-space:normal}
+#gear18,#ally18{border:1px solid #cfa972;background:#101b1af5;color:#ffdfa7;box-shadow:0 6px 25px #0009;border-radius:8px;pointer-events:none;padding:9px 13px;font-size:13px;line-height:1.55}
+#gear18{white-space:pre-line;position:fixed;max-width:min(270px,90vw);z-index:1500}
+#gear18:first-line{font:bold 17px Georgia}
+#ally18{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:32;max-width:92%;width:max-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recap18 p{border-bottom:1px solid #e6c59133;margin:0;padding:9px 0}
+#moments18{margin:8px 0}#moments18 button{margin:4px}
+.night-fx{position:absolute;z-index:33;pointer-events:none;display:block}
+.night-fx i,.night-fx b{display:block;position:absolute}
+.drawer,.found18{position:fixed;z-index:1300;padding:10px;border-radius:5px}
+.drawer{width:85px;height:53px;margin:-26px -42px;border:3px solid #ac7746;background:linear-gradient(#301a11 15%,#aa6436 18%,#562818);box-shadow:0 10px 24px #0009;animation:draw18 .58s both}
+.drawer:before{content:'';position:absolute;inset:-22px -3px 85%;background:repeating-linear-gradient(90deg,#845132 0 12px,#e6b075 13px 15px,#663d25 16px 27px);border:2px solid #cb955d;transform-origin:bottom;animation:lid18 .4s both}
+.drawer:after{content:'◆';color:#ffdc81;position:absolute;left:40%;text-shadow:0 0 9px gold}
+.found18{background:#d9bd86;color:#241a15;font-weight:bold;box-shadow:0 6px 20px #0008}
+.chips i{width:10px;height:3px;background:#d1975d;border-left:3px solid #794326}
+.shot i{width:9px;height:9px;background:#d3d0c260;border-radius:50%;filter:blur(2px)}
+.shot:before{content:'';display:block;position:absolute;inset:-42px;background:radial-gradient(#fff,#ffd388ab 24%,transparent 68%);animation:shot18 .24s both}
+.strike18{width:92px;height:92px;margin:-46px;animation:attack18 1.08s both}
+.strike18.ghost i,.strike18.ghost b{inset:0;border-radius:50%;box-shadow:0 0 15px #8cf,inset 0 0 18px #cbfaff;border:2px solid #cdffff;animation:veil18 .85s both}
+.strike18.ghost b{animation-delay:.18s}
+.strike18.maniac i,.strike18.maniac b{inset:0;border-top:5px solid #ffe6c1;border-radius:50%;filter:drop-shadow(0 1px 5px red);animation:cut18 .52s both}
+.strike18.maniac b{animation-delay:.32s;scale:-1 1}
+.strike18.butcher i{left:10px;top:34px;width:82px;height:20px;border-radius:14px;background:linear-gradient(#f9efcb,#747675);border:3px dashed #201916;animation:saw18 .085s infinite alternate;box-shadow:0 0 14px #fb832c}
+.strike18.butcher b{top:26px;width:38px;height:36px;border-radius:7px;background:repeating-linear-gradient(#ed8830 0 5px,#3e2916 6px 8px);border:3px solid #292321}
+@keyframes draw18{0%,100%{opacity:0;transform:translateY(12px)}25%,60%{opacity:1;transform:none}}
+@keyframes lid18{to{transform:perspective(140px) rotateX(-120deg)}}
+@keyframes attack18{0%,100%{opacity:0;transform:scale(.6) rotate(-35deg)}24%,72%{opacity:1;transform:scale(1) rotate(-12deg)}}
+@keyframes shot18{to{opacity:0;transform:scale(1.6)}}
+@keyframes veil18{from{transform:scale(1.5)}to{opacity:0;transform:scale(.2)}}
+@keyframes cut18{from{transform:rotate(-125deg)}to{transform:rotate(70deg);opacity:0}}
+@keyframes saw18{to{transform:translate(3px,2px) rotate(4deg)}}
+@media(max-width:680px){.map-caption .map-tools{flex-wrap:wrap}#layers-panel button{flex:1 0 auto}#ally18{font-size:11px;padding:4px 8px}}
+@media(prefers-reduced-motion:reduce){.night-fx{display:none}}

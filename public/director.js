@@ -160,7 +160,12 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
     const threat=live&&(target||s.awaitingAmulet);
     const wound=live&&s.players.some(p=>p.hp===1&&p.role==='survivor'&&!p.escaped);
     const urgent=live&&(s.radio.complete||(!isMonster()&&(s.keysFound>=s.keysRequired-1||s.radio.progress>=4)));
-    lastTension=!live?0:threat?3:urgent?2:wound?1:0;
+    // Only projected positions may affect the soundtrack.
+    const close=!isMonster()&&s.killerPosition&&s.players.some(p=>p.role==='survivor'&&p.hp&&!p.escaped&&
+      (p.position===s.killerPosition||MANOR.neighbors[s.killerPosition]?.includes(p.position)));
+    const pulse=live&&!isMonster()&&s.players.some(p=>p.id===s.youId&&p.hp===1&&!p.escaped);
+    sound.setPulse(pulse);
+    lastTension=!live?0:threat?3:urgent||close?2:wound?1:0;
     sound.setTension($('#pref-score').checked?lastTension:0);
     if(!live){document.querySelectorAll(".played-face,.omen").forEach(el=>el.remove());return;}
     encounter(s);

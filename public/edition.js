@@ -3,7 +3,7 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
  const $=sel=>document.querySelector(sel);
  const board=$('#manor-map'),view=$('#map-viewport'),actions=$('#actions');
  const roomName=id=>roomById(id).code+' · '+roomById(id).name;
- const tasks={search:'Обыскать',repair:'Ремонт',meet:'Собраться',guard:'Охранять',heal:'Лечение'};
+ const tasks={search:'Обыскать',repair:'Ремонт',meet:'Собраться',guard:'Охранять',heal:'Лечение',break:'Разобрать баррикаду',map:'Взять план при раздаче',exit:'К выходу'};
  const colors=['#90ffe5','#ffce75','#efa6ff'];
  const xy=id=>[roomById(id).x*413,roomById(id).y*320];
  const still=()=>document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,32 +55,35 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
    const roster=enabled?members(s):[];
    const notes=[];
    overlay.innerHTML=roster.map((p,i)=>{
-     const order=s.tasks?.[p.id];if(!order)return '';
+     const future=s.nextTasks?.[p.id],order=s.tasks?.[p.id];
+     if(future)notes.push('<button style="color:'+colors[i]+'" data-duty="'+p.id+'" data-next>Р'+(s.round+1)+' · '+esc(p.characterName.split(' ')[0])+' · '+tasks[future.task]+' → '+roomById(future.path.at(-1)).code+'</button>');
+     const ink=future?'<g opacity=".68">'+trace(future.path,colors[i]).replace('4 2','1 3')+'</g>':'';
+     if(!order)return ink;
      notes.push('<button style="color:'+colors[i]+'" data-duty="'+p.id+'">'+esc(p.characterName.split(' ')[0])+' · '+tasks[order.task]+' → '+roomById(order.path.at(-1)).code+'</button>');
-     return trace(order.path,colors[i]);
+     return ink+trace(order.path,colors[i]);
    }).join('');
    $('#duties').innerHTML=notes.join('');$('#duties').hidden=!notes.length;
  }
  socket.on('task-board',d=>{
    const s=getState();if(!s||s.matchId!==d.matchId||s.crossroads||isMonster())return;
-   s.tasks=d.tasks;plans(s);
+   s.tasks=d.tasks;s.nextTasks=d.nextTasks;plans(s);
    if(modal.open&&$('#who-plans'))$('#current-orders').innerHTML=orders(s);
  });
  function orders(s){
    return members(s).map(h=>{
-     const t=s.tasks?.[h.id];
-     return '<p>'+esc(h.characterName)+' · '+(t?tasks[t.task]+' · '+t.path.map(id=>roomById(id).code).join(' → ')+' · '+esc(t.author):'Нет задания')+'</p>';
+     const t=s.tasks?.[h.id],later=s.nextTasks?.[h.id];
+     return '<p>'+esc(h.characterName)+' · '+(t?tasks[t.task]+' · '+t.path.map(id=>roomById(id).code).join(' → ')+' · '+esc(t.author):'Нет задания')+(later?'<br>Р'+(s.round+1)+' · '+tasks[later.task]+' · '+later.path.map(id=>roomById(id).code).join(' → ')+' · '+esc(later.author):'')+'</p>';
    }).join('');
  }
- function plan(id){
+ function plan(id,next=false){
    const s=getState();if(!s||s.crossroads||isMonster())return;
    const list=members(s);
-   show('Общий план','<div id="current-orders">'+orders(s)+'</div><label>Герой<select id="who-plans">'+list.map(p=>'<option value="'+p.id+'">'+esc(p.characterName)+'</option>').join('')+'</select></label><label>Задача<select id="job">'+Object.entries(tasks).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><small>Нажимайте соседние комнаты по порядку. Маршрут виден выжившим и служит ориентиром для ботов.</small><div class="sketch"><svg viewBox="0 0 413 320"></svg>'+MANOR.rooms.map(r=>'<button data-way="'+r.id+'" title="'+r.name+'" style="left:'+r.x*100+'%;top:'+r.y*100+'%">'+r.code+'</button>').join('')+'</div><p id="steps"></p><button id="undo-way">Назад</button> <button id="publish-way">Назначить</button> <button id="erase-way">Снять задачу</button><p id="plan-error" role="alert"></p>');
+   show('Общий план','<div id="current-orders">'+orders(s)+'</div><label>Герой<select id="who-plans">'+list.map(p=>'<option value="'+p.id+'">'+esc(p.characterName)+'</option>').join('')+'</select></label><label>Раунд<select id="order-round"><option>Текущий</option><option>Следующий</option></select></label><label>Задача<select id="job">'+Object.entries(tasks).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><small>Нажимайте соседние комнаты по порядку. Маршрут виден выжившим и служит ориентиром для ботов.</small><div class="sketch"><svg viewBox="0 0 413 320"></svg>'+MANOR.rooms.map(r=>'<button data-way="'+r.id+'" title="'+r.name+'" style="left:'+r.x*100+'%;top:'+r.y*100+'%">'+r.code+'</button>').join('')+'</div><p id="steps"></p><button id="undo-way">Назад</button> <button id="publish-way">Назначить</button> <button id="erase-way">Снять задачу</button><p id="plan-error" role="alert"></p>');
    let route;
    const who=$('#who-plans');
    if(list.some(h=>h.id===id))who.value=id;
    const render=()=>{
-     $('#steps').textContent=route.map(roomName).join(' → ');
+     $('#steps').textContent=route.map(roomName).join(' → ')+($('#job').value==='map'?' · План здания встречается в экипировке, в колоде поиска его нет.':'');
      $('.sketch svg').innerHTML=trace(route,'#ffe79d');
      const at=route.at(-1);
      for(const b of page.querySelectorAll('[data-way]')){
@@ -90,18 +93,26 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
        b.onclick=()=>{route.push(to);render();};
      }
    };
-   who.onchange=()=>{route=[list.find(h=>h.id===who.value).position];render();};who.onchange();
+   $('#job').onchange=render;
+   const when=$('#order-round');when.selectedIndex=next?1:0;
+   when.onchange=who.onchange=()=>{
+     const now=s.tasks?.[who.value],order=when.selectedIndex?s.nextTasks?.[who.value]:now;
+     const start=list.find(h=>h.id===who.value).position;
+     route=order?[...order.path]:[when.selectedIndex?now?.path.at(-1)||start:start];
+     $('#job').value=order?.task||'search';render();
+   };who.onchange();
    $('#undo-way').onclick=()=>{if(route.length>1)route.pop();render();};
    const send=async task=>{
-     const r=await emit('assign-task',{task,hero:who.value,path:route});
+     const r=await emit('assign-task',{task,hero:who.value,path:route,next:!!when.selectedIndex,round:s.round});
      if(r?.ok)modal.close();else if($('#plan-error'))$('#plan-error').textContent=r?.error||'Нет ответа';
    };
    $('#publish-way').onclick=()=>send($('#job').value);
    $('#erase-way').onclick=()=>send('clear');
  }
  $('#orders').onclick=()=>plan(me()?.id);
- $('#duties').onclick=e=>{if(e.target.dataset.duty)plan(e.target.dataset.duty);};
+ $('#duties').onclick=e=>{if(e.target.dataset.duty)plan(e.target.dataset.duty,e.target.hasAttribute('data-next'));};
 
+ let openAfterSwitch;
  function hideMenu(){menu.hidden=true;}
  function contextMenu(anchor){
    const s=getState(),p=me();if(!p||s.status!=='playing'||s.editor)return;
@@ -118,6 +129,7 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
      const item=p.inventory?.find(c=>c.uid===label);
      const clone=node.cloneNode(true);
      clone.querySelectorAll('small,kbd,svg').forEach(el=>el.remove());
+     if(node.dataset.action==='finish-free'||node.dataset.action==='end-turn')menu.append(document.createElement('hr'));
      button((item?item.name+' · ':'')+clone.textContent.trim(),()=>{
        if(!node.isConnected||node.disabled)return;
        node.click();
@@ -126,6 +138,12 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
          $('#choice-panels').scrollIntoView({block:'nearest'});
        }
      });
+     const action=menu.lastElementChild;
+     action.className=item?'tool18':'act18';
+     if(node.querySelector('svg'))action.prepend(node.querySelector('svg').cloneNode(true));
+     if(node.querySelector('small')){
+       const hint=document.createElement('small');hint.textContent=node.querySelector('small').textContent;action.append(hint);
+     }
    }
    button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
    button('Закрыть',hideMenu);
@@ -143,6 +161,15 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
  },true);
  board.addEventListener('click',e=>{
    const current=e.target.closest('.map-room.current:not(.reachable)');
+   const piece=e.target.closest('[data-piece]')?.dataset.piece;
+   const s=getState();
+   if(current&&piece&&piece!==s.youId&&s.controlledIds?.includes(piece)&&!pending()&&!board.classList.contains('planning')){
+     const tab=[...document.querySelectorAll('#identity-card [data-hero]:enabled')].find(el=>el.dataset.hero===piece);
+     if(tab){
+       e.preventDefault();e.stopPropagation();
+       openAfterSwitch=piece;tab.click();return;
+     }
+   }
    const token=e.target.closest('.token[data-piece]')||current?.querySelector(isMonster()?'.killer-token':'.token.self');
    if(!token||!token.matches('.self,.killer-token')||pending()||board.classList.contains('planning')||token.matches('.killer-token')!==isMonster())return;
    e.preventDefault();e.stopPropagation();contextMenu(token);
@@ -207,6 +234,11 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
  }
  function update(old,s){
    hideMenu();plans(s);
+   if(openAfterSwitch===s.youId){
+     const token=board.querySelector('.token.self');
+     if(token)contextMenu(token);
+   }
+   openAfterSwitch=null;
    const live=s.status==='playing';
    if(!live){fold();$('#game').classList.remove('map-only');$('#wide').textContent='Карта на весь экран';}
    if(modal.open&&(!live||s.matchId!==old?.matchId))modal.close();

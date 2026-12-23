@@ -14,7 +14,7 @@ function trim(){
 function capture(game,user,action,random){
   if(game.simulation||game.branch||!game.matchId||!game.report)return;
   // Discard previous report and nonessential game history. Reissue every seat on restore.
-  const snapshot={...game,report:null,log:[],signals:[],watch:null,finds:[],tasks:{},movement:null};
+  const snapshot={...game,report:null,log:[],digest:[],nextTasks:{},signals:[],watch:null,finds:[],tasks:{},movement:null};
   const raw=serialize(snapshot);
   const piece=user.role==='monster'?'killer':(action.type==='skill'&&typeof action.heroId==='string'?action.heroId:user.activeHeroId);
   const point={round:game.round,phase:game.phase,step:game.report.events.length,piece,

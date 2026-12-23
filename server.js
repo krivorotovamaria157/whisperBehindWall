@@ -121,9 +121,9 @@ const survivorSounds = {
   'clear-fear': 'calm', sedative: 'calm', herb: 'heal', bandage: 'heal', trap: 'trap',
   flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
 };
-function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId) {
+function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId, teamRoom) {
   if (game.report && game.report.seconds === undefined) {
-    const event = { round: game.round, text, step: game.report.routes.length };
+    const event = { round: game.round, text, step: game.report.routes.length, cue:sound };
     if (sound === 'combat') event.combat = { ...game.lastCombat };
     game.report.events.push(event);
   }
@@ -133,6 +133,13 @@ function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId) 
   const room=audience==='survivors'&&source?.role==='survivor'?source.position:
     announced&&!game.killerHidden&&text.includes(roomName(announced.position))?announced.position:undefined;
   game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound, actorId,room });
+  // Preserve two rounds for reconnects. Project to each audience before transmission.
+  if (!game.simulation) {
+    const entry=game.log[0];
+    const room=source?.role==='survivor'?source.position:entry.room;
+    (game.digest??=[]).push({...entry,teamRoom:teamRoom||room});
+    if(game.digest.length>128)game.digest.shift();
+  }
   game.log = game.log.slice(0, 32);
 }
 function makePlayer(socket, name, role) {
@@ -318,7 +325,7 @@ function finishCrossroads(game, planWin = false) {
 function gainKey(game, hero) {
   if (game.crossroads) hero.keys = (hero.keys || 0) + 1;
   else game.keysFound++;
-  addLog(game, game.crossroads ? hero.name + ' получает ключ.' : 'Найден ключ: ' + game.keysFound + '/5.', 'good', game.crossroads ? 'survivors' : 'all', 'key');
+  addLog(game, game.crossroads ? hero.name + ' получает ключ.' : 'Найден ключ: ' + game.keysFound + '/5.', 'good', game.crossroads ? 'survivors' : 'all', 'key',undefined,hero.position);
 }
 function maxSlots(player) {
   return (player.character === 'johnson' ? 6 : 3) + (player.skill === 'pack' ? 2 : 0);
@@ -388,6 +395,13 @@ function captureReplay(game) {
     progress:game.radio.progress, level:game.killerLevel, keys:game.keysFound, countdown:game.radio.countdown,
     barriers:[...game.barricades.keys()]
   };
+  // Available only in a completed replay. A lost opening requires an actual earlier
+  // position satisfying all exit requirements, not a speculative shortest path.
+  const team=alive(game);
+  const atGate=p=>p.position===entrance||p.position===secret&&p.inventory.some(c=>c.kind==='map');
+  const ready=game.crossroads?team.filter(p=>p.keys>=3&&atGate(p)):
+    game.keysFound>=5&&team.length&&team.every(p=>p.position===team[0].position)&&team.some(atGate)?team:[];
+  snapshot.readyExit=ready.map(p=>p.id);
   snapshot.hidden=!!game.killerHidden;
   snapshot.noises=game.phase==='monster'?game.noises.map(n=>n.roomId):[];
   snapshot.hunter=monster(game)?.position;
@@ -578,7 +592,7 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
     return;
   }
   target.hp = Math.max(0, target.hp - amount);
-  addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound');
+  addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound',undefined,target.position);
   if (!target.hp && game.crossroads) {
     addLog(game, target.name + ' погибает. Предметы остались в комнате.', 'danger', 'all', 'death');
     if (game.panicOffer === target.id) game.panicOffer = null;
@@ -623,6 +637,8 @@ function checkSurvivorVictory(game) {
 }
 function beginSurvivorPhase(game) {
   game.actingHeroId = null; game.survivorActionCount = 0;
+  game.digest=game.digest?.filter(e=>e.round===game.round);
+  if(game.nextTasks){game.tasks={...game.tasks,...game.nextTasks};delete game.nextTasks;}
   game.round += 1; game.phase = 'survivors'; game.noises = []; game.flare = false; game.instinct = null;
   game.radio.repairedThisRound = false; game.killerBonusStrength = 0; game.attackBonus = 0;
   game.killerActions = 2; game.pendingAttack = null; game.pendingRevealTarget = null;
@@ -752,7 +768,7 @@ function resolveAttack(game, callback, target, data = {}) {
   if (pending.targetIds.length) focusHero(game, pending.targetIds[0]);
   result.defended = result.total >= currentStrength; result.strength = currentStrength;
   game.lastCombat = result; game.attackBonus = 0;
-  addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger', 'all', 'combat');
+  addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger', 'all', 'combat',undefined,target.position);
   if (result.defended) {
     record(game, target, 'guards');
     if(result.used.some(n=>/револьвер/i.test(n)))record(game,target,'shots');
@@ -1821,6 +1837,10 @@ function project(game,player,movement){
       keysFound: game.crossroads ? activeHero?.keys || 0 : game.keysFound, keysRequired: game.crossroads ? 3 : 5,
       radio: isMonster && !game.radio.complete ? { progress: null, complete: false, countdown: null, repairedThisRound: false } : { ...game.radio },
       winner: game.winner, endReason: game.endReason,
+      digest: (game.digest||game.log.slice().reverse())
+        .filter(e=>e.audience==='all'||e.audience===(isMonster?'monster':'survivors'))
+        .map(e=>({round:e.round,text:e.text,sound:e.sound,room:isMonster?e.room:e.teamRoom||e.room})),
+      nextTasks: !isMonster&&!game.crossroads?game.nextTasks:undefined,
       log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
       barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
       barricadeSupply: { survivors: 7 - barricadeCount(game, 'survivors'), monster: 7 - barricadeCount(game, 'monster') },
@@ -2040,17 +2060,18 @@ function setupEdition(socket){
  socket.on('assign-task',(data,ack)=>{
    const {game,player}=locate(socket);
    if(!game||game.status!=='playing'||game.crossroads||player.role!=='survivor'||game.editing)return fail(ack,'Доступно только союзникам.');
+   if(data?.round!==undefined&&data.round!==game.round)return fail(ack,'Раунд сменился. Откройте план заново.');
    const hero=game.players.get(data?.hero),path=data?.path;
-   if(!hero||hero.role!=='survivor'||!hero.hp||!['repair','meet','guard','search','heal','clear'].includes(data.task)||
+   if(!hero||hero.role!=='survivor'||!hero.hp||!['repair','meet','guard','search','heal','break','map','exit','clear'].includes(data.task)||
      !Array.isArray(path)||path.length>15||(data.task!=='clear'&&!path.length)||
      path.some((id,i)=>!roomIds.has(id)||(i&&!neighbors[path[i-1]].includes(id)&&!passageExits[path[i-1]]?.includes(id))))return fail(ack,'Проверьте героя и маршрут.');
    if(Date.now()<(socket.data.planAt||0))return fail(ack,'Подождите секунду.');
    socket.data.planAt=Date.now()+450;
-   game.tasks??={};
-   if(data.task==='clear')delete game.tasks[hero.id];
-   else game.tasks[hero.id]={path,task:data.task,author:player.name,round:game.round};
+   const tasks=data.next?(game.nextTasks??={}):(game.tasks??={});
+   if(data.task==='clear')delete tasks[hero.id];
+   else tasks[hero.id]={path,task:data.task,author:player.name,round:game.round+(data.next?1:0)};
    ack?.({ok:true});
-   for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('task-board',{matchId:game.matchId,tasks:game.tasks});
+   for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('task-board',{matchId:game.matchId,tasks:game.tasks,nextTasks:game.nextTasks});
    vault?.put(game);
  });
 }

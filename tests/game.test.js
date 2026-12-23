@@ -1570,6 +1570,24 @@ test('Private team routes reject killer and invalid edges',async()=>{
   assert.equal(leak,false);
   assert.equal(game.tasks[task.hero].task,'repair');
 });
+test('Next-round plans stay separate, private and validate edges',async()=>{
+ const m=await match(2),{survivors:[a,b],killer,game}=m;
+ const t={hero:'hero-anna',task:'map',path:['k1','s1'],next:true};
+ const packet=new Promise(resolve=>b.once('task-board',resolve));
+ assert.ok((await emit(a,'assign-task',t)).ok);
+ assert.equal((await packet).nextTasks[t.hero].round,game.round+1);
+ assert.equal(game.tasks?.[t.hero],undefined);
+ assert.equal((await emit(killer,'assign-task',t)).ok,false);
+ assert.equal(killer.latest.nextTasks,undefined);
+ assert.equal((await emit(b,'assign-task',{...t,path:['k1','z5']})).ok,false);
+ await act(m,game.players.get(t.hero),{type:'move',roomId:'k2'});
+ await finishTeam(m);await nextRound(m);
+ assert.equal(game.tasks[t.hero].task,'map');
+ assert.equal(game.nextTasks,undefined);
+ assert.ok(a.latest.digest.some(e=>e.room==='k2'&&e.round===1&&e.sound==='move'));
+ assert.ok(!killer.latest.digest.some(e=>e.sound==='move'||e.teamRoom));
+ assert.equal(killer.latest.tasks,undefined);
+});
 for(const id of ['radio','aid','gate','garden'])test('Tactical trial '+id,async()=>{
   const p=client();
   const created=await emit(p,'create-trial',{id});

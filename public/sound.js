@@ -56,6 +56,7 @@ window.WhisperSound = (() => {
     source.stop(at + length);
   }
 
+  let pulse=false;
   let hunter, hunting, tension=0, layer, nextBeat=0;
   function setTension(value) {
     if(tension===value)return;
@@ -97,6 +98,10 @@ window.WhisperSound = (() => {
     const span=[0,2.4,1.52,1.15][tension];
     note(layer,at,root,.016,.045,.58);
     note(layer,at+.24,root-1,.008,.055,.49);
+    if(pulse){
+      note(layer,at+.06,40,.017,.013,.21);
+      note(layer,at+.28,36,.012,.009,.19);
+    }
     if(tension>1)note(layer,at+.53,root+19,.005,.15,.86);
     if(tension===3)note(layer,at+.8,root+13,.008,.05,.59);
     nextBeat=at+span;
@@ -475,5 +480,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

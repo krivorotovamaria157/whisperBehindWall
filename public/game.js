@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { night.clear();  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -1629,6 +1629,10 @@
       if(!exits.length)return toast('Рядом нет баррикад.');
       if(exits.length===1)return doAction(action.type,{...action,roomId:exits[0]});
     }
+    if(!isMonster()&&action.type==='use-item'&&hero.inventory.some(c=>c.uid===action.itemId&&c.kind==='barricade')){
+      const doors=openDoors(hero.position);
+      if(doors.length===1)return doAction(action.type,{...action,roomId:doors[0]});
+    }
     pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions();
     if (pendingAction && reachableRooms().length) jumpToSection('map-frame');
   }
@@ -1718,7 +1722,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);
+    roundTools(before,next);night.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1899,6 +1903,7 @@
   const updateCast=window.installCast({roomById,sound});
   const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
   const roundTools=window.installRound({socket,emit,getState:()=>state,sessionKey,esc,isMonster,me,roomById,toast,doAction,sound});
+  const night=window.installNight({socket,getState:()=>state,me,isMonster,roomById,esc,itemNoise,movePath,walkFrames,locateRoom});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

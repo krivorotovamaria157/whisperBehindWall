@@ -289,6 +289,8 @@ async function phase(page, text) {
   await survivor.click('#map-cancel');
   assert(!marco.acted && !marco.freeDone, 'Обрыв связи не должен расходовать ход');
   await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
+  await survivor.locator('#inventory .item-card').first().hover();
+  await survivor.waitForSelector('#gear18:not([hidden])');
   await survivor.locator('#inventory .inspect-item').first().click();
   await survivor.waitForSelector('#inspection[open] .item-card');
   assert.match(await survivor.innerText('#inspection-body'), /одно ранение/i);
@@ -298,6 +300,11 @@ async function phase(page, text) {
   assert.match(await survivor.innerText('#companion-body'), /Ключи/);
   await survivor.keyboard.press('Escape');
   assert.ok(await survivor.locator('.pockets button[draggable]').count());
+  await survivor.click('#layers-btn');
+  for(const key of ['search','exit','walls','noise','risk','orders'])await survivor.click('[data-layer="'+key+'"]');
+  assert.ok(await survivor.locator('#layers18 polyline').count());
+  await survivor.click('#layers-reset');await survivor.click('#layers-btn');
+  await survivor.click('#digest18');await survivor.waitForSelector('#recap18[open]');await survivor.keyboard.press('Escape');
   await survivor.click('#team-tools summary');
   await survivor.selectOption('#signal-kind','danger');
   await survivor.click('[data-room="k1"]');
