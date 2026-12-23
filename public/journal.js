@@ -91,9 +91,18 @@ window.installJournal=({getState,me,isMonster,esc,roomById,toast,doAction,sessio
    if(r){r.at=Date.now();r.round=getState()?.round||r.round;write(rows)}
  });
  attach('#recover','jarchive','Мои партии',archive);
+ function connection(){
+   for(const b of dialog.querySelectorAll('[data-load]')){
+     b.disabled=!socket.connected;
+     b.textContent=socket.connected?'Вернуться':'Подключение…';
+   }
+ }
+ socket.on('connect',connection);
+ socket.on('disconnect',connection);
  function archive(){
    const rows=slots();
    open('Мои партии','<p>Здесь видны ваши места на этом устройстве. После возвращения через «Перенос» можно пригласить человека на место бота.</p>'+rows.map(r=>'<article><b>'+esc(r.name)+'</b> · '+esc(r.code)+' · Раунд '+Number(r.round)+' · '+new Date(r.at).toLocaleString('ru')+'<br><button data-load>Вернуться</button><button data-forget>Убрать из списка</button></article>').join('')+(rows.length?'':'Пока нет сохранённых партий.'));
+   connection();
    dialog.querySelectorAll('[data-forget]').forEach((b,i)=>b.onclick=()=>{write(rows.filter((_,k)=>k!==i));archive()});
    dialog.querySelectorAll('[data-load]').forEach((b,i)=>b.onclick=async()=>{
      const {code,token}=rows[i];b.disabled=true;
