@@ -1622,3 +1622,48 @@ test('Balance samples and achievements exclude interrupted games and private ide
  assert.equal(ledger.sample({...g,endReason:'Игрок покинул партию'}),undefined);
  assert.equal(ledger.sample({...g,status:'playing'}),undefined);
 });
+
+test('Seat transfer is revocable, single use and preserves control',async()=>{
+  const {survivor,token,code}=await match(2);
+  const controlled=survivor.latest.controlledIds;
+  const device=client(), other=client();
+  const first=await emit(survivor,'make-transfer');
+  assert.ok(first.pin);
+  await emit(survivor,'cancel-transfer');
+  assert.equal((await emit(client(),'resume-game',{transfer:first.pin})).ok,false);
+  const {pin}=await emit(survivor,'make-transfer');
+  const moved=await emit(device,'resume-game',{transfer:pin});
+  assert.ok(moved.ok&&moved.token&&moved.token!==token);
+  assert.deepEqual((await waitFor(device,s=>s?.controlledIds)).controlledIds,controlled);
+  assert.equal((await emit(other,'resume-game',{transfer:pin})).ok,false);
+  assert.equal((await emit(other,'resume-game',{code,token})).ok,false);
+});
+
+for(let chapter=0;chapter<7;chapter++)test('Campaign chapter '+(chapter+1),async()=>{
+  const p=client();
+  const created=await emit(p,'create-trial',{chapter});
+  assert.equal(created.ok,true,created.error);
+  const s=await waitFor(p,v=>v?.chapter?.index===chapter);
+  assert.ok(s.lab&&!s.editor&&s.chapter.goal&&!s.chapter.result);
+  const game=games.get(created.code),h=game.players.get('hero-anna');
+  assert.equal(players(game,'monster')[0].character,['maniac','ghost','maniac','ghost','butcher','butcher','maniac'][chapter]);
+  game.fastBots=true;
+  const m={game,survivor:p,killer:p,survivors:[p]};
+  if(chapter===0||chapter===2){
+    if(chapter===0){
+      h.position='k2';
+      game.report.actors.find(a=>a.id===h.id).steps=1;
+    }
+    await act(m,h,{type:'search'},true);
+  }else if(chapter===3){
+    game.radio.progress=3;
+    await act(m,h,{type:'use-item',itemId:h.inventory[0].uid});
+  }else if(chapter===5){
+    for(const hero of players(game,'survivor')){
+      await act(m,hero,{type:hero.position==='s5'?'secret-step':'move',roomId:'z5'});
+      if(!hero.freeDone)assert.ok((await emit(p,'game-action',{type:'finish-free'})).ok);
+    }
+    await skipEquipment(m);
+  }else return;
+  assert.equal((await waitFor(p,v=>v?.chapter?.result)).chapter.result,'won');
+});

@@ -2,7 +2,7 @@
 import {World,Body,Box,Vec3} from '/vendor/cannon.js';
 const axes=[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].map(v=>new Vec3(...v));
 const rotations=['','rotateY(180deg)','rotateY(90deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)'];
-function simulate(n){
+function simulate(n,push){
   const world=new World({gravity:new Vec3(0,0,-22)});
   world.defaultContactMaterial.restitution=.38;
   world.defaultContactMaterial.friction=.58;
@@ -19,10 +19,14 @@ function simulate(n){
   }
   const dice=Array.from({length:n},(_,i)=>{
     const b=box([.48,.48,.48],[(i-(n-1)/2)*1.48,i%2?.56:-.56,2+i*.55],1);
-    b.angularVelocity.set(6+i*1.1,-8+Math.random()*5,3);
-    b.velocity.set((n-1-2*i)*.77,i%2?-1.5:1.5,1.2);
+    b.angularVelocity.set(6+i*1.1+push.y,-8+Math.random()*5+push.x,3+push.x);
+    b.velocity.set((n-1-2*i)*.77+push.x,(i%2?-1.5:1.5)+push.y,1.2+Math.hypot(push.x,push.y)*.3);
+    const impacts=[];
+    b.addEventListener('collide',e=>{
+      if(Math.abs(e.contact.getImpactVelocityAlongNormal())>1.3&&world.time-(impacts.at(-1)??-1)>.09)impacts.push(world.time);
+    });
     b.angularDamping=.38;
-    return {b,frames:[]};
+    return {b,frames:[],impacts};
   });
   for(let i=0;i<330;i++){
     world.step(1/120);
@@ -30,14 +34,14 @@ function simulate(n){
   }
   return dice;
 }
-window.throwDice=(slot,values,ms)=>{
+window.throwDice=(slot,values,ms,hit)=>{
   if(!slot||!values.length||document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const tray=document.createElement('span');
   tray.className='dice-tray';tray.setAttribute('aria-hidden','true');
   slot.prepend(tray);
   const px=Math.max(14,Math.min(28,(slot.clientWidth-48)/(values.length*1.6+1.5)));
   tray.style.setProperty('--edge',px+'px');
-  const dice=simulate(values.length);
+  let dice=simulate(values.length,{x:0,y:0});
   const cubes=dice.map(({b},i)=>{
     // Assign the server face to the upper side after the simulated throw.
     const facing=axes.map(a=>b.quaternion.vmult(a).z);
@@ -51,12 +55,32 @@ window.throwDice=(slot,values,ms)=>{
     });
     tray.append(cube);return cube;
   });
-  const start=performance.now(),duration=ms*.62;
+  const begin=performance.now(),wait=ms*.25;
+  let start=begin+wait,duration=ms*.42,grab,launched=false;
+  slot.classList.add('await-throw');
+  slot.onpointerdown=e=>{
+    if(launched)return;
+    grab=[e.clientX,e.clientY];slot.setPointerCapture(e.pointerId);
+  };
+  slot.onpointerup=e=>{
+    if(!grab||launched)return;
+    const clamp=n=>Math.min(4,Math.max(-4,n/20));
+    dice=simulate(values.length,{x:clamp(e.clientX-grab[0]),y:clamp(e.clientY-grab[1])});
+    dice.forEach(({b},i)=>{
+      const facing=axes.map(a=>b.quaternion.vmult(a).z);
+      const top=facing.indexOf(Math.max(...facing));
+      [...cubes[i].children].forEach((face,j)=>face.textContent=(values[i]+j-top+6)%3);
+    });
+    start=performance.now();duration=ms*.65-(start-begin);slot.dataset.swipe='yes';
+  };
+  slot.onpointercancel=()=>grab=null;
   slot.classList.add('rolling');
   function tick(now){
     if(!slot.isConnected||slot.closest('[hidden]'))return;
     const t=Math.max(0,Math.min(1,(now-start)/duration));
-    dice.forEach(({frames},i)=>{
+    if(!launched&&t>0){slot.classList.remove('await-throw');launched=true;slot.onpointerup=slot.onpointerdown=null}
+    dice.forEach(({frames,impacts},i)=>{
+      if(impacts.length&&impacts[0]<=t*2.75){hit?.(i);impacts.shift()}
       const [p,q]=frames[Math.round(t*(frames.length-1))];
       const [axis,angle]=q.clone().toAxisAngle();
       cubes[i].style.transform='translate3d('+p.x*px+'px,'+p.y*px+'px,'+(p.z-.5)*px+'px) rotate3d('+axis.x+','+axis.y+','+axis.z+','+angle+'rad)';
@@ -64,5 +88,5 @@ window.throwDice=(slot,values,ms)=>{
     if(t<1)requestAnimationFrame(tick);
     else setTimeout(()=>{slot.classList.remove('rolling');tray.remove();},ms*.11);
   }
-  tick(start);
+  tick(begin);
 };

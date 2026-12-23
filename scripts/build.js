@@ -4,12 +4,14 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
-for (const file of ['server.js','bot.js','public/expansion.js','public/director.js','public/physics.mjs','public/edition.js','public/ledger.js','public/play.js','public/cast.js', 'public/game.js', 'public/map-effects.js', 'public/pointers.js', 'vault.js', 'public/companion.js', 'public/table.js', 'public/scenes.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
+for (const file of ['server.js','bot.js','public/expansion.js','public/director.js','public/physics.mjs','public/edition.js','public/ledger.js','public/play.js','public/cast.js','public/stage.mjs','public/house.js', 'public/game.js', 'public/map-effects.js', 'public/pointers.js', 'vault.js', 'public/companion.js', 'public/table.js', 'public/scenes.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
   execFileSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
 }
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), path.join(root, 'dist'), { recursive: true });
 fs.cpSync(path.join(path.dirname(require.resolve('cannon-es')),'cannon-es.js'),path.join(root,'dist/vendor/cannon.js'));
+for (const f of ['three.module.js','three.core.js'])fs.copyFileSync(path.join(path.dirname(require.resolve('three')),f),path.join(root,'dist/vendor',f));
+fs.copyFileSync(path.join(path.dirname(require.resolve('three')),'../LICENSE'),path.join(root,'dist/vendor/three.LICENSE'));
 const serverUrl = (process.env.WHISPER_SERVER_URL || '').replace(/\/$/, '');
 fs.writeFileSync(
   path.join(root, 'dist', 'config.js'),

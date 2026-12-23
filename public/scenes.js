@@ -1,5 +1,5 @@
 // Presentation only. All live details come from the viewer's own projection.
-window.installScenes = function ({ getState, esc, character, roomById, cardFace, walkFrames }) {
+window.installScenes = function ({ getState, esc, character, roomById, cardFace, walkFrames, sound }) {
   const $ = s => document.querySelector(s);
   const scene = $('#scene'), dialog = $('#inspection'), speed = $('#scene-speed');
   const times = { off: 0, fast: 1050, normal: 1950, film: 3400 };
@@ -47,9 +47,9 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     const verdict = c.defended ? 'Атака отражена' : s.awaitingAmulet ? 'Проверка амулета' : 'Защита пробита';
     show('duel ' + weapon + ' ' + (c.defended ? 'safe' : 'danger'), face(target) + '<div><small>' + esc(c.target) +
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
-      '</div><p>' + esc(breakdown.join(' · ')) +
+      '</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
-    if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650);
+    if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650,(i)=>sound.play('tap-die',0,i%2?.28:-.28));
   }
   function finale(s) {
     const reason = s.endReason || '';
@@ -61,7 +61,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       butcher:'Звон цепей', maniac:'Последний рёв', shared:'Цена побега', farewell:'Занавес' };
     const ending = $('#ending');
     ending.dataset.finale = theme;
-    if(!ending.querySelector('.film-line'))ending.querySelector('.eyebrow').textContent = (titles[theme] || 'Партия окончена') + ' · Раунд ' + s.round;
+    if(ending.querySelector('.final-art')?.dataset.beat!==s.matchId)ending.querySelector('.eyebrow').textContent = (titles[theme] || 'Партия окончена') + ' · Раунд ' + s.round;
     if (!ending.querySelector('.final-art')) {
       const art = document.createElement('span');
       art.className = 'final-art';
@@ -71,7 +71,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     const art=ending.querySelector('.final-art');
     if(art.dataset.beat!==s.matchId){
       art.dataset.beat=s.matchId;
-      art.innerHTML='<i class="film-light"></i><i class="film-shadow"></i>';
+      art.innerHTML='<i class="film-light"></i><i class="film-shadow"></i>'+window.closingShot(theme);
       const caption=document.createElement('span');caption.className='film-line';
       caption.textContent=({garden:'Калитка открывается. За ней уже светает.',evacuation:'Последняя отметка на плане. Команда успела.',escape:'Замок щёлкает. Впереди рассвет.',rescue:'В окнах вспыхивают огни спасателей.',ghost:'Шёпот стихает. Дом снова пуст.',butcher:'Последнее эхо пилы замирает за дверью.',maniac:'В темноте остались только два красных огня.',shared:'Рассвет увидели не все.'})[theme]||'';
       ending.querySelector('.eyebrow').append(caption);

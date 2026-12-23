@@ -418,6 +418,7 @@ window.WhisperSound = (() => {
       case 'fatal': case 'reveal': case 'encounter':
         voice('sawtooth', 93, 37, .82, .095);
         voice('noise', 160, 2800, .5, .2, 0, .13); hit(.13, 135); break;
+      case 'tap-die': voice('triangle',920+Math.random()*580,320,.055,.077);voice('noise',1350,400,.035,.038);break;
       case 'dice':
         for (const at of [0, .045, .082, .119]) voice('triangle', 700 + Math.random() * 600, 310, .05, .13, at);
         break;

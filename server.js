@@ -23,11 +23,15 @@ const vault = process.env.MANOR_SIM || process.env.NODE_TEST_CONTEXT && !process
   require('./vault').createVault(process.env.ROOM_DIRECTORY || path.join(__dirname,'.room-data',String(PORT)),process.env.GAME_SAVE_KEY);
 const games = new Map(vault?.load() || []);
 const closed = new Map();
+const transfers = new Map();
 const roomIds = new Set(manorRooms.map(room => room.id));
 const edgeId = (a, b) => [a, b].sort().join('|');
 const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
 
 app.disable('x-powered-by');
+for(const file of ['three.module.js','three.core.js']){
+  app.get('/vendor/'+file,(_req,res)=>res.sendFile(path.join(path.dirname(require.resolve('three')),file)));
+}
 app.get('/vendor/cannon.js',(_req,res)=>res.sendFile(path.join(path.dirname(require.resolve('cannon-es')),'cannon-es.js')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-9' }));
@@ -389,7 +393,7 @@ function captureReplay(game) {
   report.captured = report.events.length;
 }
 function broadcast(game) {
-  evaluateTrial(game);
+  evaluateTrial(game);evaluateChapter(game);
   if(game.simulation){delete game.movement;return;}
   scheduleBot(game);
   if (game.report && game.status==='playing') {
@@ -488,6 +492,7 @@ function locate(socket) {
 // Inactive rooms and abandoned lobby seats eventually release their room codes.
 const expiry = setInterval(() => {
   const cutoff = Date.now() - 7 * 86400000;
+  for(const [pin,d] of transfers)if(d.until<=Date.now()||d.room.status!=='playing')transfers.delete(pin);
   for (const [id,at] of closed) if (at < cutoff) closed.delete(id);
   for (const game of games.values()) {
     const expired = user => !user.connected && user.disconnectedAt <= cutoff;
@@ -1380,7 +1385,34 @@ io.on('connection', socket => {
     if (typeof callback === 'function') callback({ ok: true, code: game.code, token: player.session });
     broadcast(game);
   });
+  socket.on('make-transfer',(_,cb)=>{
+    const {game,player}=locate(socket);
+    if(game?.status!=='playing'||game.editing)return fail(cb,'Начните партию.');
+    const now=Date.now();
+    for(const [key,d] of transfers)if(d.until<=now||d.seat===player)transfers.delete(key);
+    const pin=crypto.randomBytes(8).toString('hex').toUpperCase();
+    transfers.set(pin,{seat:player,room:game,until:now+300000});
+    cb?.({ok:true,pin});
+  });
+  socket.on('cancel-transfer',(_,cb)=>{
+    const {player}=locate(socket);
+    for(const [key,d] of transfers)if(d.seat===player)transfers.delete(key);
+    cb?.({ok:true});
+  });
   socket.on('resume-game', (data, callback) => {
+    let change=false;
+    if(data?.transfer!==undefined){
+      if(socket.data.gameCode||socket.data.watching||typeof data.transfer!=='string'||data.transfer.length>32)return fail(callback,'Откройте главное меню на новом устройстве.');
+      if(socket.data.redeemAt>Date.now())return fail(callback,'Повторите через секунду.');
+      socket.data.redeemAt=Date.now()+1000;
+      const pin=data.transfer.toUpperCase().replace(/[\s-]/g,'');
+      const d=transfers.get(pin);
+      if(!d||d.until<=Date.now()||d.room.status!=='playing'||games.get(d.room.code)!==d.room||d.room.users.get(d.seat.id)!==d.seat)
+        return fail(callback,'Код недействителен или устарел.');
+      transfers.delete(pin);
+      data={code:d.room.code,token:d.seat.session};change=true;
+    }
+
     const id = String(data?.code || '').toUpperCase();
     let game=games.get(id);
     if (!game && !closed.has(id) && vault && data?.checkpoint && !socket.data.gameCode && !socket.data.watching) {
@@ -1394,6 +1426,7 @@ io.on('connection', socket => {
     const old = [...game.users.values()].find(p => p.session === data?.token);
     if (!old) return fail(callback, 'Не удалось подтвердить игрока.');
     if (socket.data.gameCode && (socket.data.gameCode !== game.code || old.id !== socket.id)) return fail(callback, 'Сначала покиньте текущую комнату.');
+    if(change)old.session=token();
     const previousId = old.id; const wasHost = game.hostId === previousId;
     const previousSocket = io.sockets.sockets.get(previousId);
     if (previousSocket && previousSocket !== socket) {
@@ -1718,7 +1751,7 @@ function project(game,player,movement){
       };
     });
     const view = {
-      trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
+      chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
       finds:isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
         const owner=survivors(game).find(h=>h.inventory.some(i=>i.uid===f.uid));
@@ -1855,6 +1888,30 @@ function applyLab(game,d) {
   return true;
 }
 // Practice presets share the regular rules and are isolated from network lobbies.
+// Practice uses the normal turn resolver. The objectives only inspect settled actions.
+const chapters=[
+ {title:'Пробуждение',goal:'Переместитесь и завершите поиск одним героем.',hunter:'maniac',pos:['k1','k1','k1']},
+ {title:'Первый шёпот',goal:'Переживите столкновение с Призраком. Привлеките его шумом.',hunter:'ghost',pos:['k2','s1','k1'],enemy:'k2',bag:['sword','whiskey']},
+ {title:'Запертая дверь',goal:'Найдите пятый ключ. Начните с поиска в Галерее.',hunter:'maniac',pos:['k2','k3','s2'],keys:4},
+ {title:'Последний сигнал',goal:'Завершите ремонт передатчика в Гостиной.',hunter:'ghost',pos:['s1','k3','k1'],gear:2,bag:['toolbox']},
+ {title:'Охота',goal:'Доживите всей командой до четвёртого раунда.',hunter:'butcher',pos:['k2','s2','z4'],enemy:'s4',level:3},
+ {title:'Тёмный сад',goal:'Сбегите через Сад с планом здания и пятью ключами.',hunter:'butcher',pos:['s5','s4','z3'],keys:5,bag:['map','lantern'],enemy:'k1'},
+ {title:'Последняя ночь',goal:'Победите опытного Маньяка всей командой.',hunter:'maniac',pos:['k1','k1','k1'],level:3}
+];
+function evaluateChapter(game){
+ const t=game.chapter;
+ if(!t||t.result)return;
+ const aliveAll=survivors(game).length===3&&survivors(game).every(h=>h.hp>0);
+ const win=aliveAll&&[
+   ()=>game.report.actors.some(a=>a.id!=='killer'&&a.steps&&a.finds&&!game.players.get(a.id).pendingSearch),
+   ()=>game.report.events.some(e=>e.combat)&&!game.pendingAttack&&!game.pendingAmulet,
+   ()=>game.keysFound>=5,()=>game.radio.complete,()=>game.round>=4,
+   ()=>game.winner==='survivors'&&/в Саду/.test(game.endReason),
+   ()=>game.winner==='survivors'
+ ][t.index]();
+ if(win)t.result='won';
+ else if(game.status==='ended')t.result='lost';
+}
 const trials={
  radio:{title:'Последний импульс',goal:'Закончите ремонт передатчика за первый раунд.',hunter:'ghost',pos:['s1','k2','s4'],gear:3,bag:['toolbox']},
  gate:{title:'Пять ключей',goal:'В начале второго раунда сбегите через Холл всей командой.',hunter:'maniac',pos:['k2','k3','s2'],keys:5},
@@ -1897,9 +1954,10 @@ function setupEdition(socket){
   });
 
  socket.on('create-trial',(data,ack)=>{
-   if(socket.data.gameCode||socket.data.watching||typeof data?.id!=='string'||!Object.hasOwn(trials,data.id))return fail(ack,'Выберите испытание вне комнаты.');
-   const spec=trials[data.id],player=makePlayer(socket,data.name||'Практика','survivor'),game=newGame(code(),player);
-   const rival=botSeat('monster',2,spec.hunter);
+   const chapter=Number.isInteger(data?.chapter)&&chapters[data.chapter];
+   if(socket.data.gameCode||socket.data.watching||(!chapter&&(typeof data?.id!=='string'||!Object.hasOwn(trials,data.id))))return fail(ack,'Выберите испытание вне комнаты.');
+   const spec=chapter||trials[data.id],player=makePlayer(socket,data.name||'Практика','survivor'),game=newGame(code(),player);
+   const rival=botSeat('monster',spec.level||2,spec.hunter);
    game.lab=true;game.users.set(rival.id,rival);
    balanceHeroes(game);player.ready=rival.ready=true;
    // Do not publish a transient editor or schedule a turn during construction.
@@ -1911,12 +1969,19 @@ function setupEdition(socket){
    d.keys=spec.keys||0;d.progress=spec.gear||0;
    for(const p of d.pieces){
      const n=['hero-anna','hero-william','hero-marco'].indexOf(p.id);
-     p.position=n<0?(data.id==='garden'?'k1':'z5'):spec.pos[n];
+     p.position=n<0?(spec.enemy||(!chapter&&data.id==='garden'?'k1':'z5')):spec.pos[n];
      if(n===0&&spec.bag)p.bag=spec.bag;
-     if(n===0&&data.id==='aid')p.hp=1;
+     if(n===0&&!chapter&&data.id==='aid')p.hp=1;
    }
    if(!applyLab(game,d))return fail(ack,'Ошибка начальных условий.');
-   game.trial={id:data.id,title:spec.title,goal:spec.goal};
+   if(chapter){
+     game.chapter={index:data.chapter,title:spec.title,goal:spec.goal};
+     if(spec.keys){
+       let remove=spec.keys;
+       game.searchDeck=game.searchDeck.filter(c=>c.kind!=='key'||remove--<=0);
+       game.searchDeck.sort((a,b)=>Number(b.kind==='key')-Number(a.kind==='key'));
+     }
+   }else game.trial={id:data.id,title:spec.title,goal:spec.goal};
    games.set(game.code,game);socket.join(game.code);socket.data.gameCode=game.code;
    ack?.({ok:true,code:game.code,token:player.session});broadcast(game);
  });

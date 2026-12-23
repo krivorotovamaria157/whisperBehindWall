@@ -718,7 +718,7 @@
   const routeList = $('#route-list');
   let guideTarget;
   function clearMoveGuide() {
-    guideTarget = null;
+    guideTarget = null; house.clear();
     $('.move-guide')?.remove();
   }
   function guideMove(event) {
@@ -731,7 +731,8 @@
     const id = target.dataset.room || target.dataset.moveTo;
     if (!routeList.querySelector('[data-move-to="' + id + '"]')) return;
     guideTarget = target;
-    drawPath(movePath(currentPosition(), id, 3, isMonster()), 'move-guide');
+    const path=movePath(currentPosition(), id, 3, isMonster());
+    drawPath(path,'move-guide');house.preview(path);
   }
   for (const parent of [routeList, $('#map-rooms')]) {
     for (const type of ['pointermove','pointerout','focusin','focusout']) parent.addEventListener(type, guideMove);
@@ -1034,7 +1035,7 @@
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
-    return `<div data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.engrave(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
+    return `<div data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.engrave(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
   function renderPending() {
     if (state.pendingSearch) {
@@ -1690,7 +1691,7 @@
     director.render(before,next);
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
-    updateScenes(before, next);
+    updateScenes(before, next);house.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1851,7 +1852,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || $('#brief').open || $('.play-picker').open || !$('#local-actions').hidden || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || $('#brief').open || $('.night-menu').open || $('.play-picker').open || !$('#local-actions').hidden || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1869,7 +1870,8 @@
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
   const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise});
   const updateCast=window.installCast({roomById,sound});
-  const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
+  const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
+  const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);
   updateSoundButton(); renderConnections();

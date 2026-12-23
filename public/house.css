@@ -1,0 +1,127 @@
+/* A board-sized orthographic overlay, with DOM labels and targets always on top. */
+.dollhouse{position:absolute;inset:0;display:none;width:100%;height:100%;pointer-events:none;z-index:2}
+.volume .dollhouse{display:block}
+.volume #map-rooms{z-index:4}
+#game .volume .token[data-piece]:not(.dead) :is(.model,.miniature,.piece-face){opacity:0!important}
+#game .volume .token[data-piece]:not(.dead){background:transparent!important;box-shadow:none}
+#game .volume .token[data-piece]:not(.dead):not([data-turn]){border-color:transparent}
+#game .volume .token[data-piece][data-turn]{border:2px solid #fff0ae;box-shadow:0 0 11px #ffae46}
+#game .volume .token[data-piece].wounded{border-color:#e35b45}
+#game .game-help{flex-wrap:wrap;gap:4px}
+#game .game-help .rules-link{font:600 12px/1.35 system-ui;padding:7px 10px}
+.night-menu{margin:auto;max-height:88dvh;overflow:auto;width:min(560px,94vw);background:linear-gradient(125deg,#20322b,#0b1413);border:1px solid #977749;color:#efe2c7;padding:20px;box-shadow:0 16px 70px #000b}
+.night-menu::backdrop{background:#020a09be}
+.night-menu header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.night-menu :is(h2,h3){margin:6px 0;color:#ffdea2}
+.night-menu input:not([type=checkbox]){background:#0d1916;color:#ffdd9e;border:1px solid #8a7959;padding:10px;width:100%;min-width:0}
+.night-menu label{display:block;margin:10px 0}
+.night-menu table{width:100%;font-size:14px;text-align:left}
+.night-menu :is(td,th){border-top:1px solid #dcc28433;padding:5px 3px}
+.night-menu article,.night-menu .chapter,#quest{padding:10px 13px;background:#0d1b19;border:1px solid #846d48;border-radius:6px;margin:9px 0}
+.night-menu button,#campaign,#recover{background:#21332d;color:#f6d79e;border:1px solid #947a4d;border-radius:5px;padding:10px;font:600 14px/1.4 system-ui}
+.night-menu button:hover:not(:disabled),#campaign:hover,#recover:hover{background:#473922}
+.night-menu .chapter{display:grid;width:100%;text-align:left;color:#c9c7b5}
+.night-menu .chapter strong{font:600 19px/1.55 Georgia;color:#efcf90}
+.night-menu .clue{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px}
+#pin{display:block;text-align:center;padding:18px 0;font:700 clamp(16px,4vw,25px)/1.4 monospace;color:#ffe098}
+#night-error{color:#ffb6a0}
+#quest{font:14px/1.4 system-ui;color:#efcf90}
+#game .future,#game .heat,.fear-edge{position:absolute;inset:0;z-index:6;pointer-events:none}
+#game .heat{z-index:1}
+.heat i{display:block;position:absolute;translate:-50% -50%;width:30%;height:32%;background:radial-gradient(closest-side,#ff511cbf,#ffa02880,transparent)}
+.future>span{position:absolute;translate:-50% -50%;display:grid;place-items:center}
+.future b{color:#15211c;font:bold 14px/22px system-ui;width:23px;border-radius:50%;background:#ffdf9a;text-align:center;box-shadow:0 2px 6px black}
+.future img{position:absolute;width:43px;max-width:none;height:50px;bottom:15px;opacity:.72;border-radius:50%;object-fit:cover;border:2px dashed #ffe49a}
+.path-tip{position:absolute;z-index:15;max-width:min(95%,550px);background:#10231fee;color:#ffdc91;box-shadow:0 4px 14px #0009;padding:7px 13px;pointer-events:none;font:600 13px/1.4 system-ui;translate:0 -100%}
+.ally-choice .room-name,#game .action-btn.ally-choice{outline:2px dashed #60f9de!important;box-shadow:0 0 12px #63d9a1}
+.fear-edge{position:fixed;z-index:50;opacity:var(--pressure,0);background:radial-gradient(ellipse at center,transparent 58%,#16000093 100%)}
+.hurt .role-portrait,.hurt .team-card.selected .team-art{filter:sepia(.4) saturate(1.7);box-shadow:0 0 12px #cb4024}
+@media(min-width:960px){
+ body:has(#game.desk:not(.hidden,.finished)) .topbar{padding-block:3px;min-height:44px}
+ body:has(#game.desk:not(.hidden,.finished)) .topbar .brand{font-size:17px}
+ #game.desk:not(.finished){padding:4px 12px;max-width:none}
+ #game.desk:not(.finished) .game-statusbar{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:6px 0;margin:0}
+ #game.desk:not(.finished) .game-statusbar>:first-child{display:flex;align-items:center;gap:14px}
+ #game.desk:not(.finished) .game-statusbar .eyebrow,#game.desk:not(.finished) .survivor-list{display:none}
+ #game.desk #phase-title{font-size:18px;margin:0}
+ #game.desk:not(.finished) .game-layout{height:calc(100dvh - 137px);gap:10px}
+ #game.desk:not(.finished) :is(.map-column,.action-panel){overflow:auto;max-height:100%;min-height:0;scrollbar-width:thin}
+ #game.desk .map-frame{padding:4px;margin:auto}
+ #game.desk .map-caption{margin-bottom:3px}
+ #game.desk .table-bar{gap:4px;margin:2px 0}
+ #game.desk .table-bar>button,#game.desk .table-bar>details>summary{padding:5px 7px;min-height:30px}
+ #game.desk .map-viewport:not(.is-zoomed){width:min(100%,max(500px,calc((100dvh - 320px)*1.288)));margin:auto}
+ #game.desk .map-viewport:not(.is-zoomed) #manor-map{min-width:0;min-height:0}
+ #game.desk .identity{margin-bottom:5px;padding-bottom:5px}
+ #game.desk #identity-card .team-art{height:40px}
+ #game.desk .action-panel{padding-top:7px}
+ #game.desk #actions.turn-grid .action-btn{min-height:43px;padding:6px}
+ #game.desk #action-heading{position:sticky;top:0;z-index:5}
+}
+@media(max-width:959px){
+ #game.desk .game-statusbar{padding:6px;margin-bottom:4px}
+ #game.desk .survivor-list,#game.desk .game-statusbar .eyebrow{display:none}
+ #game.desk .map-caption{margin-bottom:0}
+ #game.desk #phase-title{font-size:18px}
+}
+#game .item-card[data-frame],.large-face.item-card{position:relative;isolation:isolate;border:2px solid var(--trim,#9b7537);box-shadow:inset 0 0 0 3px #f7e1b5,inset 0 0 0 4px var(--trim,#a97538),0 5px 12px #0004;background:linear-gradient(115deg,#f9ebce,#cbae7f);transition:transform .19s,box-shadow .19s}
+.item-card[data-frame=defense]{--trim:#84362e}
+.item-card[data-frame=free]{--trim:#246252}
+.item-card[data-frame=passive]{--trim:#364c67}
+#game .item-card[data-frame] .item-art{min-height:124px;border-radius:3px;box-shadow:inset 0 0 16px #28190c80;border:1px solid #60452b}
+#game .item-card[data-frame] .card-kind{letter-spacing:.045em;font-size:10px;font-weight:bold}
+#game .item-card[data-frame] .noise-warning{color:#ffcb27;text-shadow:0 0 3px #100b05}
+#game .killer-card{box-shadow:inset 0 0 0 3px #0f1414,inset 0 0 0 4px #b58b5066,0 5px 10px #0005}
+#game .killer-card-meta i{font-weight:bold;font-size:13px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#game :is(.item-card,.killer-card):hover{transform:perspective(550px) rotateY(-2deg) translateY(-2px)}}
+body .large-face{position:fixed!important;z-index:3000!important;pointer-events:none;width:285px!important;height:auto;max-height:88dvh;overflow:hidden;padding:12px;box-shadow:0 16px 46px #000b!important;display:grid;grid-template-columns:1fr;opacity:1!important;transform:none!important;animation:none!important}
+.large-face.item-card .item-art{height:180px;background-size:cover;background-position:center}
+.large-face.killer-card{color:#f9deb4;background:#142521}
+.large-face.killer-card>.etch{position:static;height:120px;transform:none;opacity:1}
+.discard-echo{position:fixed;z-index:2110;border:1px solid #97845e;padding:15px;background:#1a2c25;color:#ffe7c2;pointer-events:none}
+#scene.duel .roll.await-throw{touch-action:none;pointer-events:auto;cursor:grab}
+#scene.duel .roll.await-throw:after{content:'Взмахните для броска';position:absolute;bottom:-5px;color:#ffdc91;font:12px/1 system-ui}
+#scene.duel .roll:not(.rolling)~p .tally{display:inline-block;animation:tallyIn .23s calc(.09s * var(--n)) both}
+@keyframes tallyIn{from{opacity:0;transform:translateY(7px)}}
+
+.last-shot{position:absolute;height:86%;width:32%;right:3%;top:7%;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 85%,transparent);opacity:.74}
+.last-shot .bolt{transform-box:fill-box;transform-origin:center 25%;animation:turnLock .42s calc(var(--j)*.35s) forwards}
+.last-shot .leaf{animation:swingGate 1.5s 1.9s forwards;transform-box:fill-box;transform-origin:left}
+.last-shot .leaf.side1{transform-origin:right}
+.last-shot .gate{animation:swingGate 2.8s .4s forwards;transform-origin:25% 50%}
+.last-shot .rescue-car{transform-origin:center;animation:arrival 2.7s both}
+.last-shot .evac{stroke-dasharray:270;animation:traceEvac 2.7s both}
+.last-shot .beacon{animation:tallyIn .35s calc(.55s * var(--j)) both}
+.last-shot .motor{animation:chainsaw .08s alternate 30}
+.last-shot .haze{filter:blur(7px);animation:curl 3s calc(.27s * var(--j)) both}
+.last-shot .shutter{animation:blackout .28s calc(.18s * var(--j)) forwards}
+.last-shot .eyes{animation:tallyIn .8s 2s both}
+@keyframes turnLock{to{transform:rotate(95deg);opacity:0}}
+@keyframes swingGate{to{transform:scaleX(.12)}}
+@keyframes arrival{from{transform:scale(.05)}to{transform:scale(1.6)}}
+@keyframes traceEvac{from{stroke-dashoffset:270}to{stroke-dashoffset:0}}
+@keyframes curl{from{translate:-115px 20px;opacity:.1}to{translate:18px 0}}
+@keyframes blackout{to{fill:#070809}}
+.closeup{position:absolute;translate:-50% -50%;width:9%;aspect-ratio:1;z-index:23;pointer-events:none;animation:fadeTool 1.6s both;filter:drop-shadow(0 3px 4px #0e100f)}
+.closeup i{position:absolute;display:grid;place-items:center;font:700 33px/1 Georgia;color:#ffdd86;width:70%;height:70%}
+.closeup.repair i{animation:gearFit 1.34s both}
+.closeup.repair i+i{right:0;bottom:0;animation-direction:reverse}
+.closeup.heal i{color:#8cf0ad;background:#1f3a29;border-radius:20%}
+.closeup.heal i+i{width:85%;height:20%;top:57%;background:repeating-linear-gradient(90deg,#ffedcd 0 8px,#ddcab0 8px 10px);animation:bandageOn 1.2s both}
+.closeup.secret-step i{background:repeating-linear-gradient(90deg,#785129 0 9px,#22150d 9px 10px);border:2px solid #e6b968;transform-origin:top;animation:hatch 1.5s both}
+.closeup.secret-step i+i{background:#140f0b;z-index:-1;animation:none}
+.closeup.smoke i{border-radius:50%;background:radial-gradient(#ffe8ad,#e3893f,transparent 71%);animation:barrel .34s both}
+.closeup.smoke i+i{background:#a6a296;filter:blur(8px);animation:curlSmoke 1.14s .2s both}
+.closeup.slash i{border-top:5px solid #fffbd4;border-radius:50%;animation:strikeArc .72s both}
+.closeup.slash i+i{animation-delay:.21s;rotate:90deg}
+@keyframes gearFit{from{transform:translateY(-21px) rotate(0)}to{transform:rotate(210deg)}}
+@keyframes bandageOn{from{scale:0 1}to{rotate:-28deg}}
+@keyframes hatch{0%,100%{transform:none}40%,70%{transform:perspective(80px) rotateX(85deg)}}
+@keyframes barrel{0%,100%{opacity:0}40%{opacity:1;scale:1.55}}
+@keyframes curlSmoke{from{opacity:.6;scale:.35}to{opacity:0;translate:37% -80%;scale:1.6}}
+@keyframes strikeArc{from{rotate:-120deg}to{rotate:145deg;opacity:0}}
+body:is(.economy,.still-manor) :is(.last-shot *,.tally){animation:none!important}
+@media(max-width:720px){.last-shot{opacity:.28;width:60%}.night-menu{padding:13px}.night-menu .clue{font-size:13px}.game-help{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.last-shot *,.tally,.future *{animation:none!important}.fear-edge{display:none}}
+
+@media(min-width:1100px){#game.desk .map-column:has(#quest:not([hidden])) .map-viewport:not(.is-zoomed){width:min(100%,max(460px,calc((100dvh - 365px)*1.288)))}}
