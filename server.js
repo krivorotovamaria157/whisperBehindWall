@@ -28,6 +28,7 @@ const edgeId = (a, b) => [a, b].sort().join('|');
 const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
 
 app.disable('x-powered-by');
+app.get('/vendor/cannon.js',(_req,res)=>res.sendFile(path.join(path.dirname(require.resolve('cannon-es')),'cannon-es.js')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-9' }));
 
@@ -383,6 +384,7 @@ function captureReplay(game) {
   report.captured = report.events.length;
 }
 function broadcast(game) {
+  evaluateTrial(game);
   if(game.simulation){delete game.movement;return;}
   scheduleBot(game);
   if (game.report && game.status==='playing') {
@@ -1346,7 +1348,7 @@ function setupExtras(socket) {
 }
 
 io.on('connection', socket => {
-  setupExtras(socket); setupModes(socket);
+  setupExtras(socket); setupModes(socket); setupEdition(socket);
   socket.on('create-game', (data, callback) => {
     if (socket.data.gameCode || socket.data.watching) return fail(callback, 'Сначала покиньте текущую комнату.');
     const role = data?.role === 'monster' ? 'monster' : 'survivor';
@@ -1710,6 +1712,7 @@ function project(game,player,movement){
       };
     });
     const view = {
+      trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
       finds:isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
         const owner=survivors(game).find(h=>h.inventory.some(i=>i.uid===f.uid));
@@ -1786,7 +1789,7 @@ function botStep(game) {
   const player=nextBot(game);
   if(!player)return;
   const view=project(game,player);
-  const action=decide(view,player.bot||2);
+  const action=decide(view,player.bot||2,player.botMemory??={});
   if(!action) return {error:'Нет решения '+game.phase};
   let result;
   game.botSteps=(game.botSteps||0)+1;
@@ -1841,6 +1844,63 @@ function applyLab(game,d) {
   game.lastKnownKillerPosition=monster(game).position;
   game.editing=false;startReport(game);addLog(game,'Учебный сценарий. Раунд '+d.round+'.');
   return true;
+}
+// Practice presets share the regular rules and are isolated from network lobbies.
+const trials={
+ radio:{title:'Последний импульс',goal:'Закончите ремонт передатчика за первый раунд.',hunter:'ghost',pos:['s1','k2','s4'],gear:3,bag:['toolbox']},
+ gate:{title:'Пять ключей',goal:'В начале второго раунда сбегите через Холл всей командой.',hunter:'maniac',pos:['k2','k3','s2'],keys:5},
+ garden:{title:'Тайный выход',goal:'В начале второго раунда сбегите через Сад с планом здания.',hunter:'butcher',pos:['s5','s4','z3'],keys:5,bag:['map','lantern']},
+ aid:{title:'Полевой врач',goal:'Вылечите Анну аптечкой Марко за первый раунд.',hunter:'ghost',pos:['k1','s1','k1']}
+};
+function evaluateTrial(game){
+ const t=game.trial;
+ if(!t||t.result)return;
+ const win=t.id==='radio'?game.radio.complete:t.id==='aid'?game.players.get('hero-anna').hp===2:
+   game.winner==='survivors'&&(t.id==='gate'?/Холле/.test(game.endReason):/Саду/.test(game.endReason));
+ if(win)t.result='won';
+ else if(game.status==='ended'||game.round>1)t.result='lost';
+}
+function setupEdition(socket){
+ socket.on('create-trial',(data,ack)=>{
+   if(socket.data.gameCode||socket.data.watching||typeof data?.id!=='string'||!Object.hasOwn(trials,data.id))return fail(ack,'Выберите испытание вне комнаты.');
+   const spec=trials[data.id],player=makePlayer(socket,data.name||'Практика','survivor'),game=newGame(code(),player);
+   const rival=botSeat('monster',2,spec.hunter);
+   game.lab=true;game.users.set(rival.id,rival);
+   balanceHeroes(game);player.ready=rival.ready=true;
+   // Do not publish a transient editor or schedule a turn during construction.
+   game.simulation=true;
+   let started;startMatch(game,player,r=>started=r);
+   delete game.simulation;
+   if(!started?.ok)return fail(ack,'Не удалось начать испытание.');
+   const d=labView(game);
+   d.keys=spec.keys||0;d.progress=spec.gear||0;
+   for(const p of d.pieces){
+     const n=['hero-anna','hero-william','hero-marco'].indexOf(p.id);
+     p.position=n<0?(data.id==='garden'?'k1':'z5'):spec.pos[n];
+     if(n===0&&spec.bag)p.bag=spec.bag;
+     if(n===0&&data.id==='aid')p.hp=1;
+   }
+   if(!applyLab(game,d))return fail(ack,'Ошибка начальных условий.');
+   game.trial={id:data.id,title:spec.title,goal:spec.goal};
+   games.set(game.code,game);socket.join(game.code);socket.data.gameCode=game.code;
+   ack?.({ok:true,code:game.code,token:player.session});broadcast(game);
+ });
+ socket.on('assign-task',(data,ack)=>{
+   const {game,player}=locate(socket);
+   if(!game||game.status!=='playing'||game.crossroads||player.role!=='survivor'||game.editing)return fail(ack,'Доступно только союзникам.');
+   const hero=game.players.get(data?.hero),path=data?.path;
+   if(!hero||hero.role!=='survivor'||!hero.hp||!['repair','meet','guard','search','heal','clear'].includes(data.task)||
+     !Array.isArray(path)||path.length>15||(data.task!=='clear'&&!path.length)||
+     path.some((id,i)=>!roomIds.has(id)||(i&&!neighbors[path[i-1]].includes(id)&&!passageExits[path[i-1]]?.includes(id))))return fail(ack,'Проверьте героя и маршрут.');
+   if(Date.now()<(socket.data.planAt||0))return fail(ack,'Подождите секунду.');
+   socket.data.planAt=Date.now()+450;
+   game.tasks??={};
+   if(data.task==='clear')delete game.tasks[hero.id];
+   else game.tasks[hero.id]={path,task:data.task,author:player.name,round:game.round};
+   ack?.({ok:true});
+   for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('task-board',{matchId:game.matchId,tasks:game.tasks});
+   vault?.put(game);
+ });
 }
 function setupModes(socket) {
   socket.on('set-bots',(d,ack)=>{

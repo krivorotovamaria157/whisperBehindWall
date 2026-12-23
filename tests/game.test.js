@@ -1555,3 +1555,40 @@ test('Просьбы адресованы союзнику, замена отк�
  assert(!game.users.get(back.id).proxy);
  await emit(back,'leave-game');
 });
+
+test('Private team routes reject killer and invalid edges',async()=>{
+  const {survivors:[a,b],killer,game}=await match(2);
+  const task={hero:'hero-anna',task:'repair',path:['k1','s1']};
+  assert.equal((await emit(killer,'assign-task',task)).ok,false);
+  assert.equal((await emit(a,'assign-task',{...task,path:['k1','z5']})).ok,false);
+  let leak=false;
+  killer.on('task-board',()=>leak=true);
+  const received=new Promise(resolve=>b.once('task-board',resolve));
+  assert.equal((await emit(a,'assign-task',task)).ok,true);
+  assert.deepEqual((await received).tasks[task.hero].path,task.path);
+  assert.equal(killer.latest.tasks,undefined);
+  assert.equal(leak,false);
+  assert.equal(game.tasks[task.hero].task,'repair');
+});
+for(const id of ['radio','aid','gate','garden'])test('Tactical trial '+id,async()=>{
+  const p=client();
+  const created=await emit(p,'create-trial',{id});
+  assert.equal(created.ok,true,created.error);
+  const state=await waitFor(p,s=>s?.trial?.id===id);
+  assert.ok(state.lab&&!state.editor);
+  const game=games.get(created.code);
+  game.fastBots=true;
+  const m={game,survivor:p,killer:p,survivors:[p]};
+  if(id==='radio'||id==='aid'){
+    const h=game.players.get(id==='aid'?'hero-marco':'hero-anna');
+    await act(m,h,{type:'use-item',itemId:h.inventory[0].uid,targetId:'hero-anna'});
+  }else{
+    const roomId=id==='garden'?'z5':'k1';
+    for(const h of players(game,'survivor')){
+      await act(m,h,{type:h.position==='s5'?'secret-step':'move',roomId});
+      if(!h.freeDone)assert.ok((await emit(p,'game-action',{type:'finish-free'})).ok);
+    }
+    await skipEquipment(m);
+  }
+  assert.equal((await waitFor(p,s=>s?.trial?.result)).trial.result,'won');
+});

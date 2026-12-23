@@ -14,7 +14,7 @@ function path(start,goal,blocked=[]) {
   }
   return [];
 }
-function decide(v,level=2) {
+function decide(v,level=2,memory={}) {
   const mine=v.players.find(p=>p.id===v.youId);
   const hunter=mine?.role==='monster';
   const team=v.players.filter(p=>p.role==='survivor' && p.hp && !p.escaped);
@@ -45,14 +45,30 @@ function decide(v,level=2) {
     if(v.pendingRevealTarget) return {type:'choose-reveal-target',targetId:pick(v.pendingRevealTarget).id};
     const at=v.killerPosition, sounds=v.noises.map(n=>n.roomId);
     const nearest=sounds.sort((a,b)=>path(at,a).length-path(at,b).length)[0];
-    const goal=level>1 && nearest || (level===3 && v.round%3!==0?'s1':pick(['k2','s4','z4','k1','s1']));
+    // Only public clues that the hunter actually saw, with a short decay.
+    memory.clues=(memory.clues||[]).filter(c=>v.round-c.round<4);
+    for(const id of sounds)if(!memory.clues.some(c=>c.id===id&&c.round===v.round))memory.clues.push({id,round:v.round});
+    if(v.hadCollision)memory.lastFight={at,round:v.round};
+    const predicted=rooms.map(r=>{
+      const score=memory.clues.reduce((n,c)=>n+(c.id===r.id?3:neighbors[c.id].includes(r.id)?1:0)/(1+v.round-c.round),0);
+      const nearFight=memory.lastFight&&v.round-memory.lastFight.round<3&&neighbors[memory.lastFight.at].includes(r.id);
+      const weight=(nearFight?2:0)+(r.id==='s1'&&!v.radio.complete?2:0)+(v.keysFound>=4&&r.id==='k1'?5:0);
+      return {id:r.id,score:score+weight+Math.random()*.6-path(at,r.id).length*.18};
+    }).sort((a,b)=>b.score-a.score)[0].id;
+    // Sweep adjacent rooms after a fruitless search and rotate watches.
+    const empty=memory.checked===at&&memory.checkedRound>=v.round-1&&!v.hadCollision;
+    const patrol=!nearest&&(empty||v.round%4===0);
+    const goal=patrol?pick(neighbors[at]):level>1&&nearest||(level===3?predicted:pick(['k2','s4','z4','k1','s1']));
     const step=path(at,goal)[1] || pick(neighbors[at]);
-    const play=(c,to)=>({type:'play-card',cardId:c.uid,roomId:to,paymentIds:v.hand.filter(k=>k!==c).slice(0,c.cost).map(k=>k.uid)});
+    const play=(c,to)=>({type:'play-card',cardId:c.uid,roomId:to,paymentIds:v.hand.filter(k=>k!==c).sort((a,b)=>Number(['roar','pursuit','stalk'].includes(a.kind))-Number(['roar','pursuit','stalk'].includes(b.kind))).slice(0,c.cost).map(k=>k.uid)});
     if(v.wildRepeatAvailable) return {type:'wild-repeat',roomId:step};
     if(!v.killerActions || v.powerPlayed) {
       const hide=v.hand.find(c=>['vanish','stalk','fatal','threat'].includes(c.kind) && c.cost<v.hand.length);
       if(level>1 && hide && !v.hadCollision) return play(hide,path(at,goal)[2] || step);
       return {type:'end-turn'};
+    }
+    if(level>1&&at===goal&&nearest&&!empty&&v.killerActions===1){
+      memory.checked=at;memory.checkedRound=v.round;return {type:'search'};
     }
     if(level>1 && v.killerActions===2) {
       const usable=v.hand.filter(c=>c.cost<v.hand.length);
@@ -64,7 +80,8 @@ function decide(v,level=2) {
       if(scream && level===3) return play(scream);
     }
     const search=level===1 ? Math.random()<.42 : at===goal || v.killerActions===1 && (level===2 || !nearest);
-    return search?{type:'search'}:{type:'move',roomId:step};
+    if(search&&(!empty||nearest===at&&memory.checkedRound!==v.round)){memory.checked=at;memory.checkedRound=v.round;return {type:'search'};}
+    return {type:'move',roomId:step};
   }
   if(!mine || v.maniacBarricades) return;
   if(v.phase==='equipment-target') return {type:'choose-equipment-target',targetId:team.slice().sort((a,b)=>a.inventory.length-b.inventory.length)[0].id};
@@ -90,6 +107,21 @@ function decide(v,level=2) {
   const has=k=>p.inventory.find(c=>c.kind===k);
   const use=k=>({type:'use-item',itemId:has(k).uid});
   if(p.fear && has('sedative')) return use('sedative');
+  if(level>1&&!v.crossroads){
+    const peers=team.filter(h=>h!==p&&h.position===at);
+    const ownsKind=(h,k)=>h.inventory.some(c=>c.kind===k);
+    const wounded=peers.find(h=>h.hp===1);
+    if(!p.acted&&p.character==='marco'&&has('bandage')&&wounded)return {...use('bandage'),targetId:wounded.id};
+    for(const c of p.inventory){
+      const target=peers.find(h=>h.inventory.length<h.maxSlots&&!ownsKind(h,c.kind)&&(
+        c.kind==='toolbox'&&h.character==='johnson'||
+        c.kind==='ammo'&&ownsKind(h,'revolver')&&!has('revolver')||
+        c.kind==='revolver'&&ownsKind(h,'ammo')&&!has('ammo')||
+        c.kind==='herb'&&h.hp===1&&p.hp===2||
+        c.kind==='bandage'&&h.character==='marco'));
+      if(target)return {type:'exchange',itemId:c.uid,targetId:target.id};
+    }
+  }
   if(p.acted) return {type:'finish-free'};
   if(p.hp===1 && has('herb')) return use('herb');
   if(p.hp===1 && has('bandage') && p.character==='marco') return use('bandage');
@@ -98,14 +130,24 @@ function decide(v,level=2) {
     return has('toolbox')?use('toolbox'):{type:'repair'};
   if(p.fear>=2 && safe && level>1 && !ready) return {type:'clear-fear'};
   const plan=level>1&&!v.reward&&v.routes?.find(r=>r.id==='rescue');
-  const waypoint=plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null;
+  const mapHeld=team.some(h=>h.inventory.some(c=>c.kind==='map'));
+  const distanceTo=id=>team.reduce((d,h)=>d+(path(h.position,id,v.barricades).length||20),0);
+  const exit=!v.crossroads&&level>1&&mapHeld&&distanceTo('z5')<distanceTo('k1')?'z5':'k1';
+  const assignment=v.tasks?.[p.id]?.path.at(-1);
+  const waypoint=assignment||(plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null);
   const search=rooms.find(r=>r.id===at).search && v.searchCardsLeft && safe;
   if((!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==team[0])) return {type:'search'};
   const runner=p===team[0] || has('toolbox') || v.crossroads || !v.searchCardsLeft;
-  const goal=waypoint||(ready?'k1':v.radio.complete?['z2','s4','k2'][team.indexOf(p)]:runner?'s1':team.indexOf(p)===1?'k2':'z4');
+  const goal=waypoint||(ready?exit:v.radio.complete?['z2','s4','k2'][team.indexOf(p)]:runner?'s1':team.indexOf(p)===1?'k2':'z4');
   if(at===goal && safe && ready && p.character==='william') return {type:'move',roomId:at};
   if(at===goal && safe && p.fear) return {type:'clear-fear'};
   if(at===goal && search) return {type:'search'};
+  if(level>1&&goal!==at&&(p.character==='sofia'||has('lantern'))){
+    const portal=require('./public/manor').passageExits[at]?.[0];
+    const via=portal&&path(portal,goal,v.barricades);
+    const walk=path(at,goal,v.barricades);
+    if(via?.length&&(!walk.length||via.length+1<walk.length))return {type:'secret-step',roomId:portal};
+  }
   const route=path(at,goal,v.barricades);
   if(!route.length) {
     const to=path(at,goal)[1];

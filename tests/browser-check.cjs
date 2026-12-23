@@ -584,6 +584,7 @@ async function phase(page, text) {
   await survivor.selectOption('#scene-speed','film',{force:true});
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#scene.duel:not([hidden])');
+  assert.equal(await survivor.locator('.physical-die').count(),game.lastCombat.dice.length);
   assert.deepEqual(await survivor.locator('.roll b').allTextContents(),game.lastCombat.dice.map(String));
   await survivor.click('#skip-scene');
   assert.equal(await survivor.isVisible('#scene'),false);

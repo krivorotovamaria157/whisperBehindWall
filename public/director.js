@@ -167,7 +167,7 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
     if(old?.matchId!==s.matchId||still())return;
     const clash=target&&old?.pendingAttack?.currentTargetId!==target;
     const loc=s.killerPosition;
-    if(clash&&loc)focus([loc],true);
+    if(loc&&(clash||s.log.some(e=>e.sound==="roar"&&!old?.log.some(o=>o.id===e.id))))focus([loc],true);
     else if(s.movement)focus(s.movement.route);
     if(loc&&(clash||s.movement?.piece==='killer'||old?.killerHidden&&!s.killerHidden||s.lastCombat?.total!==old?.lastCombat?.total))aura(loc,s.killerCharacter);
     for(const h of s.players){

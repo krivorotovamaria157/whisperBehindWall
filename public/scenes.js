@@ -47,22 +47,32 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
       '</div><p>' + esc(breakdown.join(' · ')) +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
+    if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650);
   }
   function finale(s) {
     const reason = s.endReason || '';
     const theme = /покинул|отключил/i.test(reason) ? 'farewell' :
       s.winner === 'monster' ? s.killerCharacter :
-      /служба спасения/i.test(reason) ? 'rescue' : s.winner === 'shared' ? 'shared' : 'escape';
-    const titles = { escape:'Дверь в рассвет', rescue:'Свет над особняком', ghost:'Последний шёпот',
+      /эвакуац/i.test(reason) ? 'evacuation' : /потайному|в Саду/i.test(reason) ? 'garden' :
+      /служба спасения|спасатели прибыли/i.test(reason) ? 'rescue' : s.winner === 'shared' ? 'shared' : 'escape';
+    const titles = { garden:'За садовой калиткой',evacuation:'Последний сигнал',escape:'Дверь в рассвет', rescue:'Свет над особняком', ghost:'Последний шёпот',
       butcher:'Звон цепей', maniac:'Последний рёв', shared:'Цена побега', farewell:'Занавес' };
     const ending = $('#ending');
     ending.dataset.finale = theme;
-    ending.querySelector('.eyebrow').textContent = (titles[theme] || 'Партия окончена') + ' · Раунд ' + s.round;
+    if(!ending.querySelector('.film-line'))ending.querySelector('.eyebrow').textContent = (titles[theme] || 'Партия окончена') + ' · Раунд ' + s.round;
     if (!ending.querySelector('.final-art')) {
       const art = document.createElement('span');
       art.className = 'final-art';
       art.setAttribute('aria-hidden','true');
       ending.prepend(art);
+    }
+    const art=ending.querySelector('.final-art');
+    if(art.dataset.beat!==s.matchId){
+      art.dataset.beat=s.matchId;
+      art.innerHTML='<i class="film-light"></i><i class="film-shadow"></i>';
+      const caption=document.createElement('span');caption.className='film-line';
+      caption.textContent=({garden:'Калитка открывается. За ней уже светает.',evacuation:'Последняя отметка на плане. Команда успела.',escape:'Замок щёлкает. Впереди рассвет.',rescue:'В окнах вспыхивают огни спасателей.',ghost:'Шёпот стихает. Дом снова пуст.',butcher:'Последнее эхо пилы замирает за дверью.',maniac:'В темноте остались только два красных огня.',shared:'Рассвет увидели не все.'})[theme]||'';
+      ending.querySelector('.eyebrow').append(caption);
     }
   }
   function update(old, s) {

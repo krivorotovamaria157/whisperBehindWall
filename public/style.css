@@ -1250,3 +1250,111 @@ body:is(.economy,.still-manor) .weather i:not(.transmitter){display:none}
  body:not(.economy,.still-manor) .standoff img{animation:focusDuel .65s ease-out}
 }
 @media(max-width:700px){#ally-watch:not([hidden]){right:6px;bottom:auto;top:48px;font-size:12px;max-width:76vw;padding:9px}#ally-watch strong{font-size:15px}}
+
+/* Illustrated estate and turn controls */
+.painting,.model{display:none}
+.painting{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.painted .painting{display:block}
+.painted .floorprint{display:none}
+.painted .board-image{visibility:hidden}
+.painted #manor-map .manor-air{background:radial-gradient(circle at var(--light,center),#ffbe6140,transparent 23%),linear-gradient(110deg,#3b657114,#0f10121c)}
+.painted #manor-map.torchlight .manor-air{background:radial-gradient(circle at var(--light),#ffe29769,transparent 26%),#060b1029}
+.pawns.figures #game .token[data-piece]:not(.dead) .miniature{opacity:0}
+.pawns.figures #game .token[data-piece]:not(.dead) .model{display:block;position:absolute;pointer-events:none;left:50%;bottom:-1%;translate:-50% 0;width:151%;aspect-ratio:1;background:url('/assets/figurines.png') 0 0/400% 200% no-repeat;filter:drop-shadow(0 2px 1.4px #050705) drop-shadow(0 0 1px #fff3cc);transform-origin:center bottom}
+.pawns.figures #game .token[data-piece]:not(.dead){background:linear-gradient(transparent 25%,#110f0d99);border-color:#d4be86}
+.pawns.figures #game .token.killer-token[data-piece] .model{width:157%}
+.pawns.figures #game .token.wounded[data-piece]{border-color:#fb6551}
+#game .map-room .token.self,#game .map-room .token.killer-token[data-piece]{pointer-events:auto;cursor:pointer}
+#team-ink{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 2px #111)}
+#duties,#mission{padding:9px 10px;margin-bottom:8px;color:#ebd9b2;background:#14231f;border:1px solid #827657;border-radius:6px;font:14px/1.5 system-ui}
+#duties button,#act-here,#orders,.pocket-tools button,#fold,#local-actions button{background:#1b2b26;color:#f4d293;border:1px solid #796949;padding:8px 11px;border-radius:5px;font:600 13px/1.4 system-ui;min-height:40px}
+.table-bar{flex-wrap:wrap}
+#local-actions{position:fixed;z-index:2100;width:min(295px,95vw);max-height:70dvh;overflow:auto;box-shadow:0 12px 38px #000b}
+#local-actions:not([hidden]){display:grid;gap:6px}
+#local-actions button:hover,.scenario:hover strong{background:#775232;color:#fff4d8}
+#brief{width:min(590px,94vw);max-height:90dvh;margin:auto;box-shadow:0 18px 70px #000d}
+#brief::backdrop{background:#06100ece}
+#brief header{display:flex;justify-content:space-between}
+#brief .scenario{display:block;width:100%;text-align:left;padding:15px;margin-top:8px}
+.scenario strong{display:block;font:20px/1.5 Georgia}
+.sketch{position:relative;aspect-ratio:413/320;background:url('/assets/estate.png') center/100% 100%;margin:12px 0}
+.sketch svg{width:100%;height:100%;pointer-events:none}
+#brief .sketch button{position:absolute;translate:-50% -50%;padding:4px 6px;min-height:31px;color:#232920;background:#f3df9e}
+#brief .sketch button:disabled{background:#171810;color:#c2b79a;opacity:.8}
+#brief .sketch .blocked{border:2px solid #ee6749}
+#actions.turn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.turn-grid .group-label{grid-column:1/-1;color:#e3c78c;font:600 12px/1.35 system-ui;letter-spacing:.04em}
+#actions.turn-grid .action-btn{display:flex;flex-direction:row;align-items:flex-start;min-height:62px;padding:10px 8px;gap:6px}
+#actions.turn-grid .action-btn>svg{width:17px}
+#actions.turn-grid .action-btn>span{font-size:14px}
+#actions.turn-grid .action-btn small{font-size:11px;line-height:1.35}
+#actions.turn-grid [data-action="finish-free"],#actions.turn-grid [data-action="end-turn"]{grid-column:1/-1;background:#3a3123;border-color:#a99871}
+#actions.turn-grid .action-btn:disabled{min-height:45px}
+#actions.turn-grid .action-btn:disabled small{display:none}
+.pocket-tools,#fold{display:none}
+#game.map-only .map-column{position:fixed;inset:0;z-index:1100;overflow:auto;background:#111d1a;padding:6px;width:100%;box-sizing:border-box}
+#game.map-only .map-column>:not(.pocket-tools,#map-frame,#duties,#mission){display:none}
+#game.map-only .map-frame{margin:auto;max-width:max(530px,110dvh)}
+#map-viewport{touch-action:pan-x pan-y}
+#game.map-only .pocket-tools{display:flex}
+#game .action-panel.sheet-open{display:block;position:fixed;bottom:0;left:0;right:0;top:auto;width:100%;padding:13px 15px calc(22px + env(safe-area-inset-bottom));box-sizing:border-box;z-index:1300;max-height:75dvh;overflow:auto;overscroll-behavior:contain;border-radius:17px 17px 0 0;box-shadow:0 -16px 70px #000b;background:#141f1b}
+#game .sheet-open #fold{display:block;position:sticky;top:0;z-index:6;margin-left:auto}
+.pocket-tools{position:sticky;top:0;z-index:16;gap:5px;justify-content:space-between;background:#101915;padding:5px}
+@media(max-width:900px){.pocket-tools{display:flex}#game .table-bar{gap:4px}#game .table-bar>button{padding:6px;font-size:12px}#actions.turn-grid .action-btn kbd{display:none}}
+@media(max-height:520px) and (orientation:landscape){#game.map-only .map-caption,#game.map-only .table-bar{display:none}#game.map-only .map-frame{max-width:110dvh}#game.map-only .map-viewport:not(.is-zoomed){max-height:85dvh}#game .action-panel.sheet-open{left:auto;width:min(400px,58vw);max-height:100dvh}}
+/* Rigid body dice, outcome shown as text after the throw */
+#scene.duel .roll.rolling{perspective:430px;color:transparent;min-height:66px;position:relative}
+.roll.rolling b{position:absolute;opacity:0}
+.dice-tray{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(19deg)}
+.physical-die{position:absolute;top:50%;left:50%;transform-style:preserve-3d}
+#scene .physical-die span{display:grid;place-items:center;position:absolute;box-sizing:border-box;top:calc(-.5 * var(--edge));left:calc(-.5 * var(--edge));height:var(--edge);width:var(--edge);border-radius:11%;border:1px solid #907854;background:linear-gradient(135deg,#fff8e2,#d7b87b);color:#281d13;font:bold calc(.7 * var(--edge))/1 Georgia;backface-visibility:hidden}
+#scene .physical-die span:nth-child(odd){background:#ffedc8}
+
+.painted .manor-air:before{inset:0;background:radial-gradient(circle at 5% 7%,#ffb23891,transparent 9%),radial-gradient(circle at 34% 10%,#ffc26b61,transparent 16%),radial-gradient(circle at 68% 16%,#ffae433d,transparent 9%),radial-gradient(circle at 87% 62%,#ffe4905e,transparent 12%)}
+#manor-map .vignette{position:absolute;z-index:23;width:clamp(43px,8%,86px);aspect-ratio:1;pointer-events:none;translate:-50% -80%;color:#ffe7a4;filter:drop-shadow(0 3px 4px #070805);animation:fadeTool 1.27s both}
+.vignette>*{position:absolute;inset:0;width:100%;height:100%}
+.vignette i{border-radius:50%;background:radial-gradient(circle,#111e1c 32%,#131c18c7 55%,transparent 71%)}
+.vignette svg{scale:.68;animation:wield .63s ease-in-out}
+.vignette em{border-radius:50%;border:2px solid currentColor;animation:shock .75s .31s both}
+.vignette:is(.axe,.sword,.maniac,.repair) svg{transform-origin:25% 80%;animation:chop .46s 2}
+.vignette:is(.roar,.butcher,.revolver,.maniac,.axe) {color:#ff9870}
+.vignette:is(.roar,.butcher) svg{animation:revBlade 70ms 14 alternate}
+.vignette.revolver svg{animation:kick .66s}
+.vignette:is(.roar,.butcher,.revolver,.repair) em{background:repeating-conic-gradient(#ffce6b 0deg 3deg,transparent 4deg 25deg);mask:radial-gradient(transparent 35%,#000 45%,transparent 69%);border:none}
+.vignette.heal{color:#90ffba}
+.vignette.ghost{color:#abf8ff}
+@keyframes fadeTool{0%,100%{opacity:0}15%,76%{opacity:1}95%{transform:translateY(-13px)}}
+@keyframes wield{from{transform:translateY(20%) rotate(-24deg)}60%{transform:translateY(-15%)}}
+@keyframes chop{0%,100%{transform:rotate(-30deg)}57%{transform:rotate(27deg)}}
+@keyframes shock{from{scale:.5;opacity:1}to{scale:1.75;opacity:0}}
+@keyframes kick{40%{transform:none}47%{transform:translateX(-22%) rotate(-27deg)}}
+@keyframes revBlade{from{transform:translate(-3%,4%) rotate(-2deg)}to{transform:translate(1%,-3%) rotate(2deg)}}
+#scene.duel .roll.rolling ~ *{opacity:0;animation:none}
+#scene.duel .roll.rolling b{visibility:hidden}
+.film-line{display:block;color:#ffefcc;letter-spacing:normal;font:italic 16px/1.45 Georgia;text-transform:none}
+.film-light,.film-shadow{position:absolute;inset:0;animation:panFilm 3s ease-out both}
+.film-light{background:linear-gradient(104deg,transparent 64%,#f8db9036 85%,transparent)}
+.film-shadow{background:linear-gradient(90deg,#0d1414af 36%,transparent 82%);animation-direction:reverse}
+[data-finale=garden] .film-light{background:linear-gradient(90deg,#112319 38%,transparent),radial-gradient(ellipse at 87% 64%,#ffcc6d82,transparent 37%),url('/assets/estate.png') right center/125% auto}
+[data-finale=evacuation] .film-light{background:repeating-radial-gradient(circle at 87% 50%,transparent 0 23px,#eab94655 24px,transparent 28px);animation:sosWave 2.8s ease-out both}
+[data-finale=rescue] .film-light{background:linear-gradient(110deg,transparent 59%,#3973d879 82%,#ee473851);animation:rescueLight .9s 3 alternate}
+[data-finale=ghost] .film-light{background:radial-gradient(ellipse at 82% 55%,#a7f3ff7d,transparent 44%)}
+[data-finale=butcher] .film-light{background:repeating-linear-gradient(124deg,transparent 0 9%,#f2543628 10%,transparent 12%);animation:kick .65s 3}
+[data-finale=maniac] .film-light{background:radial-gradient(circle at 86% 30%,#ff9b80,transparent 1%),radial-gradient(circle at 89% 30%,#ff9b80,transparent 1%)}
+@keyframes sosWave{from{scale:.5;opacity:.1;transform-origin:87% 50%}to{scale:1}}
+@keyframes panFilm{from{transform:scale(1.25) translateX(-6%);opacity:.18}to{transform:none;opacity:1}}
+@keyframes rescueLight{to{filter:hue-rotate(121deg);opacity:.3}}
+body:is(.economy,.still-manor) :is(.film-shadow,.film-light){animation:none}
+@media(prefers-reduced-motion:reduce){.film-shadow,.film-light{animation:none}}
+
+#game.map-only :is(#mission,#duties){display:none}
+@media(max-height:520px) and (orientation:landscape){
+ #game.map-only .map-column{display:flex;align-items:flex-start;justify-content:center;gap:6px;padding:4px}
+ #game.map-only .pocket-tools{flex-direction:column;max-width:145px;flex-shrink:0}
+ #game.map-only #map-frame{padding:0;margin:0;max-width:calc((100dvh - 12px)*1.288);width:100%;min-width:0}
+ #game.map-only #map-frame>:not(#map-viewport){display:none}
+ #game.map-only #map-frame #map-viewport{max-height:calc(100dvh - 12px)}
+ #game.map-only #map-viewport:not(.is-zoomed) #manor-map{min-width:0;min-height:0}
+ #game.map-only .map-column:has(+.sheet-open){justify-content:start;padding-right:min(400px,58vw)}
+ #game.map-only .map-column:has(+.sheet-open) .pocket-tools{display:none}
+}

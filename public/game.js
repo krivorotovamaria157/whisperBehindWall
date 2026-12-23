@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -520,8 +520,11 @@
 
   // Rooms are clipped to their floor plans. Move a temporary copy above them.
   // Read only visible pieces, including their current position mid-animation.
+  const models=['sofia','anna','william','marco','johnson','butcher','ghost','maniac'];
   function pieceFace(person, badge, bag) {
-    return `${window.tableFigure(person,bag)}<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
+    const n=models.indexOf(person.portrait);
+    const model=n<0?'':'<span aria-hidden="true" class="model '+person.portrait+'" style="background-position:'+((n%4)*100/3)+'% '+(n>3?100:0)+'%"></span>';
+    return `${window.tableFigure(person,bag)}${model}<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
   }
 
   // The garden has three open borders, separate from the barricadable doors.
@@ -944,9 +947,10 @@
         ((!pendingAction || pendingAction.type === 'move') && me().character === 'william' && distance(position, room.id, 3) === 3 ||
           pendingAction?.type === 'use-item' && me().inventory.some(card => card.uid === pendingAction.itemId && card.kind === 'whiskey'));
       const available = reachable.includes(room.id);
+      const localMenu = !available && position === room.id && !pendingAction && !state.editor && state.status==='playing' && !state.spectator;
       const moving = available && (!pendingAction || pendingAction.type === 'move');
       const path = moving ? movePath(position, room.id, 3, isMonster()) : [];
-      const hints = [position === room.id && 'Вы здесь', available && 'доступная цель',
+      const hints = [position === room.id && 'Вы здесь', localMenu && 'Открыть доступные действия', available && 'доступная цель',
         moving && (path.length === 1 ? 'остаться' : 'шагов: ' + (path.length - 1)),
         path.length > 2 && 'через ' + path.slice(1,-1).map(id => roomById(id).code).join(', '),
         moving && isMonster() && state.barricades.includes(edgeId(position, room.id)) && 'снести баррикаду',
@@ -961,7 +965,7 @@
       const label = `--label-x:${100*(cx-left)/width}%;--label-y:${100*(cy-top)/height}%;--plate:${100*plate/width}%`;
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available ? 0 : -1}" aria-disabled="${!available}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available || localMenu ? 0 : -1}" aria-disabled="${!available && !localMenu}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup, state.movement);
@@ -1470,7 +1474,7 @@
       }
     }
     $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(teamCard).join('')}`;
-    renderChoicePanels(); renderInventory(); renderKillerHand(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
+    renderChoicePanels(); renderInventory(); renderKillerHand(); edition.layout(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
   }
   function renderCombat() {
     const panel = $('#combat-result');
@@ -1677,6 +1681,7 @@
     updateTable(before, next);
     expansion(before,next);
     director.render(before,next);
+    edition.update(before,next);
     updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
@@ -1838,7 +1843,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || $('#brief').open || !$('#local-actions').hidden || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1852,6 +1857,7 @@
   const companion = window.installCompanion({socket,emit,getState:()=>state,me,isMonster,roomById,esc,toast,doAction,movePath,turnHint,canAct,sound});
   const director=window.installDirector({getState:()=>state,me,isMonster,esc,roomById,sound,character});
   const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
+  const edition=window.installEdition({socket,emit,getState:()=>state,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending:()=>pendingAction});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>
