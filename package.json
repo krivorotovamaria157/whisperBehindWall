@@ -5,6 +5,7 @@
   "description": "Асимметричная браузерная игра с авторитарным Socket.io-сервером",
   "main": "server.js",
   "scripts": {
+    "simulate": "node scripts/simulate.js",
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node scripts/build.js",

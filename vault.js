@@ -34,6 +34,7 @@ function createVault(directory, secret) {
       const {at,game} = v8.deserialize(zip.inflateRawSync(body,{maxOutputLength:16000000}));
       if (game.code!==code || Date.now()-at>ttl || game.status!=='playing') return;
       for (const seat of game.users.values()) {
+        if (seat.bot) continue;
         seat.connected=false; seat.disconnectedAt=at;
       }
       delete game.watch;

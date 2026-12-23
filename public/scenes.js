@@ -22,6 +22,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     if (!length || document.hidden || dialog.open) return;
     void scene.offsetWidth;
     scene.className = type;
+    if(type.startsWith('duel'))scene.setAttribute('aria-label','Столкновение · '+getState().killerName);else scene.removeAttribute('aria-label');
     scene.style.setProperty('--beat', length + 'ms');
     $('#scene-body').innerHTML = content;
     scene.hidden = false;
@@ -33,6 +34,8 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   }
   function combat(s, c) {
     const target = s.players.find(p => p.characterName === c.target);
+    const site=roomById(s.killerPosition||target?.position);
+    scene.style.setProperty('--clash-site',site?site.x*100+'% '+site.y*100+'%':'center');
     const bonus = c.itemBonus + c.trapBonus;
     const breakdown = [c.skill && 'Навык +' + c.skill, c.shelter && 'Укрытие +' + c.shelter,
       c.trapBonus && 'Капкан +' + c.trapBonus, ...(c.used || [])].filter(Boolean);

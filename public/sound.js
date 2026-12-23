@@ -200,8 +200,7 @@ window.WhisperSound = (() => {
       output.connect(effectsLevel);
     }
 
-    // Hold the lower level across overlapping cues, then ease back in.
-    if (music) {
+    if (music && !effect.startsWith('room-')) {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
       duck.gain.cancelScheduledValues(now);
@@ -259,6 +258,26 @@ window.WhisperSound = (() => {
         voice('sine', heel, heel * .72, .29, heavy ? .13 : .067, at, .011);
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
+    }
+    if(effect.startsWith('room-')){
+      const tones={k1:[122,183],k2:[470,704],k3:[84,101],k4:[250,247],k5:[158,236],
+        s1:[72,145],s2:[608,910],s3:[502,756],s4:[121,107],s5:[350,348],
+        z1:[280,610],z2:[144,215],z3:[102,89],z4:[810,1215],z5:[405,411]};
+      const id=effect.slice(5),[a,b]=tones[id]||[];
+      const level=airSlider.valueAsNumber*.00052;
+      if(!level||!a)return;
+      if(['s3','z4','s2','k2'].includes(id)){
+        rings([a,b,a*.99],.38,1.3,level);
+        voice('noise',2200,140,.13,level,.3);
+      }else if(['k3','s4','z3','k5'].includes(id)){
+        voice('triangle',a,b,1.45,level,0,.4);
+        voice('noise',a*6,b,.95,level*2,.1,.23);
+      }else{
+        voice('noise',a,b,3.8,level*2,0,1.1);
+        voice('sine',a,a*.98,3.4,level,0,.9);
+        voice('sine',b,b*1.01,2.7,level*.7,.6,.75);
+      }
+      return;
     }
     if (effect === 'dice') {
       for (let i=0;i<3;i++) voice('noise',1850,810,.09,.08,i*.094);

@@ -1,17 +1,31 @@
 // Top-down miniatures face north at rest. The parent token remains the hit target.
-window.tableFigure = function(person) {
+window.tableFigure = function(person,bag) {
   const id = person.portrait;
   if (['ghost','maniac','butcher'].includes(id)) return window.hunterFigure(id);
   const coats = ['#378280','#93633e','#526e95','#814957','#91754d'];
   const index = Object.values(window.WHISPER_CONTENT.survivors).indexOf(person);
   const coat = coats[index] || '#507567';
+  const gear={
+    axe:'M13-7L17-21M12-19L21-17L20-12L12-16Z',revolver:'M14-10V-19H17V-12L20-10',
+    sword:'M14-8V-22L16-24L17-12H11',shortSword:'M14-9V-18L16-20L17-12H11',
+    lantern:'M11-11H17V-18H11ZM12-18Q14-23 16-18'
+  };
+  const key=bag?.find(c=>gear[c.kind])?.kind;
+  const tool=key?'<path stroke="#fff1bc" stroke-width="1.5" fill="#809499" d="'+gear[key]+'"/>':'';
+  const detail=[
+    '<path fill="#d2c194" d="M-9 4L-6 15L1 11L7 16L10 4Z"/>',
+    '<path fill="#f3c079" d="M-5 3Q-10 10-2 16L2 12L4 5Z"/>',
+    '<path fill="#213445" stroke="#688db7" d="M-10-6Q0-17 10-6L12 0H-12Z"/>',
+    '<rect x="-9" y="4" width="18" height="10" rx="3" fill="#784523" stroke="#dfaf6c"/><path d="M-5 4V14M5 4V14" stroke="#dbba88"/>',
+    '<path fill="none" stroke="#fdd87e" stroke-width="3" d="M-11 0L-5 10M11 0L5 10"/>'
+  ][index]||'';
   const hair = ['#4c241a','#b68852','#282022','#713826','#a09380'][index] || '#322922';
   return '<svg class="miniature" aria-hidden="true" viewBox="-20 -20 40 40">' +
-    '<g fill="#382922" stroke="#ddba89" stroke-width=".8"><rect class="boot" x="-9" y="0" rx="3" width="7" height="14"/><rect class="boot other" x="2" y="0" rx="3" width="7" height="14"/></g>' +
+    '<ellipse cy="6" rx="16" ry="12" opacity=".38"/><g fill="#382922" stroke="#ddba89" stroke-width=".8"><rect class="boot" x="-9" y="0" rx="3" width="7" height="14"/><rect class="boot other" x="2" y="0" rx="3" width="7" height="14"/></g>' +
     '<g class="shoulders"><path fill="'+coat+'" stroke="#f8d499" stroke-width="1" d="M-14-2Q-13-9 0-7Q13-9 14-2L10 9Q0 15-10 9Z"/>' +
     '<path d="M-12 0L-14-8M12 0L14-8" stroke="'+coat+'" stroke-width="6" stroke-linecap="round"/>' +
     '<path d="M-14-10v-2M14-10v-2" stroke="#edc292" stroke-width="4" stroke-linecap="round"/>' +
-    '<ellipse cy="-3" rx="8" ry="9" fill="'+hair+'" stroke="#30231f"/>' +
+    tool+detail+'<ellipse cy="-3" rx="8" ry="9" fill="'+hair+'" stroke="#30231f"/>' +
     '<path d="M-6-9Q0-14 6-9" stroke="#fac891" stroke-width="3" fill="none"/>' +
     '<path d="M-7 6Q0 9 7 6" fill="none" stroke="#edd2a0" stroke-width="1.6"/></g></svg>';
 };

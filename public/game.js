@@ -520,8 +520,8 @@
 
   // Rooms are clipped to their floor plans. Move a temporary copy above them.
   // Read only visible pieces, including their current position mid-animation.
-  function pieceFace(person, badge) {
-    return `${window.tableFigure(person)}<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
+  function pieceFace(person, badge, bag) {
+    return `${window.tableFigure(person,bag)}<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
   }
 
   // The garden has three open borders, separate from the barricadable doors.
@@ -570,7 +570,11 @@
       const room = roomById(id);
       return [room.x * 413, room.y * 320];
     };
-    const path = walkFrames(stops, center(stops[0]), center(stops[stops.length-1]), 1, 1);
+    // A plan can contain a shortcut, whereas live movement must use real doorways.
+    const path = style==='ally-route' ? {points:[center(stops[0]), ...stops.slice(1).flatMap((to,i)=>{
+      const from=stops[i];
+      return walkFrames([from,to],center(from),center(to),1,1)?.points.slice(1)||[center(to)];
+    })]} : walkFrames(stops, center(stops[0]), center(stops[stops.length-1]), 1, 1);
     if (!path) return;
     const trail = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
     trail.setAttribute('points', path.points.join(' '));
@@ -924,7 +928,7 @@
       if (!isMonster() || state.status === 'ended') {
         state.players.filter(p => p.role === 'survivor' && !p.escaped && p.position === room.id).forEach(player => {
           visibleNames.push(player.characterName);
-          tokens.push(`<span ${marker(player.id)} class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${pieceFace(character(player), player.hp ? player.characterName[0] : '×')}</span>`);
+          tokens.push(`<span ${marker(player.id)} class="token ${player.hp === 0 ? 'dead' : player.hp === 1 ? 'wounded' : ''} ${player.id === state.youId ? 'self' : ''}" title="${esc(player.characterName)}${player.hp === 0 ? ' · смертельное ранение' : player.hp === 1 ? ' · ранен' : ''}">${pieceFace(character(player), player.hp ? player.characterName[0] : '×',player.inventory)}</span>`);
         });
         if (state.killerPosition === room.id) tokens.push(`<span ${marker("killer")} class="token killer-token" title="Убийца">${pieceFace(killer, '△')}</span>`);
         if (!state.killerPosition && state.lastKnownKillerPosition === room.id) tokens.push(`<span class="token killer-token last-seen" title="Последняя известная позиция убийцы">${pieceFace(killer, '?')}</span>`);
@@ -1021,7 +1025,7 @@
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
-    return `<div data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? icon(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
+    return `<div data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.engrave(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
   function renderPending() {
     if (state.pendingSearch) {
@@ -1103,7 +1107,7 @@
   };
   function renderKillerHand() {
     if (!isMonster()) { $('#killer-hand').innerHTML = ''; return; }
-    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card), restriction = cardRestriction(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${restriction ? 'disabled' : ''}><span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small>${restriction ? '<span class="card-reason">' + esc(restriction) + '</span>' : ''}</button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
+    $('#killer-hand').innerHTML = `<div class="inventory-title">${state.pendingHandDiscard ? 'Новая карта уровня · нажмите на одну карту руки, чтобы сбросить её' : `Колода: ${esc(state.killerName)} · ${state.hand.length}/5 карт · уровень ${state.killerLevel}`}</div><div class="killer-cards">${state.hand.map(card => { const type = effectiveType(card), restriction = cardRestriction(card); return `<button class="killer-card type-${type} ${pendingAction?.cardId === card.uid ? 'selected' : ''}" data-card="${card.uid}" data-kind="${card.kind}" ${restriction ? 'disabled' : ''}>${window.engrave(card.kind)}<span class="killer-card-meta"><b><svg viewBox="0 0 24 24" aria-hidden="true">${sigils[type] || sigils.attack}</svg>${esc(CONTENT.typeNames[type])}</b><i>Цена ${card.cost}</i></span><strong>${state.pendingHandDiscard ? 'Сбросить · ' : ''}${esc(card.name)}</strong><small>${esc(card.text)}</small>${restriction ? '<span class="card-reason">' + esc(restriction) + '</span>' : ''}</button>`; }).join('')}</div>${state.instinct ? `<div class="instinct"><strong>Результат поиска</strong><br>${esc(state.instinct)}</div>` : ''}<details class="killer-levels"><summary>Способности уровней · сейчас ${state.killerLevel}/5</summary><ol>${state.killerLevels.map((text, index) => `<li class="${index < state.killerLevel ? 'unlocked' : ''}"><b>${index + 1}</b> ${esc(text)}</li>`).join('')}</ol></details>`;
   }
   function defenseOptions(target, items) {
     const { diceCount, skill, shelter, trapBonus } = state.defenseStats;
@@ -1127,7 +1131,12 @@
     });
     choices.push(actionButton('resolve-attack', 'Защищаться без предмета',
       chance(0) + (trapBonus ? 'Капкан сработает автоматически.' : 'Бросить кубики без расхода предметов.'), 'shield', { danger: items.length > 0 }));
-    return heading + choices.join('');
+    const compare=[{name:'Без предмета',defense:0},...items].map(c=>{
+      const pct=Math.round(100*sums.filter(n=>n+base+c.defense>=state.killerStrength).length/sums.length);
+      const cost=!c.kind?'Без затрат':c.kind==='sword'?'Убийца берёт карту':c.kind==='ammo'?'Расход патронов':c.persistent?'Остаётся':'Сброс';
+      return '<tr><th>'+esc(c.name)+'</th><td><meter min="0" max="100" value="'+pct+'"></meter> '+pct+'%</td><td>'+cost+'</td></tr>';
+    }).join('');
+    return heading+(items.length?'<details class="odds"><summary>Сравнить защиту и расход</summary><table>'+compare+'</table></details>':'') + choices.join('');
   }
 
   function renderSpecialActions() {
@@ -1663,6 +1672,7 @@
     }
     companion.update(before,next);
     updateTable(before, next);
+    expansion(before,next);
     updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
@@ -1824,7 +1834,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1836,6 +1846,7 @@
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
   const companion = window.installCompanion({socket,emit,getState:()=>state,me,isMonster,roomById,esc,toast,doAction,movePath,turnHint,canAct,sound});
+  const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound });
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>

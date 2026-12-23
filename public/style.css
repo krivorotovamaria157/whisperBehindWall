@@ -1135,3 +1135,71 @@ body:is(.economy,.still-manor) .weather i:not(.transmitter){display:none}
 #companion-body .watch-map{max-height:45dvh;width:min(100%,58dvh)}
 #inventory .pockets button.permanent:after{display:block;content:'Постоянный';font:10px/1.35 Arial;color:#a6e2d5}
 #inventory .pockets button[draggable]:hover{border-color:#ffe2a6;transform:translateY(-2px)}
+
+/* Tactical notebook */
+.atlas{font:14px/1.5 system-ui;color:#eee3c7;background:#111d1a;border:1px solid #796949;border-radius:8px;padding:14px;overflow-wrap:anywhere}
+#bots{margin:12px 0}
+.atlas summary,.odds summary{cursor:pointer;color:#f2ce89;font-weight:600}
+#atlas{width:min(710px,95vw);max-height:88dvh;margin:auto;padding:0 20px 20px;box-shadow:0 24px 90px #000b}
+#atlas::backdrop{background:#030908bf;backdrop-filter:blur(4px)}
+.atlas header,.atlas nav,.atlas .fields,.atlas label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.atlas header{justify-content:space-between;position:sticky;top:0;background:#111d1a;z-index:2;padding:12px 0}
+.atlas h2{margin:0;font:normal 26px Georgia;color:#ffdc9e}
+.atlas nav{border-bottom:1px solid #78694c;padding-bottom:12px;margin-bottom:12px}
+.atlas section{padding:0;margin:0}
+.atlas label{margin:9px 0}
+.atlas small{display:block;color:#bbc5b5;margin:10px 0}
+.atlas button,.atlas select,.atlas input[type=number],#pause-notice button,#strategy{border:1px solid #827356;background:#22312a;color:#f4dfb6;font:600 13px/1.3 system-ui;border-radius:5px;max-width:100%;min-height:40px;padding:8px 11px}
+.atlas button:is(:hover,[aria-pressed=true]),#strategy:hover,#pause-notice button:hover{background:#e5c688;color:#241a10}
+.atlas input[type=number]{width:75px}
+.atlas select{min-width:0}
+.atlas fieldset{margin:10px 0;border:1px solid #605945;min-width:0}
+.atlas legend,.atlas strong{color:#f4c980}
+.atlas progress{accent-color:#c49c50}
+.atlas .scroll{overflow:auto}
+.atlas table,.odds table{font:12px/1.45 system-ui;border-collapse:collapse;width:100%}
+.atlas :is(td,th),.odds :is(td,th){border-bottom:1px solid #b6915244;text-align:left;padding:7px 4px}
+.atlas th{color:#efc187}
+.odds meter{display:block;width:60px}
+#request{position:fixed;bottom:15px;right:15px;z-index:4000;width:min(350px,92vw);box-shadow:0 10px 30px #0009}
+#cpu-status:empty{display:none}
+.folio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px;perspective:1100px}
+.atlas .folio button{background:radial-gradient(ellipse at 50% 20%,#574336,#231f1c);color:#e3dac2;min-height:235px;box-shadow:inset 0 0 0 4px #251d17,inset 0 0 0 5px #9a7a4d;display:flex;flex-direction:column;align-items:center;padding:20px;gap:10px;font-weight:400}
+.atlas .folio button.back{background:linear-gradient(140deg,#21453d,#132620);animation:turnLeaf .44s ease-out}
+.folio strong{font:19px Georgia}
+.etch{width:100%;height:68px;color:#edc588;filter:drop-shadow(1px 2px 2px #0009);pointer-events:none}
+.killer-card>.etch{position:absolute;right:0;bottom:0;height:100%;color:var(--ink-accent);opacity:.11;transform:translateX(26%) rotate(-12deg)}
+.item-art .etch{height:100%;width:100%;color:#f4d18c}
+#depth{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 1px #110805)}
+.room-edge{filter:drop-shadow(0 1.3px 1px #12090199)}
+.manor-air{background:radial-gradient(circle at var(--beam,center),#ffd69030,transparent 24%)}
+.miniature{overflow:visible;filter:drop-shadow(1px 3px 1.4px #050403ac)}
+#scene.duel .roll{perspective:350px;gap:11px}
+#scene.duel .roll b{position:relative;transform-style:preserve-3d;transform:rotateX(-10deg) rotateY(-12deg);box-shadow:none;background:linear-gradient(135deg,#fffadd,#dabc84)}
+.duel .roll b:before,.duel .roll b:after{content:"•";position:absolute;inset:0;background:#a18455;border-radius:4px;transform-origin:right;transform:rotateY(-90deg)}
+.duel .roll b:after{content:"••";background:#d7be90;transform-origin:top;transform:rotateX(-90deg)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) #scene.duel .roll b{animation-name:rollCube;animation-duration:calc(var(--beat)*.3)}
+ body:not(.economy,.still-manor) #scene.duel img{animation:focusDuel var(--beat) ease-out}
+ body:not(.economy,.still-manor) .swing{transform-origin:-5px 0;animation:openGate 1.25s ease-in-out}
+ body:not(.economy,.still-manor) .splinters{transform-origin:center;transform-box:fill-box;animation:scatterWood .75s both}
+ body:not(.economy,.still-manor) .manor-air:after{background-image:repeating-linear-gradient(105deg,transparent 0 18px,#d8eefa30 19px,transparent 20px 44px);mask-image:linear-gradient(transparent 62%,black);animation:gardenRain 1.5s linear infinite}
+ body:not(.economy,.still-manor) .miniature .torch{animation:flicker 1.5s infinite alternate}
+}
+.splinters{opacity:0}
+@keyframes openGate{30%,70%{transform:rotate(-82deg)}}
+@keyframes scatterWood{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(2) rotate(60deg)}}
+@keyframes gardenRain{to{background-position:-45.55px 0}}
+@keyframes focusDuel{0%{transform:scale(.75)}24%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes rollCube{from{transform:translateY(-13px) rotateX(260deg) rotateY(-345deg)}}
+@keyframes turnLeaf{0%{transform:rotateY(95deg)}}
+@media(prefers-reduced-motion:reduce){.atlas .folio button.back{animation:none}}
+@media(max-width:600px){#atlas{padding:0 12px 12px}.atlas nav{gap:4px}.atlas nav button{padding:6px 8px}#strategy{padding:6px}.table-bar{flex-wrap:wrap}}
+
+#atlas nav[hidden]{display:none}
+#scene.duel #scene-body{background:linear-gradient(90deg,#090e0bcf,#101712eb 38% 62%,#090e0bcf),url('/assets/official/manor-board.webp') var(--clash-site) / 192% auto;isolation:isolate}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) #scene.duel #scene-body{animation:clashCamera var(--beat) ease-out}
+}
+@keyframes clashCamera{from{background-size:auto,130% auto}to{background-size:auto,192% auto}}
+#atlas .folio .etch{flex:none}

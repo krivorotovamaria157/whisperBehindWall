@@ -478,14 +478,14 @@ async function phase(page, text) {
   await killer.click('[data-room="z5"]');
   await killer.waitForFunction(() => [...document.querySelectorAll('[data-kind="vanish"]')].some(button => !button.disabled));
   assert.equal(await killer.locator('[data-kind="vanish"] .card-reason').count(), 0);
-  await killer.click('[data-kind="vanish"]');
+  await killer.click(`[data-card="${vanish.uid}"]`);
   assert(await killer.locator('[data-show-targets]').isDisabled());
   await killer.click('#map-cancel');
   assert.equal(await killer.locator('.payment').count(), 0);
   assert(await killer.locator('#map-cancel').isHidden());
   assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
   for (const cancel of ['button', 'keyboard']) {
-    await killer.click('[data-kind="vanish"]');
+    await killer.click(`[data-card="${vanish.uid}"]`);
     assert.match(await killer.locator('.payment .choice-confirm').innerText(), /ещё 1 карту/);
     const options = killer.locator('[data-cost-choice="paymentIds"]');
     await options.first().check();
@@ -497,10 +497,10 @@ async function phase(page, text) {
     if (cancel === 'button') await killer.click('[data-cancel-payment]');
     else await killer.keyboard.press('Escape');
     assert.equal(await killer.locator('.payment').count(), 0);
-    assert(await killer.locator('[data-kind="vanish"]').evaluate(el => el === document.activeElement));
+    assert(await killer.locator(`[data-card="${vanish.uid}"]`).evaluate(el => el === document.activeElement));
     assert(hunter.hand.includes(vanish) && hunter.hand.includes(payment));
   }
-  await killer.click('[data-kind="vanish"]');
+  await killer.click(`[data-card="${vanish.uid}"]`);
   await killer.check('[data-cost-choice="paymentIds"][value="browser-alternate"]');
   await killer.check(`[data-cost-choice="paymentIds"][value="${payment.uid}"]`);
   assert(await killer.locator('[data-show-targets]').isEnabled());

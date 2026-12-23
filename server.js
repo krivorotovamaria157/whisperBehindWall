@@ -19,7 +19,7 @@ const HOST = cliArg('--host') || process.env.HOST || '0.0.0.0';
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true, credentials: false } });
-const vault = process.env.NODE_TEST_CONTEXT && !process.env.ROOM_DIRECTORY ? null :
+const vault = process.env.MANOR_SIM || process.env.NODE_TEST_CONTEXT && !process.env.ROOM_DIRECTORY ? null :
   require('./vault').createVault(process.env.ROOM_DIRECTORY || path.join(__dirname,'.room-data',String(PORT)),process.env.GAME_SAVE_KEY);
 const games = new Map(vault?.load() || []);
 const closed = new Map();
@@ -254,7 +254,7 @@ function variantView(game, user, killer) {
     planOwner: !hunter && firstHero(game)?.controllerId === user.id,
     reward: hunter ? null : game.reward,
     routes: hunter ? [] : (game.routes || []).filter(plan => !game.reward || plan.id === game.reward).map(plan => ({
-      ...plan, steps: plan.steps.map(id => roomName(id)),
+      ...plan, locations:[...plan.steps], steps: plan.steps.map(id => roomName(id)),
       progress: plan.id === game.route ? game.progress : 0,
       ready: game.phase === 'plans' && planReady(game, plan)
     }))
@@ -383,6 +383,8 @@ function captureReplay(game) {
   report.captured = report.events.length;
 }
 function broadcast(game) {
+  if(game.simulation){delete game.movement;return;}
+  scheduleBot(game);
   if (game.report && game.status==='playing') {
     if (paused(game)) game.report.pausedAt ??= Date.now();
     else if (game.report.pausedAt) {
@@ -390,7 +392,7 @@ function broadcast(game) {
     }
   }
   captureReplay(game);
-  if (game.status === 'lobby') balanceHeroes(game);
+  if (game.status === 'lobby') {balanceHeroes(game); for(const seat of game.users.values())if(seat.bot)seat.ready=true;}
   const movement = game.movement;
   delete game.movement;
   const checkpoint = game.status==='playing' && vault ? vault.put(game) : undefined;
@@ -401,97 +403,22 @@ function broadcast(game) {
   if (game.watch) io.to('watch:'+game.watch.key).emit('watch-frame',spectatorView(game));
   for (const player of game.users.values()) {
     if (!player.connected) continue;
-    const isMonster = player.role === 'monster';
-    const killer = monster(game);
-    const activeHero = game.players.get(player.activeHeroId);
-    const amuletTarget = game.players.get(game.pendingAmulet?.targetId);
-    const actors = game.status === 'lobby' ? [] : [killer, ...survivors(game)].filter(Boolean);
-    const others = actors.map(p => ({
-      id: p.id, controllerId: p.controllerId || null, name: p.name, role: p.role, character: p.character, characterName: characterName(p),
-      ready: p.ready, connected: p.role === 'survivor' ? game.users.get(p.controllerId)?.connected !== false : p.connected,
-      escaped: Boolean(p.escaped),
-      ...(!isMonster ? { keys: p.keys || 0, silent: p.skill === 'silent', skill: heroSkills[p.skill], spent: p.spent } : {}),
-      hp: p.hp, fear: p.fear, maxSlots: !isMonster && p.role === 'survivor' ? maxSlots(p) : null,
-      ...(!isMonster ? { acted: p.acted, freeDone: p.freeDone, escapeAvailable: p.escapeAvailable } : {}),
-      ...(isMonster ? { handCount: p.role === 'monster' ? p.hand?.length || 0 : undefined } : { inventory: p.inventory.map(publicItem) }),
-      ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
-        : isMonster && game.status !== 'ended' ? {} : { position: p.position })
-    }));
-    const lobbyPlayers = [...game.users.values()].map(user => {
-      const characters = game.teamCharacters.filter(id => game.owners.get(id) === user);
-      return {
-        characters, pointing: canPoint(game, user),
-        id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
-        character: user.role === 'monster' ? user.character : characters[0],
-        characterName: user.role === 'monster' ? killerCatalog[user.character]?.name : characters.map(id => survivorCatalog[id].name.split(' ')[0]).join(' · ') || 'Нет героя'
-      };
-    });
-    const view = {
-      ...variantView(game, player, killer),
-      paused:paused(game), matchId:game.matchId,
-      watch:game.hostId===player.id ? game.watch : undefined,
-      audience:game.watch?.side,
-      code: game.code, hostId: game.hostId, status: game.status, phase: game.phase,
-      round: game.round, players: others, lobbyPlayers,
-      youId: isMonster ? player.id : activeHero?.id || player.id,
-      controllerId: player.id, controllerName: player.name, controlledIds: [...player.heroIds],
-      actingHeroId: isMonster ? null : game.actingHeroId || null,
-      teamCharacters: [...game.teamCharacters], equipmentTargetId: isMonster ? null : game.equipmentTargetId,
-      pendingHandDiscard: isMonster && game.pendingHandDiscard,
-      awaitingAmulet: Boolean(amuletTarget),
-      pendingAmulet: !isMonster && amuletTarget ? { targetId: amuletTarget.id, controllerId: amuletTarget.controllerId } : null,
-      keysFound: game.crossroads ? activeHero?.keys || 0 : game.keysFound, keysRequired: game.crossroads ? 3 : 5,
-      radio: isMonster && !game.radio.complete ? { progress: null, complete: false, countdown: null, repairedThisRound: false } : { ...game.radio },
-      winner: game.winner, endReason: game.endReason,
-      log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
-      barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
-      barricadeSupply: { survivors: 7 - barricadeCount(game, 'survivors'), monster: 7 - barricadeCount(game, 'monster') },
-      traps: isMonster ? [] : [...game.traps], killerHidden: game.killerHidden,
-      killerPosition: game.status === 'ended' || isMonster || !game.killerHidden ? killer?.position ?? null : null,
-      lastKnownKillerPosition: game.lastKnownKillerPosition,
-      noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
-      flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
-      supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],
-      searchCardsLeft: isMonster ? null : game.searchDeck.length,
-      equipmentCardsLeft: isMonster ? null : game.equipmentDeck.length,
-      marcoChoices: !isMonster && activeHero?.character === 'marco' ? [...new Set(game.itemDiscard.filter(card => ['adrenaline', 'sedative'].includes(card.kind)).map(card => card.kind))] : [],
-      killerActions: game.killerActions, hadCollision: isMonster && Boolean(game.hadCollision), powerPlayed: game.powerPlayed, killerStrength: killer ? strength(game, Boolean(game.pendingAttack)) : 0, killerLevel: game.killerLevel,
-      killerCharacter: killer?.character, killerName: killer ? characterName(killer) : null,
-      killerLevels: killer ? killerCatalog[killer.character].levels : [],
-      hand: isMonster ? (player.hand || []).map(card => ({ ...card, type: card.kind === 'roar' && game.killerLevel >= 4 ? 'instant' : card.type })) : [],
-      instinct: isMonster ? game.instinct : null, lastCombat: isMonster && game.lastCombat && game.status !== 'ended' ? { ...game.lastCombat, skill:undefined, shelter:undefined } : game.lastCombat,
-      defenseStats: !isMonster && game.pendingAttack?.targetIds.length
-        ? defenseStats(game, game.players.get(game.pendingAttack.targetIds[0])) : null,
-      pendingAttack: game.pendingAttack ? { targetIds: [...game.pendingAttack.targetIds], targetNames: game.pendingAttack.targetIds.map(id => game.players.get(id)?.name), currentTargetId: game.pendingAttack.targetIds[0], bonus: game.attackBonus } : null,
-      pendingRevealTarget: isMonster && game.pendingRevealTarget ? alive(game).map(p => ({ id: p.id, name: p.name })) : null,
-      ghostSearchOffer: isMonster && game.ghostSearchOffer, wildRepeatAvailable: isMonster && game.wildRepeatAvailable,
-      panicOffer: isMonster && game.panicOffer ? game.players.get(game.panicOffer)?.name : null,
-      maniacBarricades: game.maniacBarricades
-    };
-    if (movement && game.status === 'playing') {
-      const { actor, route } = movement;
-      const hunter = actor.role === 'monster';
-      if (hunter ? isMonster || !game.killerHidden : !isMonster) {
-        view.movement = { piece: hunter ? 'killer' : actor.id, route };
-      }
-    }
-    if (game.status === 'ended' && game.report) {
-      const { actors, routes, seconds, events } = game.report;
-      view.report = { actors, routes, seconds, events };
-    }
+    if(player.bot)continue;
+    const view=project(game,player,movement);
     if (checkpoint) io.to(player.id).emit('checkpoint',{code:game.code,data:checkpoint});
     io.to(player.id).emit('state', view);
   }
 }
 function fail(callback, message) { if (typeof callback === 'function') callback({ ok: false, error: message }); }
 function canPoint(game, user) {
-  if (game.status !== 'playing' || !user.connected) return false;
+  if (game.status !== 'playing' || (!user.connected && !user.proxy)) return false;
   const owns = id => game.players.get(id)?.controllerId === user.id;
   if (game.pendingAmulet) return owns(game.pendingAmulet.targetId);
+  if (game.maniacBarricades || game.pendingHandDiscard) return user.role === 'monster';
   if (game.pendingAttack) return owns(game.pendingAttack.targetIds[0]);
   if (game.phase === 'skills') return user.role === 'monster' ? !!user.offers?.length :
     user.heroIds.some(id => game.players.get(id)?.offers?.length);
-  if (game.maniacBarricades || game.phase === 'monster') return user.role === 'monster';
+  if (game.phase === 'monster') return user.role === 'monster';
   if (user.role !== 'survivor') return false;
   if (game.phase === 'equipment') return owns(game.equipmentTargetId);
   if (game.phase === 'plans') return firstHero(game)?.controllerId === user.id;
@@ -556,13 +483,13 @@ const expiry = setInterval(() => {
   for (const [id,at] of closed) if (at < cutoff) closed.delete(id);
   for (const game of games.values()) {
     const expired = user => !user.connected && user.disconnectedAt <= cutoff;
-    if ([...game.users.values()].every(expired)) {
+    if ([...game.users.values()].filter(p=>!p.bot).every(expired)) {
       closeAudience(game); vault?.clear(game.code); games.delete(game.code);
     } else if (game.status === 'lobby') {
       const absent = [...game.users.values()].filter(expired);
       if (!absent.length) continue;
       for (const user of absent) game.users.delete(user.id);
-      if (!game.users.has(game.hostId)) game.hostId = game.users.keys().next().value;
+      if (!game.users.has(game.hostId)) game.hostId = [...game.users.values()].find(p=>!p.bot)?.id;
       broadcast(game);
     }
   }
@@ -1333,7 +1260,7 @@ function newGame(gameCode, player) {
     };
 }
 function paused(game) {
-  return game.status === 'playing' && [...game.users.values()].some(p => !p.connected &&
+  return game.status === 'playing' && [...game.users.values()].some(p => !p.connected && !p.proxy &&
     (p.role==='monster' || !game.crossroads || alive(game).some(h=>h.controllerId===p.id)));
 }
 function spectatorView(game) {
@@ -1389,11 +1316,11 @@ function setupExtras(socket) {
     const next=newGame(game.code,player);
     for (const seat of game.users.values()) {
       const fresh=makePlayer(seat,seat.name,seat.role);
-      Object.assign(fresh,{session:seat.session,character:seat.character,connected:seat.connected,disconnectedAt:seat.disconnectedAt});
+      Object.assign(fresh,{bot:seat.bot,session:seat.session,character:seat.character,connected:seat.connected,disconnectedAt:seat.disconnectedAt});
       next.users.set(seat.id,fresh);
     }
     for (const [id,owner] of game.owners) if (next.users.has(owner.id)) next.owners.set(id,next.users.get(owner.id));
-    for (const field of ['teamCharacters','difficulty','crossroads','plans']) next[field]=game[field];
+    for (const field of ['lab','fastBots','teamCharacters','difficulty','crossroads','plans']) next[field]=game[field];
     games.set(next.code,next);
     if (typeof ack==='function') ack({ok:true});
     broadcast(next);
@@ -1418,7 +1345,7 @@ function setupExtras(socket) {
 }
 
 io.on('connection', socket => {
-  setupExtras(socket);
+  setupExtras(socket); setupModes(socket);
   socket.on('create-game', (data, callback) => {
     if (socket.data.gameCode || socket.data.watching) return fail(callback, 'Сначала покиньте текущую комнату.');
     const role = data?.role === 'monster' ? 'monster' : 'survivor';
@@ -1432,7 +1359,7 @@ io.on('connection', socket => {
   socket.on('join-game', (data, callback) => {
     if (socket.data.gameCode || socket.data.watching) return fail(callback, 'Сначала покиньте текущую комнату.');
     const game = games.get(String(data?.code || '').toUpperCase());
-    if (!game) return fail(callback, 'Комната с таким кодом не найдена.');
+    if (!game || game.lab) return fail(callback, 'Комната с таким кодом не найдена.');
     if (game.status !== 'lobby') return fail(callback, 'Эта игра уже началась.');
     if (game.users.size >= 4) return fail(callback, 'В комнате уже четыре игрока.');
     const role = data?.role === 'monster' ? 'monster' : 'survivor';
@@ -1465,7 +1392,7 @@ io.on('connection', socket => {
       previousSocket.leave(game.code);
       previousSocket.emit('session-replaced');
     }
-    game.users.delete(previousId); old.id = socket.id; old.connected = true; game.users.set(socket.id, old);
+    game.users.delete(previousId); old.id = socket.id; delete old.proxy; for(const u of game.users.values())delete u.approved; old.connected = true; game.users.set(socket.id, old);
     if (game.players.has(previousId)) { game.players.delete(previousId); game.players.set(socket.id, old); }
     for (const hero of survivors(game)) if (hero.controllerId === previousId) hero.controllerId = socket.id;
     if (wasHost) game.hostId = socket.id;
@@ -1539,6 +1466,57 @@ io.on('connection', socket => {
   });
   socket.on('start-game', (_data, callback) => {
     const { game, player } = locate(socket);
+    startMatch(game,player,callback);
+  });
+  // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
+  socket.on('team-signal', (data, ack) => {
+    const { game, player } = locate(socket);
+    const path = data?.path;
+    if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
+        !['go','help','danger','ammo','repair','noise','item'].includes(data?.kind) ||
+        !Array.isArray(path) || path.length < 1 || path.length > (data.kind==='go'?15:6) ||
+        path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id) && !(data.kind==='go' && passageExits[path[i-1]]?.includes(id)))))
+      return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
+    if (Date.now() < (socket.data.nextSignal || 0)) return fail(ack, 'Подождите секунду.');
+    socket.data.nextSignal = Date.now() + 1000;
+    const message = { sender: player.name, kind: data.kind, path };
+    for (const user of game.users.values()) {
+      if (user.connected && user.role === 'survivor') io.to(user.id).emit('team-signal', message);
+    }
+    if (typeof ack === 'function') ack({ ok: true });
+  });
+  socket.on('game-pointer', data => sharePointer(socket, data));
+  socket.on('game-action', (rawData, callback) => {
+    const { game, player } = locate(socket); const data = rawData || {};
+    performAction(game,player,data,callback);
+  });
+  socket.on('leave-game', (_data, callback) => {
+    const { game, player } = locate(socket);
+    if (game && player) {
+      socket.leave(game.code); game.users.delete(player.id); addLog(game, `${player.name} покинул комнату.`);
+      if (![...game.users.values()].some(p=>!p.bot)) { closeAudience(game); vault?.clear(game.code); games.delete(game.code); }
+      else {
+        if (game.hostId === player.id) closeAudience(game);
+        if (game.hostId === player.id) game.hostId = [...game.users.values()].filter(p=>!p.bot).sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
+        if (game.status === 'playing' && (!game.crossroads || player.role === 'monster' || alive(game).some(hero => hero.controllerId === player.id))) endGame(game, player.role === 'monster' ? 'survivors' : 'monster', `${player.name} покинул партию. Победа присуждена противоположной стороне.`);
+        broadcast(game);
+      }
+      socket.data.gameCode = null;
+    }
+    if (typeof callback === 'function') callback({ ok: true });
+  });
+  socket.on('disconnect', () => {
+    const { game, player } = locate(socket); if (!game || !player) return;
+    for(const u of game.users.values())delete u.approved; player.connected = false;
+    player.disconnectedAt = Date.now();
+    if (games.has(game.code)) broadcast(game);
+  });
+});
+
+if(!process.env.MANOR_SIM)server.listen(PORT, HOST, () => console.log(`Шёпот за стеной: http://localhost:${PORT}`));
+module.exports = { server, games, simulate };
+
+function startMatch(game,player,callback){
     if (!game || game.hostId !== player.id || game.status !== 'lobby') return fail(callback, 'Только создатель комнаты может начать игру.');
     const killer = monster(game), teamControllers = controllers(game);
     if (game.crossroads && teamControllers.length !== 3) return fail(callback, 'Для «На распутье» нужны четыре игрока.');
@@ -1548,6 +1526,8 @@ io.on('connection', socket => {
     if (game.teamCharacters.some(id => !teamControllers.includes(game.owners.get(id))) ||
         teamControllers.some(user => ![...game.owners.values()].includes(user)))
       return fail(callback, 'Распределите героев между всеми выжившими.');
+    if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
+    game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
     killer.position = secret; killer.hand = game.killerDeck.splice(0, 2); game.lastKnownKillerPosition = secret;
@@ -1564,41 +1544,29 @@ io.on('connection', socket => {
     setupVariants(game, killer);
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
-  });
-  // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
-  socket.on('team-signal', (data, ack) => {
-    const { game, player } = locate(socket);
-    const path = data?.path;
-    if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
-        !['go','help','danger','ammo','repair','noise','item'].includes(data?.kind) ||
-        !Array.isArray(path) || path.length < 1 || path.length > 6 ||
-        path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id))))
-      return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
-    if (Date.now() < (socket.data.nextSignal || 0)) return fail(ack, 'Подождите секунду.');
-    socket.data.nextSignal = Date.now() + 1000;
-    const message = { sender: player.name, kind: data.kind, path };
-    for (const user of game.users.values()) {
-      if (user.connected && user.role === 'survivor') io.to(user.id).emit('team-signal', message);
-    }
-    if (typeof ack === 'function') ack({ ok: true });
-  });
-  socket.on('game-pointer', data => sharePointer(socket, data));
-  socket.on('game-action', (rawData, callback) => {
-    const { game, player } = locate(socket); const data = rawData || {};
+}
+function performAction(game,player,data,callback){
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
     if (paused(game)) return fail(callback,'Пауза до возвращения игроков.');
+    if(game.editing)return fail(callback,'Настройте сценарий.');
     // Record accepted choices missing from the public log. Never store raw socket payloads.
     const reply = callback, round = game.round;
     const actorId = data.type === 'skill' ? data.heroId : data.type === 'resolve-amulet' ?
       game.pendingAmulet?.targetId : player.activeHeroId;
     const actor = player.role === 'monster' ? player : game.players.get(actorId);
     const choice = game.supplyChoices?.[data.choice];
+    const receiver=game.players.get(game.equipmentTargetId)||actor;
+    const spent=data.type==='resolve-attack'?data.defenseItemId:data.type==='resolve-amulet'&&data.use?game.pendingAmulet?.itemId:data.type==='use-item'?data.itemId:null;
     const offeredCards=[...game.supplyChoices];
     const offered = game.supplyChoices.map(c => c.name).join(', ');
     const found = actor?.pendingSearch;
     const payment = player.hand?.filter(c => Array.isArray(data.paymentIds) && data.paymentIds.includes(c.uid));
     callback = result => {
       if (result?.ok && game.report && actor) {
+        if(spent)for(const f of game.finds||[])if(f.uid===spent)f.used=true;
+        const record=(c,h,kept)=>(game.finds??=[]).push({round,hero:characterName(h),uid:c.uid,name:c.name,kind:c.kind,kept});
+        if(data.type==='resolve-search'&&found)record(found,actor,!!data.keep);
+        if(data.type==='choose-supply')for(const c of offeredCards)record(c,receiver,c===choice);
         const labels = {
           'resolve-search': (data.keep ? 'Получено' : 'Сброс') + ' · ' + found?.name,
           'choose-supply': 'Раздача (' + offered + ') · ' + (choice?.name || 'Всё сброшено'),
@@ -1713,29 +1681,232 @@ io.on('connection', socket => {
       });
     }
     broadcast(game);
-  });
-  socket.on('leave-game', (_data, callback) => {
-    const { game, player } = locate(socket);
-    if (game && player) {
-      socket.leave(game.code); game.users.delete(player.id); addLog(game, `${player.name} покинул комнату.`);
-      if (!game.users.size) { closeAudience(game); vault?.clear(game.code); games.delete(game.code); }
-      else {
-        if (game.hostId === player.id) closeAudience(game);
-        if (game.hostId === player.id) game.hostId = [...game.users.values()].sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
-        if (game.status === 'playing' && (!game.crossroads || player.role === 'monster' || alive(game).some(hero => hero.controllerId === player.id))) endGame(game, player.role === 'monster' ? 'survivors' : 'monster', `${player.name} покинул партию. Победа присуждена противоположной стороне.`);
-        broadcast(game);
+}
+function project(game,player,movement){
+    const isMonster = player.role === 'monster';
+    const killer = monster(game);
+    const activeHero = game.players.get(player.activeHeroId);
+    const amuletTarget = game.players.get(game.pendingAmulet?.targetId);
+    const actors = game.status === 'lobby' ? [] : [killer, ...survivors(game)].filter(Boolean);
+    const others = actors.map(p => ({
+      id: p.id, controllerId: p.controllerId || null, name: p.name, role: p.role, character: p.character, characterName: characterName(p),
+      ready: p.ready, connected: p.role === 'survivor' ? game.users.get(p.controllerId)?.connected !== false : p.connected,
+      escaped: Boolean(p.escaped),
+      ...(!isMonster ? { keys: p.keys || 0, silent: p.skill === 'silent', skill: heroSkills[p.skill], spent: p.spent } : {}),
+      hp: p.hp, fear: p.fear, maxSlots: !isMonster && p.role === 'survivor' ? maxSlots(p) : null,
+      ...(!isMonster ? { acted: p.acted, freeDone: p.freeDone, escapeAvailable: p.escapeAvailable } : {}),
+      ...(isMonster ? { handCount: p.role === 'monster' ? p.hand?.length || 0 : undefined } : { inventory: p.inventory.map(publicItem) }),
+      ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
+        : isMonster && game.status !== 'ended' ? {} : { position: p.position })
+    }));
+    const lobbyPlayers = [...game.users.values()].map(user => {
+      const characters = game.teamCharacters.filter(id => game.owners.get(id) === user);
+      return {
+        characters, bot:user.bot||0,proxy:!!user.proxy, pointing: canPoint(game, user),
+        id: user.id, name: user.name, role: user.role, ready: user.ready, connected: user.connected,
+        character: user.role === 'monster' ? user.character : characters[0],
+        characterName: user.role === 'monster' ? killerCatalog[user.character]?.name : characters.map(id => survivorCatalog[id].name.split(' ')[0]).join(' · ') || 'Нет героя'
+      };
+    });
+    const view = {
+      lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
+      finds:isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
+        const owner=survivors(game).find(h=>h.inventory.some(i=>i.uid===f.uid));
+        return {round:f.round,hero:f.hero,name:f.name,status:!f.kept?'Пропущено':f.kind==='key'?'Подобран':owner?characterName(owner):f.used?'Использовано':'Сброшено'};
+      }),
+      ...variantView(game, player, killer),
+      paused:paused(game), matchId:game.matchId,
+      watch:game.hostId===player.id ? game.watch : undefined,
+      audience:game.watch?.side,
+      code: game.code, hostId: game.hostId, status: game.status, phase: game.phase,
+      round: game.round, players: others, lobbyPlayers,
+      youId: isMonster ? player.id : activeHero?.id || player.id,
+      controllerId: player.id, controllerName: player.name, controlledIds: [...player.heroIds],
+      actingHeroId: isMonster ? null : game.actingHeroId || null,
+      teamCharacters: [...game.teamCharacters], equipmentTargetId: isMonster ? null : game.equipmentTargetId,
+      pendingHandDiscard: isMonster && game.pendingHandDiscard,
+      awaitingAmulet: Boolean(amuletTarget),
+      pendingAmulet: !isMonster && amuletTarget ? { targetId: amuletTarget.id, controllerId: amuletTarget.controllerId } : null,
+      keysFound: game.crossroads ? activeHero?.keys || 0 : game.keysFound, keysRequired: game.crossroads ? 3 : 5,
+      radio: isMonster && !game.radio.complete ? { progress: null, complete: false, countdown: null, repairedThisRound: false } : { ...game.radio },
+      winner: game.winner, endReason: game.endReason,
+      log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
+      barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
+      barricadeSupply: { survivors: 7 - barricadeCount(game, 'survivors'), monster: 7 - barricadeCount(game, 'monster') },
+      traps: isMonster ? [] : [...game.traps], killerHidden: game.killerHidden,
+      killerPosition: game.status === 'ended' || isMonster || !game.killerHidden ? killer?.position ?? null : null,
+      lastKnownKillerPosition: game.lastKnownKillerPosition,
+      noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
+      flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
+      supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],
+      searchCardsLeft: isMonster ? null : game.searchDeck.length,
+      equipmentCardsLeft: isMonster ? null : game.equipmentDeck.length,
+      marcoChoices: !isMonster && activeHero?.character === 'marco' ? [...new Set(game.itemDiscard.filter(card => ['adrenaline', 'sedative'].includes(card.kind)).map(card => card.kind))] : [],
+      killerActions: game.killerActions, hadCollision: isMonster && Boolean(game.hadCollision), powerPlayed: game.powerPlayed, killerStrength: killer ? strength(game, Boolean(game.pendingAttack)) : 0, killerLevel: game.killerLevel,
+      killerCharacter: killer?.character, killerName: killer ? characterName(killer) : null,
+      killerLevels: killer ? killerCatalog[killer.character].levels : [],
+      hand: isMonster ? (player.hand || []).map(card => ({ ...card, type: card.kind === 'roar' && game.killerLevel >= 4 ? 'instant' : card.type })) : [],
+      instinct: isMonster ? game.instinct : null, lastCombat: isMonster && game.lastCombat && game.status !== 'ended' ? { ...game.lastCombat, skill:undefined, shelter:undefined } : game.lastCombat,
+      defenseStats: !isMonster && game.pendingAttack?.targetIds.length
+        ? defenseStats(game, game.players.get(game.pendingAttack.targetIds[0])) : null,
+      pendingAttack: game.pendingAttack ? { targetIds: [...game.pendingAttack.targetIds], targetNames: game.pendingAttack.targetIds.map(id => game.players.get(id)?.name), currentTargetId: game.pendingAttack.targetIds[0], bonus: game.attackBonus } : null,
+      pendingRevealTarget: isMonster && game.pendingRevealTarget ? alive(game).map(p => ({ id: p.id, name: p.name })) : null,
+      ghostSearchOffer: isMonster && game.ghostSearchOffer, wildRepeatAvailable: isMonster && game.wildRepeatAvailable,
+      panicOffer: isMonster && game.panicOffer ? game.players.get(game.panicOffer)?.name : null,
+      maniacBarricades: game.maniacBarricades
+    };
+    if (movement && game.status === 'playing') {
+      const { actor, route } = movement;
+      const hunter = actor.role === 'monster';
+      if (hunter ? isMonster || !game.killerHidden : !isMonster) {
+        view.movement = { piece: hunter ? 'killer' : actor.id, route };
       }
-      socket.data.gameCode = null;
     }
-    if (typeof callback === 'function') callback({ ok: true });
+    if (game.status === 'ended' && game.report) {
+      const { actors, routes, seconds, events } = game.report;
+      view.report = { actors, routes, seconds, events };
+    }
+    return view;
+}
+const {decide}=require('./bot');
+const botTimers=new WeakMap();
+function botSeat(role,level,character) {
+  const seat=makePlayer({id:'cpu-'+token().slice(0,10)},role==='monster'?'Бот · охотник':'Бот · команда',role);
+  seat.bot=level;seat.ready=true;
+  if(role==='monster')seat.character=character;
+  return seat;
+}
+function nextBot(game) {
+  const users=[...game.users.values()];
+  if(users.some(u=>!u.bot && !u.proxy && canPoint(game,u))) return;
+  return users.find(u=>(u.bot || u.proxy) && canPoint(game,u));
+}
+function botStep(game) {
+  const player=nextBot(game);
+  if(!player)return;
+  const view=project(game,player);
+  const action=decide(view,player.bot||2);
+  if(!action) return {error:'Нет решения '+game.phase};
+  let result;
+  game.botSteps=(game.botSteps||0)+1;
+  performAction(game,player,action,r=>result=r);
+  if(!result?.ok && game.status==='playing') {
+    if(game.simulation)return {error:action.type+' '+result?.error};
+    const fallback=player.role==='monster'?{type:'end-turn'}:{type:'finish-free'};
+    performAction(game,player,fallback,r=>result=r);
+  }
+  return result;
+}
+function scheduleBot(game) {
+  clearTimeout(botTimers.get(game));
+  if(game.status!=='playing'||paused(game)||game.editing||!nextBot(game))return;
+  botTimers.set(game,setTimeout(()=>{
+    if(games.get(game.code)!==game||paused(game)||game.editing||game.status!=='playing')return;
+    const r=botStep(game);
+    if(r && !r.ok) {
+      clearTimeout(botTimers.get(game));
+      for(const seat of game.users.values()) if(!seat.bot)io.to(seat.id).emit('cpu-error',r.error);
+    }
+  },game.fastBots?220:920).unref());
+}
+function labView(game) {
+  return {round:game.round,keys:game.keysFound,progress:game.radio.progress,level:game.killerLevel,
+    walls:[...game.barricades.keys()], items:Object.fromEntries(Object.entries(itemCatalog).filter(([id])=>id!=='key').map(([id,c])=>[id,c.name])),
+    cards:Object.fromEntries(killerDeckLists[monster(game).character].map(([id])=>[id,killerCatalogCards[id].name])),
+    pieces:[...game.players.values()].map(p=>({id:p.id,name:characterName(p),position:p.position,hp:p.hp,fear:p.fear,slots:p.role==='monster'?5:maxSlots(p),
+      bag:(p.role==='monster'?p.hand:p.inventory).map(c=>c.kind)}))};
+}
+function applyLab(game,d) {
+  const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  if(!valid(d.round,1,100)||!valid(d.keys,0,5)||!valid(d.progress,0,5)||!valid(d.level,1,5)||
+     !Array.isArray(d.walls)||d.walls.length>7||d.walls.some(e=>!validEdges.has(e))||
+     !Array.isArray(d.pieces)||d.pieces.length!==4||new Set(d.pieces.map(p=>p?.id)).size!==4) return false;
+  const spec=labView(game);
+  for(const row of d.pieces) {
+    const p=game.players.get(row?.id);
+    if(!p||!roomIds.has(row.position)||!Array.isArray(row.bag))return false;
+    const killer=p.role==='monster';
+    if(!killer && (!valid(row.hp,1,2)||!valid(row.fear,0,2)))return false;
+    if(row.bag.length>(killer?5:maxSlots(p)) ||row.bag.some(k=>typeof k!=='string'||!Object.hasOwn(killer?spec.cards:spec.items,k)))return false;
+  }
+  for(const row of d.pieces) {
+    const p=game.players.get(row.id); p.position=row.position;
+    if(p.role==='monster')p.hand=row.bag.map(killerCard);
+    else {p.hp=row.hp;p.fear=row.fear;p.inventory=row.bag.map(item);}
+  }
+  game.round=d.round;game.keysFound=d.keys;game.killerLevel=d.level;
+  game.barricades=new Map(d.walls.map(e=>[e,'survivors']));
+  game.radio.progress=d.progress;game.radio.complete=d.progress===5;game.radio.countdown=game.radio.complete?5:null;
+  game.lastKnownKillerPosition=monster(game).position;
+  game.editing=false;startReport(game);addLog(game,'Учебный сценарий. Раунд '+d.round+'.');
+  return true;
+}
+function setupModes(socket) {
+  socket.on('set-bots',(d,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game || game.hostId!==player.id || game.status!=='lobby' || ![0,1,2,3].includes(d?.level) ||
+       !Number.isInteger(d.count)||d.count<0||d.count>3||typeof d.hunter!=='string'||!Object.hasOwn(killerCatalog,d.hunter))return fail(ack,'Проверьте параметры ботов.');
+    const humans=[...game.users.values()].filter(p=>!p.bot), hunters=humans.filter(p=>p.role==='monster');
+    if(d.level && (humans.length-hunters.length+d.count>3||humans.length-hunters.length+d.count===0))return fail(ack,'Доступно три места выживших.');
+    if(d.lab && (!d.level||humans.length!==1||game.difficulty||game.crossroads||game.plans||player.role==='monster'&&!d.count))
+      return fail(ack,'Для редактора создайте отдельную комнату с ботами и базовыми правилами.');
+    for(const seat of game.users.values())if(seat.bot)game.users.delete(seat.id);
+    game.lab=!!d.lab;game.fastBots=!!d.fast;
+    if(d.level) {
+      const insert=role=>{const seat=botSeat(role,d.level,d.hunter);game.users.set(seat.id,seat);};
+      if(!hunters.length)insert('monster');
+      for(let i=0;i<d.count;i++)insert('survivor');
+    }
+    for(const p of humans)p.ready=false;
+    ack?.({ok:true});broadcast(game);
   });
-  socket.on('disconnect', () => {
-    const { game, player } = locate(socket); if (!game || !player) return;
-    player.connected = false;
-    player.disconnectedAt = Date.now();
-    if (games.has(game.code)) broadcast(game);
+  socket.on('configure-lab',(d,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game?.editing||!game.lab||game.hostId!==player.id||game.status!=='playing'||!d||!applyLab(game,d))
+      return fail(ack,'Некорректный учебный сценарий.');
+    ack?.({ok:true});broadcast(game);
   });
-});
+  socket.on('approve-bot',(_,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game || !paused(game))return fail(ack,'Нет паузы.');
+    player.approved=true;
+    if([...game.users.values()].every(p=>!p.connected||p.bot||p.approved)) {
+      for(const seat of game.users.values()) {
+        if(!seat.connected)seat.proxy=true;
+        delete seat.approved;
+      }
+    }
+    ack?.({ok:true});broadcast(game);
+  });
+  socket.on('team-request',(d,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game||game.status!=='playing'||game.crossroads||player.role!=='survivor')return fail(ack,'Только для союзников.');
+    const recipient=game.users.get(d?.to);
+    if(!recipient||recipient===player||recipient.role!=='survivor'||recipient.bot||!recipient.connected||
+        !['heal','wall','repair','meet','ammo','item'].includes(d.kind)||!roomIds.has(d.room)|| Date.now()<(socket.data.requestAfter||0))
+      return fail(ack,'Проверьте адресата или подождите.');
+    socket.data.requestAfter=Date.now()+2500;
+    const from=player.id;
+    io.to(recipient.id).timeout(25000).emit('ally-request',{from:player.name,kind:d.kind,room:d.room},(err,res)=>{
+      if(locate(socket).game===game)socket.emit('ally-reply',{name:recipient.name,accepted:!err&&res[0]===true});
+    });
+    ack?.({ok:true});
+  });
+}
 
-server.listen(PORT, HOST, () => console.log(`Шёпот за стеной: http://localhost:${PORT}`));
-module.exports = { server, games };
+function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroads=false}={}) {
+  const a=botSeat('survivor',level),k=botSeat('monster',level,hunter);
+  const game=newGame('SIM0',a);
+  Object.assign(game,{simulation:true,plans,difficulty,crossroads});
+  game.users.set(k.id,k);
+  if(team)game.teamCharacters=team;
+  if(crossroads)for(let i=0;i<2;i++){const u=botSeat('survivor',level);game.users.set(u.id,u);}
+  balanceHeroes(game);
+  for(const u of game.users.values())u.ready=true;
+  let r;
+  startMatch(game,a,v=>r=v);
+  while(r?.ok&&game.status==='playing'&&game.round<=50&&(game.botSteps||0)<1000)r=botStep(game);
+  return {winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
+    plan:game.reward,map:game.finds?.some(f=>f.kind==='map'&&f.kept),escaped:survivors(game).filter(p=>p.escaped).length,
+    error:game.status==='ended'?undefined:r?.ok?'limit':game.phase+' '+(r?.error||'no player')};
+}
