@@ -1209,13 +1209,16 @@ body:is(.economy,.still-manor) .weather i:not(.transmitter){display:none}
 .print .floorprint{display:block}
 .print .board-image{visibility:hidden}
 .print .manor-air{box-shadow:inset 0 0 48px #0e0e0bae}
+.actions :is(.standoff,.guard-test,.odds){grid-column:1/-1;min-width:0}
 .standoff{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;gap:6px;border:1px solid #ae724d;border-radius:8px;overflow:hidden;background:linear-gradient(115deg,#622618,#201612 48%,#133b34)}
-.standoff img{width:100%;height:84px;object-fit:cover;object-position:top}
+.standoff img{width:100%;min-height:84px;height:100%;max-height:120px;object-fit:cover;object-position:top}
 .standoff strong,.standoff span{display:block}
 .standoff small{color:#ffb997;text-transform:uppercase;letter-spacing:.04em}
 .standoff span{font:12px system-ui;color:#b9e4d8}
 .guard-test,.pouch{border-radius:7px;padding:12px;background:#101915;border:1px solid #776441;font:13px/1.45 system-ui;color:#ead6aa}
 .guard-test label,.guard-test input,.guard-test select,.pouch small{display:block;width:100%}
+.guard-test select{max-width:100%;box-sizing:border-box}
+.actions .odds{overflow:auto}
 .guard-test select,.pouch button{font:600 13px system-ui;background:#25352f;border:1px solid #85704b;color:#f7d99c;padding:9px;border-radius:5px;margin:3px 4px 7px 0}
 .guard-test input{accent-color:#e4ba70}
 .guard-test p,.pouch p{margin:5px 0;color:#ffab8b}

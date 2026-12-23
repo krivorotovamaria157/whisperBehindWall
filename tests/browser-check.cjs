@@ -566,6 +566,7 @@ async function phase(page, text) {
   assert.match(await survivor.locator('#identity-card').textContent(), /София Скотт/, 'При защите должен быть активен сам защитник');
   assert.equal(await survivor.locator('.floorprint clipPath').count(),15);
   assert(await survivor.isVisible('.standoff'));
+  assert(await survivor.locator('.standoff').evaluate(el=>el.clientWidth>=el.parentElement.clientWidth*.9));
   assert.equal(await survivor.evaluate(()=>scoreChanges.at(-1)),3);
   assert.equal(await killer.evaluate(()=>scoreChanges.at(-1)),3);
   await survivor.locator('.standoff').screenshot({path:path.join(artifacts,'duel-preview.png')});
