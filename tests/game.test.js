@@ -1592,3 +1592,33 @@ for(const id of ['radio','aid','gate','garden'])test('Tactical trial '+id,async(
   }
   assert.equal((await waitFor(p,s=>s?.trial?.result)).trial.result,'won');
 });
+
+test('Quick pings require an ally, a known location and a live confirmation',async()=>{
+ const {survivors:[a,b],killer,game}=await match(2);
+ const before=game.survivorActionCount;
+ const ping={intent:'help',room:'s3'};
+ assert.equal((await emit(killer,'map-ping',ping)).ok,false);
+ assert.equal((await emit(a,'map-ping',{...ping,room:'bogus'})).ok,false);
+ assert.equal((await emit(a,'map-ping',{...ping,intent:'free text'})).ok,false);
+ let leak=false;killer.on('map-ping',()=>leak=true);
+ const incoming=new Promise(resolve=>b.once('map-ping',resolve));
+ assert.ok((await emit(a,'map-ping',ping)).ok);
+ const d=await incoming;
+ assert.equal(d.room,'s3');assert.equal(d.own,false);
+ assert.equal(d.matchId,game.matchId);assert.equal(d.owner,undefined);
+ const answer=new Promise(resolve=>a.once('map-ping',resolve));
+ assert.ok((await emit(b,'map-ping',{reply:d.id})).ok);
+ assert.deepEqual((await answer).confirmed,['Игрок 2']);
+ assert.equal(leak,false);
+ assert.equal(game.survivorActionCount,before);
+});
+test('Balance samples and achievements exclude interrupted games and private identifiers',()=>{
+ const ledger=require('../public/ledger');
+ const g={status:'ended',endReason:'Побег в Саду',profile:'private name',matchId:'private-id',winner:'survivors',mine:['hero-anna'],round:8,killerCharacter:'ghost',report:{seconds:70,actors:[{id:'hero-anna',name:'private name',character:'anna',steps:4,guards:3,shots:3,repairs:5,noise:0}],events:[],outcome:{keys:5,team:[{hp:1},{hp:1},{hp:1}],finds:[{kind:'map',kept:false}]}}};
+ const row=ledger.sample(g);
+ assert.ok(row.plan&&!row.kept);assert.ok(!JSON.stringify(row).includes('private'));
+ assert.ok(ledger.badges([g]).filter(([,n,t])=>n>=t).length>=6);
+ assert.equal(ledger.sample({...g,lab:true}),undefined);
+ assert.equal(ledger.sample({...g,endReason:'Игрок покинул партию'}),undefined);
+ assert.equal(ledger.sample({...g,status:'playing'}),undefined);
+});

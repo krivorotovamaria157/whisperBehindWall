@@ -123,6 +123,10 @@ async function phase(page, text) {
   }
   await survivor.goto('http://127.0.0.1:7101');
   await survivor.screenshot({ path: path.join(artifacts, 'landing.png'), fullPage: true });
+  await survivor.click('#profile');
+  assert.equal(await survivor.isChecked('#allow-results'),false);
+  await survivor.check('#allow-results');
+  await survivor.click('#atlas-close');
   await survivor.click('#rules-btn');
   assert(await survivor.locator('#rules-dialog').isVisible());
   await survivor.keyboard.press('Escape');
@@ -584,6 +588,7 @@ async function phase(page, text) {
   await survivor.selectOption('#scene-speed','film',{force:true});
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#scene.duel:not([hidden])');
+  assert.equal(await survivor.locator('.faceoff.impact .actor').count(),2);
   assert.equal(await survivor.locator('.physical-die').count(),game.lastCombat.dice.length);
   assert.deepEqual(await survivor.locator('.roll b').allTextContents(),game.lastCombat.dice.map(String));
   await survivor.click('#skip-scene');
@@ -631,9 +636,14 @@ async function phase(page, text) {
   for (const page of [survivor, killer]) {
     await page.waitForSelector('#ending:not(.hidden)');
     await page.locator('#ending').screenshot({path:path.join(artifacts,page === killer ? 'mobile-ending.png' : 'desktop-ending.png'),scale:'css'});
+    const samples=await page.evaluate(()=>JSON.parse(localStorage.getItem('estate-results-1')||'[]'));
+    assert.equal(samples.length,page===survivor?1:0);
     await page.click('#report-open');
     await page.waitForSelector('#scores article');
     assert.equal(await page.locator('#scores article').count(),4);
+    assert.equal(await page.locator('.moments [data-moment]').count(),2);
+    await page.locator('.moments [data-moment]').first().click();
+    assert.match(await page.innerText('#replay-caption'),/атак/);
     await page.selectOption('#film-rate','4');
     await page.locator('#replay-step').press('End');
     assert.match(await page.innerText('#replay-caption'),/Смертельное ранение/);

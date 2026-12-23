@@ -132,13 +132,14 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   profile(){
    let games=[];try{games=JSON.parse(localStorage.getItem('whisper-archive-v1')||'[]').filter(g=>g.profile);}catch{}
    const names=[...new Set(games.map(g=>g.profile))];
-   if(!names.length){body.textContent='Завершите партию, чтобы открыть личную статистику. Данные хранятся в этом браузере.';return;}
-   body.innerHTML='<label>Игрок<select id="who">'+opts(names)+'</select></label><div id="badges"></div><small>По сохранённым партиям на этом устройстве. Награды не меняют правила.</small>';
+   if(!names.length){body.innerHTML='<p>После первой партии здесь появятся достижения.</p><div id="real-balance"></div>';window.ledger.panel($('#real-balance'),esc);return;}
+   body.innerHTML='<label>Игрок<select id="who">'+opts(names)+'</select></label><div id="badges"></div><div id="real-balance"></div><small>По сохранённым партиям на этом устройстве. Награды не меняют правила.</small>';
    const show=()=>{
     const list=games.filter(g=>g.profile===names[$('#who').value]);
     const actors=list.flatMap(g=>g.report.actors.filter(a=>g.mine.includes(a.id)));
     const badges=[['Первый вечер',list.length,1],['Знаток особняка',new Set(actors.map(a=>a.character)).size,5],['Щит команды',actors.reduce((n,a)=>n+a.guards,0),5],['Радиомеханик',actors.reduce((n,a)=>n+a.gears,0),5],['Ночная охота',list.filter(g=>g.mine.includes('killer')&&g.winner==='monster').length,3]];
-    $('#badges').innerHTML=badges.map(([title,value,max])=>'<p>'+(value>=max?'★ ':'◇ ')+title+' · '+value+'/'+max+' <progress max="'+max+'" value="'+value+'"></progress></p>').join('');
+    window.ledger.panel($('#real-balance'),esc);
+    $('#badges').innerHTML=badges.concat(window.ledger.badges(list)).map(([title,value,max])=>'<p>'+(value>=max?'★ ':'◇ ')+title+' · '+value+'/'+max+' <progress max="'+max+'" value="'+value+'"></progress></p>').join('');
    };
    $('#who').onchange=show;show();
   },
@@ -157,7 +158,7 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
    map:'Начните раунд в Саду с планом и '+s.keysRequired+' ключами.'+(s.crossroads?'':' Все живые герои должны быть там.'),
    lantern:'Встаньте в Гостиной и пройдите прямо на Кладбище. Для Софии с фонарём это дополнительное действие.',
    ammo:'С револьвером получите +4. Сбросьте патроны и оставьте револьвер.',
-   revolver:'Без патронов нельзя выстрелить. Попросите союзника передать их.',
+   revolver:me()?.inventory?.some(i=>i.kind==='ammo')?'Револьвер готов. Выберите патроны при защите, чтобы получить +4.':'Без патронов нельзя выстрелить. Попросите союзника передать их.',
    toolbox:'В Гостиной Джонсон добавит 3 шестерёнки вместо 2. Проверьте, что в этом раунде ещё не чинили.',
    sword:'При атаке силой 4 бросок на 1 вместе с мечом даст 4. Меч останется, убийца возьмёт карту.',
    bandage:'Закончите перемещение рядом с раненым союзником. В следующем раунде Марко сможет его вылечить.',

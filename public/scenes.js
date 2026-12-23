@@ -4,7 +4,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   const scene = $('#scene'), dialog = $('#inspection'), speed = $('#scene-speed');
   const times = { off: 0, fast: 1050, normal: 1950, film: 3400 };
   speed.value = localStorage.getItem('whisper-scenes') || 'normal';
-  let timer, replayTimer;
+  let timer, replayTimer, lastType, lastAt=0;
   const closeScene = () => { clearTimeout(timer); scene.hidden = true; };
   function settings() {
     document.body.classList.toggle('still-manor', speed.value === 'off');
@@ -18,7 +18,9 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   const killer = s => s.players.find(p => p.role === 'monster');
   function show(type, content) {
     closeScene();
-    const length = times[speed.value] && times[speed.value] + (type.startsWith('duel') ? 650 : 0);
+    const repeat=lastType===type&&Date.now()-lastAt<9000&&!type.startsWith('duel')&&$('#game').classList.contains('use-pace');
+    lastType=type;lastAt=Date.now();
+    const length=times[speed.value]&&(repeat?Math.min(times[speed.value],890):times[speed.value]+(type.startsWith('duel')?650:0));
     if (!length || document.hidden || dialog.open) return;
     void scene.offsetWidth;
     scene.className = type;
@@ -176,7 +178,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       '<select aria-label="Перейти к событию" id="film-index"><option value="0">Начало партии</option>' +
       events.map((e,i) => '<option value="' + (i+1) + '">' + e.round + ' · ' + esc(e.text.slice(0,84)) + '</option>').join('') + '</select></div>' +
       '<details id="film-details"><summary>Состояние партии после действия</summary><div id="film-stats"></div></details>' +
-      '<div id="scores">' + table + '</div><small>Красный знак † — убийца. Показаны все перемещения, включая тайные. Шум учитывается за каждое срабатывание. Находки — открытые карты поиска.</small>');
+      window.ledger.summary(s,esc)+'<div id="scores">' + table + '</div><small>Красный знак † — убийца. Показаны все перемещения, включая тайные. Шум учитывается за каждое срабатывание. Находки — открытые карты поиска.</small>');
     const slider = $('#replay-step'), play = $('#run-replay');
     const locate = id => { const r = roomById(id); return [r.x*413,r.y*320]; };
     let currentFrame;
@@ -222,6 +224,9 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     play.disabled = slider.disabled = !events.length;
     $('#film-index').onchange = e => { stop(); slider.value = e.target.value; frame(); };
     $('#film-rate').onchange = () => { if (replayTimer) { stop(); play.click(); } };
+    dialog.querySelectorAll('[data-moment]').forEach(b=>b.onclick=()=>{
+      stop();slider.value=b.dataset.moment;frame();$('#route-film').scrollIntoView({block:'nearest'});
+    });
     slider.oninput = () => { stop(); frame(); };
     play.onclick = () => {
       if (replayTimer) return stop();

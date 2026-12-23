@@ -217,15 +217,28 @@ window.WhisperSound = (() => {
     } else play('ready');
   }
 
-  function play(effect, delay = 0, pan = 0, stride = 0) {
+  function play(effect, delay = 0, pan = 0, stride = 0, spatial=null) {
     if (!enabled || !effectsVolume || !context || context.state !== 'running') return;
     const start = context.currentTime + delay;
-    const output = pan && context.createStereoPanner ? context.createStereoPanner() : effectsLevel;
+    let output = pan && context.createStereoPanner ? context.createStereoPanner() : effectsLevel;
     if (output !== effectsLevel) {
       output.pan.value = Math.max(-.85, Math.min(.85, pan));
       output.connect(effectsLevel);
     }
 
+    if(spatial){
+      const {steps,walls,room}=spatial;
+      const filter=context.createBiquadFilter(),amp=context.createGain();
+      filter.type='lowpass';filter.frequency.value=Math.max(850,16500/(1+steps*.48+walls*3));
+      amp.gain.value=1/(1+steps*.115+walls*.26);
+      filter.connect(amp);amp.connect(output);
+      if(!room.startsWith('z')){
+        const delayLine=context.createDelay(.3),echo=context.createGain();
+        delayLine.delayTime.value=['k1','k2','s2'].includes(room)?.108:.053;
+        echo.gain.value=room==='k5'?.035:.105; amp.connect(delayLine).connect(echo).connect(output);
+      }
+      output=filter;
+    }
     if (music && !effect.startsWith('room-')) {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
@@ -312,6 +325,10 @@ window.WhisperSound = (() => {
       if (hunter === 'ghost') voice('noise',1600,430,1.6,.045,.02,.23);
       if (hunter === 'butcher') for (const t of [0,.16,.37]) voice('sine',1250,970,.21,.027,t);
       if (hunter === 'maniac') voice('triangle',64,95,.9,.072,0,.15);
+    }
+    if(spatial&&['move','hunter','pursuit'].includes(effect)){
+      if(['k3','k5','s4'].includes(spatial.room))voice('triangle',390,93,.36,.04,.16);
+      if(['s3','z4','s5'].includes(spatial.room))rings([1820,2100],.065,.16,.022);
     }
     switch (effect) {
       case 'breath': voice('noise',800,1600,.75,.028,0,.34); voice('noise',1400,530,1.3,.035,.92,.28); break;

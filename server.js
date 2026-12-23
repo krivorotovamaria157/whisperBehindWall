@@ -122,7 +122,12 @@ function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId) 
     if (sound === 'combat') event.combat = { ...game.lastCombat };
     game.report.events.push(event);
   }
-  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound, actorId });
+  // A journal link may expose an allied action or a room already named in public.
+  const source=actorId&&game.players.get(actorId);
+  const announced=['hunter','hunt','reveal'].includes(sound)&&monster(game);
+  const room=audience==='survivors'&&source?.role==='survivor'?source.position:
+    announced&&!game.killerHidden&&text.includes(roomName(announced.position))?announced.position:undefined;
+  game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound, actorId,room });
   game.log = game.log.slice(0, 32);
 }
 function makePlayer(socket, name, role) {
@@ -145,14 +150,14 @@ function makeHero(character, controllerId) {
 function startReport(game) {
   const actors = [...game.players.values()].map(p => ({
     id: p.role === 'monster' ? 'killer' : p.id, name: characterName(p), character: p.character,
-    start: p.position, steps: 0, finds: 0, noise: 0, guards: 0, gears: 0, barriers: 0
+    start: p.position, steps: 0, finds: 0, noise: 0, guards: 0, gears: 0, barriers: 0, heals:0, shots:0, repairs:0
   }));
   game.report = { started: Date.now(), actors, routes: [], events: [] };
 }
 function record(game, actor, field, amount = 1) {
   const id = actor.role === 'monster' ? 'killer' : actor.id;
   const row = game.report?.actors.find(a => a.id === id);
-  if (row) row[field] += amount;
+  if (row) row[field] = (row[field]||0)+amount;
 }
 function clearBarrier(game, actor, edge) {
   if (!game.barricades.delete(edge)) return false;
@@ -375,7 +380,7 @@ function captureReplay(game) {
   const snapshot = {
     team: survivors(game).map(p=>({ id:p.id, hp:p.hp, escaped:!!p.escaped,
       bag:p.inventory.map(c=>c.name), fear:p.fear, keys:p.keys })),
-    progress:game.radio.progress, level:game.killerLevel, keys:game.keysFound,
+    progress:game.radio.progress, level:game.killerLevel, keys:game.keysFound, countdown:game.radio.countdown,
     barriers:[...game.barricades.keys()]
   };
   const key = JSON.stringify(snapshot);
@@ -739,6 +744,7 @@ function resolveAttack(game, callback, target, data = {}) {
   addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger', 'all', 'combat');
   if (result.defended) {
     record(game, target, 'guards');
+    if(result.used.some(n=>/револьвер/i.test(n)))record(game,target,'shots');
     game.killerDiscard.push(...game.killerDeck.splice(0, 2));
     beginEscape(game);
   } else {
@@ -840,7 +846,7 @@ function repair(game, player, amount, tool = null) {
   if (game.reward === 'signal') amount++;
   if (game.crossroads && game.searchDeck.length) { player.pendingSearch = game.searchDeck.shift(); record(game, player, 'finds'); }
   const added = Math.min(amount, 5 - game.radio.progress);
-  game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio, player); record(game, player, 'gears', added);
+  game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio, player); record(game, player, 'gears', added);record(game,player,'repairs');
   if (game.radio.progress >= 5) {
     game.radio.complete = true; game.radio.countdown = 5;
     game.rescueCall = `Последнюю шестерёнку установил персонаж ${characterName(player)} (${tool || 'основное действие «Ремонт»'}).`;
@@ -861,7 +867,7 @@ function useSurvivorItem(game, player, data, callback) {
     if (card.kind === 'bandage' && player.character !== 'marco') return fail(callback, 'Аптечку может использовать только Марко.');
     const target = card.kind === 'bandage' && data.targetId ? alive(game).find(p => p.id === data.targetId && p.position === player.position) : player;
     if (!target || target.hp >= 2) return fail(callback, 'У выбранной жертвы нет ранения.');
-    target.hp += 1;
+    target.hp += 1; if(target!==player)record(game,player,'heals');
     if (card.kind === 'bandage') target.fear = 0;
     else makeNoise(game, player.position, player);
   } else if (card.kind === 'camera') {
@@ -1768,7 +1774,10 @@ function project(game,player,movement){
     }
     if (game.status === 'ended' && game.report) {
       const { actors, routes, seconds, events } = game.report;
-      view.report = { actors, routes, seconds, events };
+      const outcome={keys:game.keysFound,gears:game.radio.progress,countdown:game.radio.countdown,
+        team:survivors(game).map(p=>({id:p.id,hp:p.hp,escaped:!!p.escaped,room:p.position})),
+        finds:(game.finds||[]).map(({kind,kept,used})=>({kind,kept,used:!!used}))};
+      view.report = { actors, routes, seconds, events, outcome };
     }
     return view;
 }
@@ -1861,6 +1870,32 @@ function evaluateTrial(game){
  else if(game.status==='ended'||game.round>1)t.result='lost';
 }
 function setupEdition(socket){
+  // Short-lived signals stay on the survivor channel, outside public snapshots and replays.
+  socket.on('map-ping',(data,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.editing)
+      return fail(ack,'Сигналы доступны только союзникам.');
+    if(socket.data.signalAfter>Date.now())return fail(ack,'Дождитесь следующего сигнала.');
+    const now=Date.now();
+    const active=(game.signals||[]).filter(s=>s.until>now);
+    let signal;
+    if(data?.reply){
+      signal=active.find(s=>s.id===data.reply);
+      if(!signal||signal.owner===player.id||signal.confirmed.includes(player.name))return fail(ack,'Этот сигнал уже закрыт.');
+      signal.confirmed.push(player.name);
+    }else{
+      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
+      signal={id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+20000,confirmed:[]};
+      active.push(signal);
+    }
+    game.signals=active.slice(-6);
+    socket.data.signalAfter=now+650;
+    const {owner,until,...message}=signal;
+    for(const user of controllers(game))if(user.connected&&!user.bot)
+      io.to(user.id).emit('map-ping',{...message,own:user.id===owner,ttl:until-now,matchId:game.matchId});
+    ack?.({ok:true});
+  });
+
  socket.on('create-trial',(data,ack)=>{
    if(socket.data.gameCode||socket.data.watching||typeof data?.id!=='string'||!Object.hasOwn(trials,data.id))return fail(ack,'Выберите испытание вне комнаты.');
    const spec=trials[data.id],player=makePlayer(socket,data.name||'Практика','survivor'),game=newGame(code(),player);

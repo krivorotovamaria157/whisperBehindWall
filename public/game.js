@@ -152,7 +152,11 @@
         ['victory','defeat','round','level','plan','radio','countdown'].includes(cue) ? null :
         next.movement?.route.at(-1) || actor?.position || (next.phase === 'monster' ? next.killerPosition : null);
       const pan = origin ? (roomById(origin).x - .5) * 1.65 : 0;
-      sound.play(cue, delay, pan, Object.keys(CONTENT.survivors).indexOf(actor?.character));
+      const ear=me()?.position;
+      const path=ear&&origin?movePath(ear,origin,15,true):[];
+      const walls=path.filter((r,i)=>i&&next.barricades.includes(edgeId(path[i-1],r))).length;
+      const spatial=ear&&origin&&$('#game').classList.contains('use-space')?{steps:Math.max(0,path.length-1),walls,room:origin}:null;
+      sound.play(cue, delay, pan, Object.keys(CONTENT.survivors).indexOf(actor?.character),spatial);
       delay += cue === 'dice' ? .48 : cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
     }
     if (!document.body.matches('.economy,.still-manor')) window.playMapEffects(before, next, cues, delays);
@@ -548,7 +552,7 @@
         elapsed += Math.max(170, Math.min(420, Math.hypot(to[0]-from[0], to[1]-from[1])*5));
         frame(to);
         points.push(to.slice(0,2));
-        if (to === gate) { elapsed += 65; frame(to); }
+        if (to === gate) { frames.at(-1).gate=points.length-1; elapsed += 65; frame(to); }
       }
       if (i < route.length - 1) { elapsed += 160; frame(stop); }
     }
@@ -685,7 +689,7 @@
         ? [{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}]
         : [{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}];
       const motion = copy.animate(frames, { duration:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
-      window.faceTravel(copy,walking);
+      window.faceTravel(copy,walking); window.animateWalk(copy,walking);
       if (walking && from.local && document.body.classList.contains('follow')) trackWalk(copy);
       motion.onfinish = motion.oncancel = () => {
         if (trackingPiece === copy) {
@@ -806,6 +810,7 @@
       <span class="legend-item">${warning('Действие создаст шум')}Будет шум</span>
       ${sighting ? '<span class="legend-item"><b>?</b> Последняя известная позиция убийцы</span>' : ''}
     </div>
+    <div class="mark-list"><span><b class="safe">●</b> Доступно</span><span><b class="risk">!</b> Убийца</span><span><b class="friend">♟</b> Союзник</span><span><b class="gear">◆</b> Предмет</span><span><b class="shortcut">⇆</b> Выход прохода</span></div>
     <div class="legend-reserve">Баррикады <span>Выжившие <b>${supply.survivors}/7</b></span><span>Убийца <b>${supply.monster}/7</b></span></div>
     <details class="passage-guide" ${wasOpen ? "open" : ""}><summary>${icon('passage','legend-noise')}Тайные проходы</summary>
       <p>Нажмите на название, чтобы найти комнату на плане без перемещения.</p>
@@ -1063,7 +1068,9 @@
       typeof supplyChoice === 'number' ? state.supplyChoices[supplyChoice]?.name :
       supplyChoice.kind === 'adrenaline' ? 'Адреналин' : 'Транквилизатор';
     const hero = me();
+    const incomingCard = supplyChoice===-2 ? state.pendingSearch : typeof supplyChoice==='number' ? state.supplyChoices[supplyChoice] : null;
     $('#inventory').innerHTML = `<div class="swap-heading">
+      ${incomingCard?'<div class="new-option">Новая карта · '+esc(incomingCard.name)+'<p>'+esc(incomingCard.text)+'</p></div>':''}
       <strong>Рюкзак полон · ${esc(hero.characterName)} · ${hero.inventory.length}/${hero.maxSlots}</strong>
       <p>Чтобы взять «${esc(incoming)}», выберите одну карту для сброса.</p>
       <button type="button" data-cancel-swap aria-keyshortcuts="Escape">Назад без замены · Esc</button></div>
@@ -1547,7 +1554,7 @@
       body.innerHTML = entries.map(entry => {
         const symbol = logIcons[entry.sound] || (entry.tone === 'danger' ? 'fear' : 'wait');
         const text = entry.text.replace(/^Раунд \d+ · /, '');
-        return `<div class="log-item ${entry.tone}">${icon(symbol)}<span>${esc(text)}</span></div>`;
+        return `<div data-event="${esc(entry.id)}" class="log-item ${entry.tone}">${icon(symbol)}<span>${esc(text)}</span></div>`;
       }).join('');
     }
     const latest = state.log[0]?.text || '';
@@ -1682,6 +1689,7 @@
     expansion(before,next);
     director.render(before,next);
     edition.update(before,next);
+    updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
@@ -1843,7 +1851,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || $('#brief').open || !$('#local-actions').hidden || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || $('#atlas').open || $('#brief').open || $('.play-picker').open || !$('#local-actions').hidden || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1859,6 +1867,8 @@
   const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
   const edition=window.installEdition({socket,emit,getState:()=>state,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending:()=>pendingAction});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
+  const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise});
+  const updateCast=window.installCast({roomById,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

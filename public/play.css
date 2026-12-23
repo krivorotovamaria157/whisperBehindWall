@@ -1,0 +1,137 @@
+
+/* Play surface */
+#reading{border:1px solid #796541;display:flex;flex-wrap:wrap;gap:4px 12px;width:100%;min-width:0;padding:10px}
+#reading legend,.scale-row output{color:#ffdc95}
+#reading .scale-row{display:flex;flex-wrap:wrap;flex:1 1 152px}
+#reading input[type=range]{width:100%;min-width:120px}
+@media(min-width:1000px){body:not(.compact) #game:not(.finished) .game-layout{grid-template-columns:minmax(0,1fr) min(42vw,var(--user-panel,390px))}}
+#game.use-small .action-panel{padding:9px}
+#game.use-small :is(.action-btn,#actions.turn-grid .action-btn){min-height:40px;padding:6px}
+#game.use-small .team-art{max-height:46px}
+#game.use-small :is(.game-statusbar,.map-frame){padding:6px}
+#game.use-small .inventory-object{margin-bottom:4px}
+#game .token[data-piece]{scale:var(--user-pieces,100%)}
+#game .item-card .item-copy{font-size:1em}
+#game .item-card .item-copy :is(p,strong){font-size:.92em;line-height:1.35}
+#game .item-card .item-copy strong{font-size:1.04em}
+#game .item-card .uses{display:block;color:#ffda8d;line-height:1.35;margin:5px 0}
+#game .item-card .item-art{background-size:cover}
+#game .item-card{font-size:var(--user-cards,100%)}
+#game .pockets{animation:unpack .36s ease-out;transform-origin:top}
+@keyframes unpack{from{transform:perspective(240px) rotateX(-36deg);opacity:.2}}
+#game .drop-ready,#game .prepared{outline:2px solid #76e9cd;outline-offset:1px;box-shadow:0 0 16px #83eacf88;pointer-events:auto!important}
+.new-option,#draft-card,.signal-line,.moments,#real-balance{padding:11px 13px;background:#142522;color:#f1dfbc;border:1px solid #856e4a;border-radius:6px;margin:6px 0;font:14px/1.45 system-ui}
+#game :is(#draft,#signal,.log-spot,#draft-card button,.signal-line button),.play-picker button,.moments button,#real-balance button{padding:8px 11px;background:#20372f;color:#f6d79e;border:1px solid #89764d;border-radius:5px;font:600 13px/1.35 system-ui}
+#game .log-spot{margin-left:auto;max-width:130px;flex-shrink:0;font-size:12px;padding:6px}
+#game .log-item.enhanced{display:flex;align-items:center;gap:8px}
+.log-item.enhanced img{width:29px;height:34px;border-radius:5px;object-fit:cover}
+.log-item.enhanced img+svg{display:none}
+#draft-card button:disabled{opacity:.6}
+#game :is(#draft-card,.signal-line) button,.moments button{margin:4px}
+.play-picker{margin:auto;max-width:min(440px,93vw);max-height:88dvh}
+.play-picker::backdrop{background:#010a09ad}
+.play-picker header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.play-picker label{display:grid;gap:5px;margin:10px 0}
+.play-picker select{font:15px system-ui;width:100%;background:#172a27;color:#ffe9b6;padding:10px}
+.commands{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:10px 0}
+#game .signal-dot,#game .tactical{pointer-events:none;position:absolute;z-index:18;translate:-50% -50%;text-shadow:0 1px 3px #010201;font:bold 15px/1 Arial}
+#game .signal-dot{z-index:22;left:50%;width:32px;height:32px;display:grid;place-items:center;background:#093227;color:#98ffde;border:2px solid;border-radius:50%;animation:signalPing .8s ease-out 3}
+#game .signal-dot.danger{background:#661a13;color:#ff9e7a}
+@keyframes signalPing{from{box-shadow:0 0 0 1px}to{box-shadow:0 0 0 20px transparent}}
+#game .tactical{display:none;left:50%;top:-6px;background:#081713eb;padding:2px 5px;border-radius:10px;gap:4px}
+#game.use-marks .tactical:not(:empty){display:flex}
+#map-rooms .room-name:has(.tactical){overflow:visible}
+.tactical i{font-style:normal}.risk{color:#ff796b}.safe{color:#83ffac}.friend{color:white}.loud{color:#ffd55e}.shortcut{color:#e998ff}.gear{color:#79cfff}
+#game[data-side=hunter][data-hunter=ghost]{--tint:#a0e9fa;--surface:#112d36;--mist:radial-gradient(ellipse at 75% 30%,#94eaff26,transparent 58%)}
+#game[data-side=hunter][data-hunter=butcher]{--tint:#ffa269;--surface:#351f19;--mist:repeating-linear-gradient(117deg,#f7834c0d 0 1px,transparent 1px 7px)}
+#game[data-side=hunter][data-hunter=maniac]{--tint:#ff9999;--surface:#2f141d;--mist:repeating-linear-gradient(67deg,transparent 0 11%,#ee223312 12%,transparent 12.5%)}
+#game[data-side=hunter] :is(.game-statusbar,.action-panel,.killer-card){background:var(--mist),linear-gradient(125deg,var(--surface),#0b1413);border-color:color-mix(in srgb,var(--tint) 48%,#151610)}
+#game[data-side=hunter] :is(.identity h2,.killer-card strong,.group-label,#phase-title){color:var(--tint)}
+#game[data-side=hunter] .killer-card:hover{box-shadow:inset 0 0 0 1px var(--tint)}
+#game[data-side=hunter] .killer-card.selected{outline:2px solid var(--tint)}
+/* Articulated figures and encounters */
+#game .model:has(.actor){background-image:none!important;overflow:visible}
+.actor{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 1px #171209)}
+.actor .hinge,.actor .bend{transform-origin:0 0}
+.actor .bust{transform-origin:0 33px}
+.actor .head{transform-origin:0 14px;animation:glance 1.1s alternate infinite}
+.actor .near.sleeve .bend{transform:rotate(-43deg)}
+.walking .stride .hinge,.walking .sleeve .hinge{animation:walkJoint .54s linear infinite}
+.walking .stride .bend{animation:knee .54s linear infinite}
+.walking .far.stride :is(.bend,.hinge),.walking .near.sleeve .hinge{animation-delay:-.27s}
+.walking .bust{animation:walkChest .27s ease-in-out infinite}
+.actor.maniac .bust{rotate:22deg}
+.actor.johnson .bust{rotate:8deg}
+.actor.butcher .near.sleeve .hinge{animation:none;rotate:-20deg}
+.actor.butcher .held{animation:chainsaw .08s infinite alternate}
+.actor.ghost .bust{animation:spirit 1.4s infinite alternate}
+.actor.sofia .beam{animation:sweepLight 1.1s infinite alternate}
+.actor.anna .near.sleeve .hinge{animation-duration:.78s}
+.actor.william .far.sleeve .hinge{rotate:-28deg}
+.actor.marco .far.sleeve .hinge{rotate:32deg}
+.actor:is(.working-pose,.strike) .near.sleeve .hinge{animation:swingTool .46s 3}
+.actor.guard .near.sleeve .hinge{rotate:-46deg}
+.actor.guard .bust{rotate:-10deg}
+.actor.hurt .bust{animation:stagger .6s 2}
+.actor.afraid .bust{animation:shiver .1s 11}
+.actor.cheer .sleeve .hinge{animation:salute .75s 2}
+.actor.cheer .far .hinge{scale:-1 1}
+.actor.collapse{transform-origin:50% 93%;animation:fall 1.75s both}
+.faceoff,.fallen{pointer-events:none;position:absolute;z-index:19;translate:-50% -66%;width:clamp(98px,19%,205px);display:flex;align-items:center;background:radial-gradient(ellipse,#151414ea,transparent 70%);animation:encounterStage 1.5s both}
+.faceoff .actor{width:50%}.faceoff .actor+svg{scale:-1 1}
+.faceoff.impact .actor+svg{animation:lunge 1s both}
+.fallen{width:clamp(48px,8%,90px)}
+@keyframes glance{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}
+@keyframes walkJoint{0%,100%{transform:rotate(29deg)}50%{transform:rotate(-31deg)}}
+@keyframes knee{0%,100%{transform:rotate(18deg)}38%{transform:rotate(52deg)}70%{transform:rotate(1deg)}}
+@keyframes walkChest{50%{transform:translateY(-2px) rotate(4deg)}}
+@keyframes spirit{to{transform:translateY(-6px) skewX(-5deg);opacity:.66}}
+@keyframes sweepLight{from{transform:rotate(-10deg)}to{transform:rotate(26deg);opacity:.2}}
+@keyframes chainsaw{to{translate:0 1px}}
+@keyframes swingTool{0%,100%{transform:rotate(-15deg)}40%{transform:rotate(-100deg)}}
+@keyframes stagger{40%{transform:rotate(-27deg)}}
+@keyframes shiver{50%{transform:translateX(2px)}}
+@keyframes salute{50%{transform:rotate(-130deg)}}
+@keyframes fall{60%,100%{transform:rotate(-83deg)}100%{opacity:0}}
+@keyframes encounterStage{0%,100%{opacity:0;transform:scale(.75)}19%,80%{opacity:1;transform:scale(1)}}
+@keyframes lunge{40%{translate:-24% 0}}
+
+.atmosphere,.atmosphere i,.oak-door,.stain,.splinters,.broken{position:absolute;pointer-events:none}
+.atmosphere{inset:0;z-index:1;overflow:hidden}
+.sky,.shower,.shade{inset:0}
+.shower{background:repeating-linear-gradient(109deg,#b2eafa33 1px,transparent 2px 19px);mask-image:linear-gradient(black,transparent 7%,transparent 77%,black),linear-gradient(90deg,transparent 74%,black);opacity:.5;animation:drizzle 1.4s linear infinite}
+.sky{animation:stormLight 23s infinite;background:linear-gradient(115deg,#c1dfff85,transparent);opacity:0}
+.shade{background:linear-gradient(116deg,transparent 35%,#10131755 45%,transparent 54%);animation:cloudPass 17s linear infinite}
+.wick{background:#ffdf8d;width:.54%;aspect-ratio:.6;border-radius:68% 32% 50% 50%;box-shadow:0 0 6px #e6872d,0 0 20px 6px #ffc95694;animation:fireGlow .74s infinite alternate}
+.oak-door,.stain,.splinters,.broken{z-index:4;translate:-50% -50%;width:5.7%;height:1.4%}
+.oak-door{transform-origin:0 50%;animation:woodSwing .83s both;background:linear-gradient(#48260e,#efbf70,#593414);border:1px solid #40291c}
+.stain{z-index:1;width:7%;height:7%;border-radius:50%;background:radial-gradient(ellipse at 42% 65%,#69160fbf 0 16%,transparent 20%),radial-gradient(circle at 68% 52%,#600c0eba 0 7%,transparent 9%),radial-gradient(circle at 73% 71%,#730b0a 0 4%,transparent 6%);animation:seep 1s both}
+.splinters{background:repeating-linear-gradient(123deg,#b38044 0 7%,transparent 9% 25%);rotate:28deg;filter:drop-shadow(0 1px 2px black)}
+.broken i{position:absolute;width:50%;height:60%;background:#c49054;animation:breakWood .93s both}
+.broken i:nth-child(2){right:0;rotate:110deg}
+.broken i:nth-child(3){rotate:-123deg}
+#barricade-lines g rect{fill:#966531;stroke:#e6b379;stroke-width:.7;filter:drop-shadow(0 1px 1px #16120d)}
+#barricade-lines g.monster rect{fill:#983e22;stroke:#ffb798}
+@keyframes woodSwing{0%,100%{opacity:0}15%,82%{opacity:1}37%,64%{transform:rotate(83deg)}}
+@keyframes breakWood{to{transform:translate(-130%,330%) rotate(131deg);opacity:0}}
+@keyframes seep{from{scale:.2}}
+@keyframes drizzle{to{background-position:-80px 0}}
+@keyframes stormLight{0%,70%,74%,100%{opacity:0}71%{opacity:.42}}
+@keyframes cloudPass{from{translate:-75% 0}to{translate:75% 0}}
+@keyframes fireGlow{to{opacity:.48;scale:.77 1.21;rotate:-12deg}}
+#game:not(.use-weather) :is(.atmosphere,.splinters,.stain),body:is(.economy,.still-manor) .atmosphere{display:none}
+body:is(.economy,.still-manor) :is(.pockets,.signal-dot){animation:none}
+@media(prefers-reduced-motion:reduce){.atmosphere{display:none}#game :is(.pockets,.signal-dot){animation:none}}
+@media(max-width:720px){#game .tactical{font-size:11px;top:-4px}.play-picker{padding:14px}#game .log-spot{max-width:84px}}
+
+#game .item-card .uses{color:#523619;font-weight:650}
+#game #actions.turn-grid .action-btn kbd{position:static;margin-left:auto;flex-shrink:0}
+#game #actions.turn-grid .action-btn>span{min-width:0;overflow-wrap:anywhere}
+#game .killer-card{font-size:var(--user-cards,100%)}
+#game .killer-card strong{font-size:1.04em}
+#game .killer-card small{font-size:.84em}
+#game .mark-list{display:none;gap:6px 12px;flex-wrap:wrap;grid-column:1/-1}
+#game.use-marks .mark-list{display:flex}
+#game .legend-reserve{grid-column:1/-1}
+#game .mark-list b{font-size:14px}
+@media(min-width:1000px){#game .table-bar{gap:6px}#game .table-bar>button,#game .table-bar>details>summary{padding:7px 8px;font-size:12px}}

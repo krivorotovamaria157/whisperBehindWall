@@ -165,6 +165,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     if (!s.report || !s.matchId || archive().some(g=>g.matchId===s.matchId)) return;
     const {report,matchId,round,winner,killerCharacter,crossroads,endReason,status}=s;
     if(s.lab)return;
+    window.ledger.collect(s);
     const record={profile:s.controllerName,mine:isMonster()?['killer']:s.controlledIds,report,matchId,round,winner,killerCharacter,crossroads,endReason,status,at:Date.now()};
     const games=[record,...archive()].slice(0,30);
     while (games.length) {
