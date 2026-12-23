@@ -1667,3 +1667,17 @@ for(let chapter=0;chapter<7;chapter++)test('Campaign chapter '+(chapter+1),async
   }else return;
   assert.equal((await waitFor(p,v=>v?.chapter?.result)).chapter.result,'won');
 });
+
+test('Deck audit is restricted to the final report and contains no item handles',async()=>{
+ const m=await match();
+ assert.equal(m.killer.latest.discardCount,null);
+ assert.equal(m.survivor.latest.discardCount,0);
+ assert.equal(m.killer.latest.report,undefined);
+ assert.equal(m.survivor.latest.report,undefined);
+ const expected=m.game.searchDeck.map(c=>c.name);
+ await emit(m.killer,'leave-game');
+ const s=await waitFor(m.survivor,v=>v?.status==='ended');
+ assert.deepEqual(s.report.outcome.remaining.search,expected);
+ assert.deepEqual(s.report.outcome.remaining.equipment,m.game.equipmentDeck.map(c=>c.name));
+ assert.equal(JSON.stringify(s.report.outcome).includes('"uid"'),false);
+});

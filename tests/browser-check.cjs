@@ -652,6 +652,16 @@ async function phase(page, text) {
     assert.ok(await page.locator('#film-index option').count()>4);
     await page.click('#film-details summary');
     await page.waitForSelector('#route-film polyline',{state:'attached'});
+    await page.click('#autopsy summary');
+    assert.match(await page.innerText('#autopsy'),/Остаток поиска/);
+    await page.click('#perspective16');
+    await page.selectOption('#angle16','hunter');
+    assert.equal(await page.locator('.cine-map .hero16').count(),0);
+    await page.click('#duel16');
+    assert.match(await page.innerText('.cinema16 output'),/Защита/);
+    await page.selectOption('#angle16','team');
+    assert.equal(await page.locator('.cine-map .hero16').count(),3);
+    await page.click('.cinema16 header button');
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);
     assert.match(await page.locator('#ending-reason').textContent(), /Холл/);

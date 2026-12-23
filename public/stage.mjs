@@ -77,6 +77,47 @@ export function makeStage(board,angle,onLost){
    const crate=x>290;block(x,y,3,10,9,6,crate?oak:0x455929);
    block(x,y,6.2,9,8,.7,crate?brass:0x728442);
  }
+
+ // Joinery and stair treads stay in the shared furniture draw call.
+ for(const [x,y] of [[121,39],[153,39],[121,55],[153,55],[45,62],[181,201],[252,35]]){
+   block(x,y,4,8,7,1.3,0x793331);
+   block(x,y+3,7,8,1,7,oak);
+   for(const dx of [-3,3])for(const dy of [-2,2])block(x+dx,y+dy,2,1,1,4,oak);
+ }
+ for(let i=0;i<8;i++){
+   block(72,113+i*3,4-i*.48,21,3,8-i*.96,0x92613a);
+   for(const dx of [-10,10])block(72+dx,113+i*3,8-i,1,1,10,brass);
+ }
+ const fabric=[],lamps=[];
+ const silk=new T.MeshStandardMaterial({color:0x782335,side:T.DoubleSide});
+ const pleat=new T.PlaneGeometry(8,15,8,1);
+ const pos=pleat.attributes.position;
+ for(let j=0;j<pos.count;j++)pos.setZ(j,Math.cos(pos.getX(j)*Math.PI)*.52);
+ pleat.computeVertexNormals();
+ for(const [x,y] of [[53,18],[138,18],[218,18],[309,18],[45,201]]){
+   block(x,y,9,23,1,17,0x6695aa);
+   for(const d of [-11,0,11])block(x+d,y+1,9,1,1,18,oak);
+   for(const z of [1,9,17])block(x,y+1,z,24,1,1,oak);
+   for(const side of [-1,1]){
+     const curtain=group(scene,x+9*side,-y-2,17);
+     part(curtain,pleat,silk,0,0,-7,1,1,1).rotation.x=Math.PI/2;
+     fabric.push(curtain);
+   }
+ }
+ const glow=document.createElement('canvas');glow.width=glow.height=64;
+ const ctx=glow.getContext('2d'),grad=ctx.createRadialGradient(32,32,1,32,32,32);
+ grad.addColorStop(0,'#ffb757');grad.addColorStop(1,'#ffb75700');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
+ const halo=new T.CanvasTexture(glow),pool=new T.PlaneGeometry(52,52);
+ for(const [x,y] of [[101,65],[201,116],[27,158],[198,188],[285,204],[320,82]]){
+   block(x,y,5,1.4,1.4,10,brass);
+   const bulb=ball(scene,new T.MeshBasicMaterial({color:0xffdc87}),x,-y,11,2,2,2.4);
+   const m=new T.MeshBasicMaterial({map:halo,transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending});
+   const patch=new T.Mesh(pool,m);patch.position.set(x,-y,.2);scene.add(patch);
+   lamps.push({m,bulb});
+ }
+ const shadow=group(scene,0,-19.2,0);
+ const shade=new T.MeshBasicMaterial({color:0x151420,transparent:true,opacity:.76});
+ ball(shadow,shade,0,0,11,2,1.3,2.4);ball(shadow,shade,0,0,5,3.8,1.6,5);
  const props=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.86}),furniture.length);
  furniture.forEach(([x,y,z,w,d,h,c],i)=>{props.setMatrixAt(i,new T.Matrix4().makeScale(w,d,h).setPosition(x,y,z));props.setColorAt(i,new T.Color(c))});
  props.castShadow=props.receiveShadow=true;scene.add(props);
@@ -113,6 +154,36 @@ export function makeStage(board,angle,onLost){
    if(id==='sofia'){part(head,cone,0x91241f,0,0,2.6,3,3,2);part(head,cone,0xaa2f1e,0,-.4,1.9,4,4,.32)}
    if(id==='marco'||id==='johnson'){box(body,oak,0,2.25,3,4,2,5);box(body,brass,0,3.28,3,1,.4,4)}
    if(id==='butcher'){box(body,0xd3ac84,0,-2,2,4.5,.4,7);box(body,0x83271e,.83,-2.26,1,1,.2,3)}
+
+   // Facial details, costume seams and carried equipment.
+   ball(head,face,0,-2.16,-.25,.36,.38,.54);
+   box(head,killer?ink:0x9f4b39,0,-2,-1.03,1.3,.22,.21);
+   for(const side of [-1,1]){
+     box(head,hair,side,-2,.75,1.23,.25,.23).rotation.y=side*(killer?-.53:-.15);
+     ball(head,face,side*2.28,0,-.25,.39,.45,.72);
+     box(body,id==='anna'?ivory:oak,side*1.6,-1.84,4,.55,.42,4.2).rotation.y=side*.16;
+   }
+   if(id==='william'){
+     for(const side of [-1,1])box(head,0x406073,side,-2.28,.13,1.55,.14,1.1);
+     box(head,brass,0,-2.31,.2,.6,.21,.17);
+     box(body,0xa5202f,0,-2.2,4,.8,.58,4.3);
+   }
+   if(id==='anna')for(let i=0;i<4;i++)ball(head,hair,1.75,1.54,-i*1.05,1-i*.11,.97,1.22);
+   if(id==='johnson'){ball(head,hair,0,-1.25,-1.64,1.9,1.2,1.25);box(body,steel,2.3,-1,0,1.3,1.4,3)}
+   if(id==='marco'){box(body,0x526847,0,3.55,2,3.6,.89,2.5);box(head,0x823822,0,-1,1.66,5.1,4,.56)}
+   if(id==='sofia')part(body,cone,coat,0,0,-.6,3.65,2.7,3.8);
+   if(id==='maniac'){
+     ball(head,ivory,0,-1.97,-.21,2.18,.59,2.38);
+     for(const side of [-1,1]){
+       ball(head,ink,side,-2.5,.32,.61,.22,.42);
+       for(let i=0;i<3;i++)ball(head,ink,side*(.34+i*.31),-2.46,-.71-i*.25,.13,.15,.19);
+     }
+   }
+   if(phantom){
+     ball(head,ink,0,-1.98,-.25,2.18,.7,2.55);
+     for(const side of [-1,1])ball(head,0x98faff,side,-2.68,.22,.59,.22,.2);
+   }
+   if(id==='butcher'){box(head,0x6a4432,0,-2,-1,4,1.4,1.8);box(head,steel,0,-2.87,-1,2.4,.4,1)}
    const hand=group(limbs[1].elbow,0,0,-2.7);
    if(id==='butcher'){
      box(hand,0xd06917,0,-.4,0,3.7,5,3);
@@ -122,7 +193,10 @@ export function makeStage(board,angle,onLost){
      box(hand,steel,0,-3,0,.85,7,.6);box(hand,weapon==='axe'?steel:brass,0,weapon==='axe'?-5:-1,0,3,.65,1);
    }else if(weapon==='revolver'){box(hand,ink,0,-1.5,.5,1,4,1.4);box(hand,oak,0,0,-.6,1,1,2)}
    else if(weapon==='lantern'){box(hand,brass,0,0,-1,2,2,3);ball(hand,0xffed96,0,-1,-1,.86,.86,1)}
-   return {id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   const tool=group(hand),parcel=group(hand);
+   box(tool,oak,0,-1,0,.7,5,.65);box(tool,steel,0,-3.3,0,3.4,1.1,1.2);
+   box(parcel,ivory,-2,-1,0,3.3,2.1,.5);box(parcel,oak,-2,-1,.3,2.8,1.6,.15);
+   return {tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
  let active=false,state,last=0,raf,prevAngle,size='',visible=true;
@@ -149,6 +223,20 @@ export function makeStage(board,angle,onLost){
    const tokens=new Map();
    for(const node of board.querySelectorAll('.map-room .token[data-piece]:not(.dead):not(.in-transit),.moving-piece[data-piece]'))tokens.set(node.dataset.piece,node);
    const spots=[],now=still()?0:time/1000;
+
+   const storm=Math.min(1,state.round/9),flash=now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
+   // A scenic silhouette follows a fixed clock, independent of hidden movement.
+   const pass=now%35;
+   shadow.visible=pass>31&&pass<34;
+   shadow.position.x=131+(pass-31)*5;
+   sun.intensity=2.3-storm*.48+flash*2.5;
+   sun.color.setHex(flash>.28?0xb7dcff:0xffdfac);
+   fabric.forEach((v,i)=>v.rotation.x=.12+Math.sin(now*1.62+i)*(.07+storm*.09));
+   lamps.forEach(({m,bulb},i)=>{
+     const lit=i===0||state.round<i*3+1;
+     m.opacity=lit?.46+.07*Math.sin(now*9+i)+.05*Math.cos(now*17-i):.025;
+     bulb.material.color.setHex(lit?0xffdc87:0x544238);
+   });
    light.visible=false;
    for(const [key,f] of actors)if(!tokens.has(key)){scene.remove(f.root);actors.delete(key)}
    for(const [key,node] of tokens){
@@ -172,7 +260,14 @@ export function makeStage(board,angle,onLost){
      if(!moving)f.yaw*=.77;
      f.x=x;f.y=y;spots.push({x,y});
      f.root.visible=b.width>0;f.root.scale.setScalar(scale);f.root.rotation.z=f.yaw;
-     const beat=now*(p.hp===1?8:12),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
+
+     const pose=node.dataset.pose,phase=Math.sin(now*10);
+     if(pose==='duel'){
+       const rival=state.players.find(v=>v.role!==p.role&&v.position===p.position);
+       const other=rival&&actors.get(isHunter?rival.id:'killer');
+       if(other)f.yaw=Math.atan2(other.x-x,other.y-y);
+     }
+     const beat=now*(p.hp===1?8:({butcher:7,maniac:9,anna:14,sofia:11,marco:10,johnson:9,william:13}[id]||12)),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
      f.root.position.set(x,-y,f.phantom?2+1.3*Math.sin(now*3):walking?.6*Math.abs(Math.sin(beat)):0);
      f.body.rotation.x=(p.hp===1?.36:id==='maniac'?.28:.05)+(walking?.15:Math.sin(now*2)*.033);
      f.head.rotation.z=Math.sin(now*1.6+key.length)*.29;
@@ -182,6 +277,19 @@ export function makeStage(board,angle,onLost){
        calf.rotation.x=Math.max(0,cycle)*.75;
        arm.rotation.x=work?-1.35-Math.sin(now*14)*.72:cycle*.46-(isHunter?.64:.13);
        arm.rotation.y=-sign*(f.phantom?.97:.14);elbow.rotation.x=work?-.62:-.31;
+     }
+
+     f.tool.visible=pose==='repair';
+     f.parcel.visible=pose==='give'||pose==='search'&&phase>.2;
+     if(pose&&!still()){
+       const right=f.limbs[1],left=f.limbs[0];
+       if(pose==='search'){
+         f.body.rotation.x+=.62;right.arm.rotation.x=-1.52+phase*.47;left.arm.rotation.x=-1.15;
+         right.arm.rotation.y=phase*.6;
+       }else if(pose==='repair'){
+         right.arm.rotation.x=-1.18+phase*.44;left.arm.rotation.x=-1.18-phase*.44;f.body.rotation.x+=.25;
+       }else if(pose==='give'){right.arm.rotation.x=-1.48;right.elbow.rotation.x=-.14;left.arm.rotation.x=-1.22}
+       else if(pose==='duel'){right.arm.rotation.x=-1.54+phase*.65;left.arm.rotation.x=-1;f.root.rotation.z=f.yaw}
      }
      f.hand.rotation.x=id==='butcher'?Math.sin(now*53)*.06:0;
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){

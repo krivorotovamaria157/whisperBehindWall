@@ -69,7 +69,7 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    if(!on){stage?.(null,false);return}
    try{
      if(!stage){
-       loading??=import('/stage.mjs?v=1').then(m=>m.makeStage(board,angle,fallback));
+       loading??=import('/stage.mjs?v=2').then(m=>m.makeStage(board,angle,fallback));
        stage=await loading;
      }
      stage(getState(),stageOn());
@@ -239,7 +239,9 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    else if(el.dataset.drop)trash(el.closest('.inventory-object')?.querySelector('.item-card'));
    else if(el.dataset.supply)all('#actions .item-card').forEach((n,i)=>{if(i!==+el.dataset.supply)trash(n)});
  },true);
+ const chronicle=window.installChronicle({$,all,getState,me,isMonster,board,game,open,dlg,esc,roomById,movePath,reduced,sound});
  function update(old,s){
+   chronicle(old,s);
    clear();unzoom();
    const fresh=old?.matchId!==s.matchId,live=s.status==='playing';
    if(fresh||!live){dlg.close();checked.clear();memo={};clues=[];tracking=false;holdUntil=0}

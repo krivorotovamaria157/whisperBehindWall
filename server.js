@@ -387,6 +387,9 @@ function captureReplay(game) {
     progress:game.radio.progress, level:game.killerLevel, keys:game.keysFound, countdown:game.radio.countdown,
     barriers:[...game.barricades.keys()]
   };
+  snapshot.hidden=!!game.killerHidden;
+  snapshot.noises=game.phase==='monster'?game.noises.map(n=>n.roomId):[];
+  snapshot.hunter=monster(game)?.position;
   const key = JSON.stringify(snapshot);
   if (key !== report.lastFrame) report.events.at(-1).snapshot = snapshot;
   report.lastFrame = key;
@@ -402,6 +405,8 @@ function broadcast(game) {
       game.report.started+=Date.now()-game.report.pausedAt;delete game.report.pausedAt;
     }
   }
+  if(game.movement?.actor.role==='monster'&&game.report?.routes.length&&game.killerHidden)
+    game.report.routes.at(-1).hidden=true;
   captureReplay(game);
   if (game.status === 'lobby') {balanceHeroes(game); for(const seat of game.users.values())if(seat.bot)seat.ready=true;}
   const movement = game.movement;
@@ -1783,6 +1788,7 @@ function project(game,player,movement){
       flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
       supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],
       searchCardsLeft: isMonster ? null : game.searchDeck.length,
+      discardCount: isMonster||game.crossroads ? null : game.itemDiscard.length,
       equipmentCardsLeft: isMonster ? null : game.equipmentDeck.length,
       marcoChoices: !isMonster && activeHero?.character === 'marco' ? [...new Set(game.itemDiscard.filter(card => ['adrenaline', 'sedative'].includes(card.kind)).map(card => card.kind))] : [],
       killerActions: game.killerActions, hadCollision: isMonster && Boolean(game.hadCollision), powerPlayed: game.powerPlayed, killerStrength: killer ? strength(game, Boolean(game.pendingAttack)) : 0, killerLevel: game.killerLevel,
@@ -1810,6 +1816,9 @@ function project(game,player,movement){
       const outcome={keys:game.keysFound,gears:game.radio.progress,countdown:game.radio.countdown,
         team:survivors(game).map(p=>({id:p.id,hp:p.hp,escaped:!!p.escaped,room:p.position})),
         finds:(game.finds||[]).map(({kind,kept,used})=>({kind,kept,used:!!used}))};
+      outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
+      outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));
+      outcome.mapOwners=survivors(game).filter(p=>p.inventory.some(c=>c.kind==='map')).map(characterName);
       view.report = { actors, routes, seconds, events, outcome };
     }
     return view;

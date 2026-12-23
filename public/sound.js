@@ -67,6 +67,26 @@ window.WhisperSound = (() => {
     }
     if(music)scoreBeat();
   }
+  let mood='',motifAt=0,phraseIndex=0;
+  function setMood(next){
+    if(mood===next)return;
+    mood=next;motifAt=0;phraseIndex=0;
+  }
+  function motif(){
+    if(!music||!inGame||!mood||!document.body.classList.contains('score'))return;
+    const now=context.currentTime;
+    if(now<motifAt)return;
+    const [pace,notes,attack]={
+      explore:[3.8,[57,52,53,48],.04],search:[1.25,[65,64,59,57],.016],
+      chase:[.57,[38,39,45,38],.18],fear:[1.15,[37,36,37,35],.09],
+      key:[.85,[45,52,53,57],.04],exit:[1.38,[50,57,62,65],.27]
+    }[mood];
+    const pitch=notes[phraseIndex++%notes.length];
+    note(music,now+.03,pitch,.009,attack,Math.min(2.4,pace*1.6));
+    if(mood==='fear')note(music,now+.23,pitch-1,.008,.036,.25);
+    if(mood==='chase'||mood==='exit')note(music,now+.14,pitch+7,.006,.22,1.3);
+    motifAt=now+pace;
+  }
   function scoreBeat(){
     if(!inGame||!tension||!music||!document.body.classList.contains('score'))return;
     if(!layer){layer=context.createGain();layer.connect(music);}
@@ -83,6 +103,7 @@ window.WhisperSound = (() => {
   }
   function setHunter(id, active) { hunter = id; hunting = active; }
   function scheduleMusic() {
+    motif();
     // Use the audio clock for timing. Never catch up missed bars after sleep.
     const now = context.currentTime;
     scoreBeat();
@@ -428,7 +449,7 @@ window.WhisperSound = (() => {
       case 'death': voice('triangle', 172, 37, 1.4, .17); hit(.28, 95); break;
       case 'noise': voice('noise', 680, 200, .4, .15); rings([390, 385], .08, .3, .04); break;
       case 'level': rings([110, 147, 156, 220], .135, .85, .1); break;
-      case 'round': rings([294, 440], .15, .7); break;
+      case 'round': rings([196,294,392],.16,1.3,.04); break;
       case 'monster': hit(0, 108); hit(.22, 92); break;
       case 'start': rings([146, 220, 277, 293], .16, 1.2); break;
       case 'escape': rings([392, 494, 784], .14, .72); break;
@@ -439,5 +460,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

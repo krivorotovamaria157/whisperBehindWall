@@ -179,6 +179,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       events.map((e,i) => '<option value="' + (i+1) + '">' + e.round + ' · ' + esc(e.text.slice(0,84)) + '</option>').join('') + '</select></div>' +
       '<details id="film-details"><summary>Состояние партии после действия</summary><div id="film-stats"></div></details>' +
       window.ledger.summary(s,esc)+'<div id="scores">' + table + '</div><small>Красный знак † — убийца. Показаны все перемещения, включая тайные. Шум учитывается за каждое срабатывание. Находки — открытые карты поиска.</small>');
+    window.attachChronicle?.(s);
     const slider = $('#replay-step'), play = $('#run-replay');
     const locate = id => { const r = roomById(id); return [r.x*413,r.y*320]; };
     let currentFrame;

@@ -44,10 +44,10 @@
      }).join(' · ');
      const totals={};
      for(const g of all)for(const [id,d,r,h] of g.heroes){
-       const a=totals[id]??=[0,0,0,0];a[0]++;a[1]+=d;a[2]+=r;a[3]+=h;
+       const a=totals[id]??=[0,0,0,0,0];if(g.winner==="survivors")a[4]++;a[0]++;a[1]+=d;a[2]+=r;a[3]+=h;
      }
      host.innerHTML='<h3>Баланс ваших партий</h3><label><input type="checkbox" id="allow-results" '+(enabled?'checked':'')+'> Учитывать новые партии в этом браузере</label><p>До 250 результатов без имён и кодов комнат. Без отправки на сервер. Испытания и прерванные игры исключены.</p>'+
-       (n?'<p>Партий · '+n+' · в среднем '+(sum(g=>g.round)/n).toFixed(1)+' раунда, '+Math.round(sum(g=>g.seconds)/60/n)+' мин · погибло героев '+sum(g=>g.deaths)+' из '+3*n+'</p><p>'+counts('hunter')+'</p><p>'+counts('reason')+'</p><p>План здания предлагался в '+sum(g=>+g.plan)+' из '+n+' партий, взят в '+sum(g=>+g.kept)+'. Пять ключей без полученного плана · '+sum(g=>+(g.keys>=5&&!g.kept))+'. Явно применено предметов из находок и раздач · '+sum(g=>g.used)+' из '+sum(g=>g.items)+'.</p><p>Герой · партии / защиты / шестерёнки / лечения союзников</p>'+Object.entries(totals).map(([k,a])=>'<p>'+esc(window.WHISPER_CONTENT.survivors[k]?.name||k)+' · '+a.join(' / ')+'</p>').join('')+'<button id="forget-results">Очистить статистику</button>':'<small>Пока нет результатов</small>');
+       (n?'<p>Партий · '+n+' · в среднем '+(sum(g=>g.round)/n).toFixed(1)+' раунда, '+Math.round(sum(g=>g.seconds)/60/n)+' мин · погибло героев '+sum(g=>g.deaths)+' из '+3*n+'</p><p>'+counts('hunter')+'</p><p>'+counts('reason')+'</p><p>План здания предлагался в '+sum(g=>+g.plan)+' из '+n+' партий, взят в '+sum(g=>+g.kept)+'. Пять ключей без полученного плана · '+sum(g=>+(g.keys>=5&&!g.kept))+'. Явно применено предметов из находок и раздач · '+sum(g=>g.used)+' из '+sum(g=>g.items)+'.</p><p>Герой · партии / защиты / шестерёнки / лечения союзников / победы команды</p>'+Object.entries(totals).map(([k,a])=>'<p>'+esc(window.WHISPER_CONTENT.survivors[k]?.name||k)+' · '+a.join(' / ')+'</p>').join('')+'<button id="forget-results">Очистить статистику</button>':'<small>Пока нет результатов</small>');
      host.querySelector('input').onchange=e=>localStorage.setItem(consent,e.target.checked?'yes':'no');
      const reset=host.querySelector('button');if(reset)reset.onclick=()=>{if(confirm('Удалить локальную статистику баланса? Повторы сохранятся.')){localStorage.removeItem(key);render()}};
    };
