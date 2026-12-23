@@ -887,3 +887,140 @@ dialog{color:var(--bone);background:#19221b;border:1px solid #656a50;width:min(8
 #inspection button:not(.inspect-item){color:#ffe2ae;border:1px solid #977b4c;background:#293931;border-radius:5px;min-height:40px}
 #inspection button:disabled{opacity:.55}
 #inspection button:enabled:hover{background:#46523d}
+
+/* Table tools */
+.table-bar,.tool-sheet,.film-tools,#deck-dock:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.table-bar{position:relative;margin:5px 0 8px;justify-content:flex-end;color:#f5d399;font:600 13px/1.35 Arial}
+.table-bar details[open]{order:3;flex:1 0 100%}
+.table-bar summary,.tool-sheet button,.tool-sheet select,.film-tools select{padding:8px 11px;background:#1a2a23;border:1px solid #ba9b6066;border-radius:5px;color:#ffe1a5;cursor:pointer;font:inherit}
+.table-bar summary:hover,.table-bar details[open] summary{background:#374336;border-color:#c4aa71}
+.tool-sheet{padding:10px;background:#101b16;color:#e5dfce;gap:10px 15px}
+.tool-sheet label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.tool-sheet input{accent-color:#e8c78b;width:18px;height:18px;margin:0}
+.tool-sheet small{width:100%;font-size:12px;color:#dbc598}
+.tool-sheet button:disabled{opacity:.55}
+#signal-path{flex:1;min-width:110px}
+#team-message{background:#112e2a;padding:9px 12px;color:#abf9e8;border-left:3px solid #82e1cb;font-size:14px}
+#manor-map.planning .map-room{cursor:crosshair;pointer-events:auto}
+#manor-map.planning .map-room:hover .room-edge{stroke:#71fff1;stroke-width:3}
+.team-mark,.manor-flash{position:absolute;pointer-events:none;z-index:23;transform:translate(-50%,-100%);font:bold 23px/32px Georgia;text-align:center;border-radius:50%;width:32px;background:#133e37;color:#cefff5;box-shadow:0 0 0 2px currentColor,0 6px 12px #000b}
+.team-mark.danger{background:#802d22;color:#ffd2ab}
+#consequence:not([hidden]){position:fixed;z-index:95;width:max-content;max-width:min(315px,94vw);padding:10px 14px;font:14px/1.4 Arial;background:#13251ef7;color:#ffe4ae;border:1px solid #ac925e;border-radius:6px;box-shadow:0 5px 12px #0009;pointer-events:none}
+body.compact .game-layout{grid-template-columns:minmax(0,1fr)}
+body.compact .action-panel,body.history #history,.finished #team-tools{display:none!important}
+#deck-dock{padding:4px 2px 9px;color:#e8d2a8;font:13px/1.2 Arial}
+#deck-dock strong{color:#f6cb68}
+.pile{display:flex;align-items:center;gap:8px;min-height:34px}
+.pile:before{content:'✦';display:grid;place-items:center;width:22px;height:28px;background:repeating-linear-gradient(45deg,#244b43,#244b43 2px,#18342d 2px,#18342d 5px);border:1px solid #e8c88c;border-radius:3px;box-shadow:2px 2px #735d3f,4px 4px #463c31,inset 0 0 0 2px #13221a}
+.pile.supply:before{background:repeating-linear-gradient(-45deg,#6b3328,#6b3328 2px,#412221 2px,#412221 5px)}
+.pile[data-empty=true]:before{box-shadow:none;background:none;border-style:dashed;opacity:.5}
+.item-card.paired{outline:2px solid #ffdc72;box-shadow:0 0 15px #fdbe5444}
+.fleeting-card{position:fixed;pointer-events:none;z-index:82;width:120px;padding:22px 10px;font:700 14px Georgia;color:#291c0d;text-align:center;border:3px double #6f562e;background:#eed2a0;border-radius:6px;box-shadow:0 7px 17px #0009}
+@media(prefers-reduced-motion:no-preference){
+ .just-drawn{animation:unfold .55s ease-out backwards}
+ .just-drawn:nth-of-type(2){animation-delay:.09s}
+ @keyframes unfold{0%{opacity:0;transform:translate(var(--deal-x,0),var(--deal-y,-75px)) scale(.22) rotate(-17deg)}44%{opacity:1;transform:perspective(490px) rotateY(88deg) scale(.8)}100%{transform:none}}
+}
+.miniature{display:none}
+.figures .token[data-piece]:not(.dead) .miniature{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px #000b)}
+.figures .token[data-piece]:not(.dead) .piece-face{display:none}
+.figures .token[data-piece]:not(.dead){background:radial-gradient(#5f514155,#122620);border-width:1px}
+.figures .token.killer-token{background:#4b251e}
+.miniature .shoulders{transform-origin:center;animation:breathe 3s ease-in-out infinite alternate}
+.moving-piece .miniature .boot{animation:footfall .38s linear infinite alternate}
+.moving-piece .miniature .boot.other{animation-direction:alternate-reverse}
+.moving-piece.wounded .miniature .boot.other{animation:none}
+.moving-piece.wounded .miniature .shoulders{animation:limp .42s infinite alternate}
+@keyframes breathe{to{transform:translateY(-1px) scale(1.055)}}
+@keyframes footfall{from{transform:translateY(-10px)}to{transform:translateY(3px)}}
+@keyframes limp{to{transform:rotate(14deg) translateX(2px)}}
+#scene.duel{width:min(510px,calc(100vw - 20px))}
+.duel .roll b{animation-duration:.46s}
+.duel #scene-body strong{animation-delay:.64s}
+.duel #scene-body:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;animation:impact .42s ease-out .51s}
+.duel.shot #scene-body:before{background:radial-gradient(circle at 16% 50%,#fffad4,#ffc54155 36%,transparent 69%)}
+.duel.steel #scene-body:before{background:linear-gradient(134deg,transparent 47%,#fff 49%,#fff4bf 50%,transparent 53%)}
+.duel.danger #scene-body{box-shadow:inset 0 0 26px #a9272055}
+.duel.danger #scene-body img:first-child{animation:recoil .34s .61s}
+@keyframes impact{0%{opacity:.8;transform:scale(.45)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes recoil{30%{transform:translateX(-6px) rotate(-6deg)}60%{transform:translateX(3px)}}
+[data-hunter=ghost] .manor-air:after{background:radial-gradient(ellipse at 38% 52%,#a7f4ff30,transparent 50%)}
+[data-hunter=butcher] .night-hunt .manor-air{box-shadow:inset 0 0 74px #5f130c60}
+[data-hunter=maniac] .night-hunt .manor-air:before{animation-duration:1.55s}
+.manor-flash{background:#2c2317;color:#ffe18c;animation:rise-mark 1.4s ease forwards}
+.manor-flash.blood{color:#ffc8be;background:#7d1d1b}
+.manor-flash.manifest{background:#134351;color:#adfaff;box-shadow:0 0 38px 21px #86e9ff9c}
+.manor-flash.beam{box-shadow:0 0 0 30px #fff3be62}
+.manor-flash.repair{animation:rise-mark 1.4s ease forwards,turn-gear 1s linear}
+@keyframes turn-gear{to{rotate:1turn}}
+@keyframes rise-mark{0%{opacity:0;transform:translate(-50%,0) scale(.5)}24%,70%{opacity:1;transform:translate(-50%,-125%)}100%{opacity:0;transform:translate(-50%,-180%)}}
+.film-tools{margin:8px 0 14px;flex-wrap:nowrap}
+#film-index{min-width:0;flex:1}
+.medals{color:#9de3cd;font:600 13px Arial}
+#replay-caption{min-height:3em}
+#ending[data-finale]{place-items:stretch;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr}
+#ending .final-art,#ending .ending-content{grid-area:1/1}
+#ending .ending-content{z-index:1;text-shadow:0 2px 5px #000}
+.final-art{min-height:126px;position:relative;pointer-events:none;background:radial-gradient(ellipse at right,#dab27142,transparent 70%)}
+.final-art:before,.final-art:after{content:"";position:absolute;inset:0;animation:curtain 2.4s ease-out both}
+[data-finale=escape] .final-art:before{background:linear-gradient(90deg,transparent 72%,#fcdf8999 91%,#fff9c9 92% 94%,transparent 95%)}
+[data-finale=rescue] .final-art:before{background:conic-gradient(from 147deg at 96% 0,transparent,#fff8c480 12deg,transparent 32deg);animation:sweep 3.2s forwards}
+[data-finale=maniac] .final-art:before,[data-finale=butcher] .final-art:before,[data-finale=ghost] .final-art:before{background:linear-gradient(to right,#170e0e 15%,transparent),var(--villain) 84% 8% / auto 230% no-repeat;opacity:.64}
+[data-finale=ghost]{--villain:url('/assets/official/ghost.webp')}
+[data-finale=butcher]{--villain:url('/assets/official/butcher.webp')}
+[data-finale=maniac]{--villain:url('/assets/official/maniac.webp')}
+[data-finale=ghost] .final-art:after{background:radial-gradient(ellipse at 80% 75%,#9fe7fb66,transparent 55%)}
+[data-finale=maniac] .final-art:after,[data-finale=butcher] .final-art:after{background:linear-gradient(115deg,transparent 69%,#ac221d99 70%,transparent 72%)}
+@keyframes curtain{from{opacity:0;transform:scale(1.28)}}
+@keyframes sweep{from{transform:translateX(-55%);opacity:0}to{transform:translateX(0)}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:660px){
+ body:not(.compact) #game:not(.finished) .game-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,37vw);align-items:start;gap:10px}
+ .action-panel{max-height:83dvh;overflow:auto;min-width:0}
+ #game .map-column{min-width:0}
+ .map-viewport{max-height:78dvh}
+}
+body:is(.economy,.still-manor) :is(.miniature *,.manor-air,.just-drawn,.final-art:before,.final-art:after,.token:after,.token:before),body.economy :is(#scene,#scene *){animation:none!important}
+body.economy .manor-air{display:none}
+@media(prefers-reduced-motion:reduce){
+ .miniature *,.final-art:before,.final-art:after,#scene-body:before,#scene-body img{animation:none!important}
+}
+
+#film-details{font:14px/1.5 Arial;color:#f5dbad;padding:8px 0}
+#film-details summary{cursor:pointer}
+#film-stats{white-space:pre-line;padding:8px 0;color:#e5e3d6}
+@media(orientation:landscape) and (max-height:520px) and (min-width:660px){
+  #game .map-column{order:0}
+  #game .action-panel{order:1;position:sticky;top:52px}
+}
+
+#ending .final-art{margin:-16px -25px;align-self:stretch}
+#ending .ending-content{position:relative}
+#ending[data-finale] #ending-reason{max-width:62ch}
+#ending #report-open{justify-self:start;padding:9px 13px;border:1px solid #bc9666;background:#201c16b3;border-radius:4px}
+#ending #report-open:hover{background:#40392a}
+@media(min-width:840px){
+ #ending .ending-content{grid-template-columns:1fr minmax(195px,22%);gap:8px 20px}
+ #ending #restart-btn{grid-column:2;grid-row:1/5;justify-self:end}
+ #ending .ending-content :is(h2,.eyebrow,#ending-reason,#report-open){grid-column:1}
+}
+@media(max-width:839px){
+ #ending .ending-content{grid-template-columns:minmax(0,1fr)}
+ #ending .final-art{filter:brightness(.58)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .just-drawn:is(.item-card,.killer-card){position:relative;isolation:isolate}
+ body:not(.economy,.still-manor) .just-drawn:is(.item-card,.killer-card):before{
+  content:"✦";position:absolute;inset:0;display:grid;place-items:center;
+  z-index:5;pointer-events:none;border:4px double #b8975e;border-radius:5px;font:34px Georgia;
+  color:#e4c384;background:repeating-linear-gradient(45deg,#244b43,#244b43 3px,#17342d 3px,#17342d 6px);
+  animation:card-back .55s linear forwards;animation-delay:inherit
+ }
+ body:not(.economy,.still-manor) .killer-card.just-drawn:before{background:repeating-linear-gradient(45deg,#512c1d,#512c1d 3px,#321f1b 3px,#321f1b 6px)}
+ @keyframes card-back{0%,32%{opacity:1}38%,100%{opacity:0;visibility:hidden}}
+}
+#game .miniature .shoulders{transform-box:fill-box}
+#game .token.working .shoulders{animation:rummage .42s ease-in-out 2}
+@keyframes rummage{50%{transform:translateY(-3px) rotate(24deg)}}
+.manor-flash.key{font-size:0}
+.manor-flash.key:before{content:"";position:absolute;left:6px;top:7px;width:10px;height:10px;border:3px solid #ffdc72;border-radius:50%}
+.manor-flash.key:after{content:"";position:absolute;left:16px;top:20px;width:12px;height:4px;background:#ffdc72;transform:rotate(45deg);box-shadow:5px -3px 0 -1px #ffdc72}

@@ -110,6 +110,9 @@
     for (const entry of next.log.slice().reverse()) {
       if (!previousIds.has(entry.id) && entry.sound === 'combat') {
         cues.add('dice');
+        const weapons = next.lastCombat?.used || [];
+        if (weapons.includes('Револьвер')) cues.add('gunshot');
+        else if (weapons.some(name=>/меч|топор/i.test(name))) cues.add('steel');
         if (next.lastCombat?.trapBonus) cues.add('trap');
         cues.add(next.lastCombat?.defended ? 'defend' : 'wound');
         continue;
@@ -152,7 +155,7 @@
       sound.play(cue, delay, pan, Object.keys(CONTENT.survivors).indexOf(actor?.character));
       delay += cue === 'dice' ? .48 : cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
     }
-    window.playMapEffects(before, next, cues, delays);
+    if (!document.body.matches('.economy,.still-manor')) window.playMapEffects(before, next, cues, delays);
   }
 
   function playChoice(type, data) {
@@ -518,7 +521,7 @@
   // Rooms are clipped to their floor plans. Move a temporary copy above them.
   // Read only visible pieces, including their current position mid-animation.
   function pieceFace(person, badge) {
-    return `<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
+    return `${window.tableFigure(person)}<span class="piece-face" aria-hidden="true"><img src="/assets/official/${person.portrait}.webp" alt=""></span><b>${esc(badge)}</b>`;
   }
 
   // The garden has three open borders, separate from the barricadable doors.
@@ -675,7 +678,8 @@
         ? [{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}]
         : [{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}];
       const motion = copy.animate(frames, { duration:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
-      if (walking && from.local) trackWalk(copy);
+      window.faceTravel(copy,walking);
+      if (walking && from.local && document.body.classList.contains('follow')) trackWalk(copy);
       motion.onfinish = motion.oncancel = () => {
         if (trackingPiece === copy) {
           trackingPiece = null;
@@ -761,7 +765,7 @@
     const key = [state.code, state.youId, position].join('/');
     if (lastMapFocus === key) return;
     lastMapFocus = key;
-    if (trackingPiece?.isConnected || !position || state.status !== 'playing' || pan?.dragging) return;
+    if (!document.body.classList.contains('follow') || trackingPiece?.isConnected || !position || state.status !== 'playing' || pan?.dragging) return;
     const room = $('.map-room.current');
     const piece = room?.querySelector(isMonster() ? '.killer-token' : '.token.self');
     if (!piece) return;
@@ -1655,6 +1659,7 @@
         for (const card of $$('#actions .item-card')) card.classList.add('just-drawn');
       }
     }
+    updateTable(before, next);
     updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
@@ -1827,6 +1832,7 @@
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
+  const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound });
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

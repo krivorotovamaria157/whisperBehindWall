@@ -56,6 +56,8 @@ window.WhisperSound = (() => {
     source.stop(at + length);
   }
 
+  let hunter, hunting;
+  function setHunter(id, active) { hunter = id; hunting = active; }
   function scheduleMusic() {
     // Use the audio clock for timing. Never catch up missed bars after sleep.
     const now = context.currentTime;
@@ -64,6 +66,16 @@ window.WhisperSound = (() => {
     const score = inGame ? gameScore : menuScore;
     const [bass, inner, ...bells] = score[bar];
     const span = inGame ? 11 : 9;
+    // Background motifs depend only on public identity and phase.
+    if (inGame && hunter) {
+      const gain = hunting ? .004 : .002;
+      if (hunter === 'ghost') {
+        note(music,at+1,inner+19,gain,2,7,-13);
+        note(music,at+1,inner+19,gain,2,7,16);
+      } else if (hunter === 'maniac') {
+        for (const cents of [-19,19]) note(music,at,bass+7,gain*1.6,1,9,cents);
+      } else for (const offset of [1,2.1,5,6.1]) note(music,at+offset,bass,gain*3,.04,1.3);
+    }
     note(music, at, bass, .014, 4, span * 2);
     note(music, at, bass + 12, .007, 5, span * 2, -6);
     note(music, at + .7, inner, .008, 4, span * 1.8);
@@ -248,7 +260,17 @@ window.WhisperSound = (() => {
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
     }
+    if (effect === 'dice') {
+      for (let i=0;i<3;i++) voice('noise',1850,810,.09,.08,i*.094);
+    }
+    if (effect === 'hunt' || effect === 'hunter') {
+      if (hunter === 'ghost') voice('noise',1600,430,1.6,.045,.02,.23);
+      if (hunter === 'butcher') for (const t of [0,.16,.37]) voice('sine',1250,970,.21,.027,t);
+      if (hunter === 'maniac') voice('triangle',64,95,.9,.072,0,.15);
+    }
     switch (effect) {
+      case 'gunshot': voice('noise',3700,280,.33,.32); hit(0,125,.22); hit(.18,74,.07); break;
+      case 'steel': rings([1450,2110,3070],.024,.56,.05); hit(.02,285,.11); break;
       case 'roar': {
         // Uneven motor pulses accelerate, hold at high RPM and coast down.
         const revs = [58, 68, 61, 90, 142, 175, 185, 171, 190, 186, 152, 108, 65];
@@ -352,5 +374,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

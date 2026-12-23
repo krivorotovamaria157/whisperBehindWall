@@ -1424,4 +1424,27 @@ test('Маршруты и статистика появляются только
   assert.equal(end.report.actors.find(a => a.id === hero.id).steps,1);
   assert.deepEqual(end.report.routes[0].route,['k1','k2']);
   assert.ok(end.report.seconds >= 0);
+  assert.ok(end.report.events.some(e=>e.move && e.step===1));
+  assert.equal(end.report.events.find(e=>e.snapshot).snapshot.team.length,3);
+  assert.equal(end.report.events.at(-1).text,end.endReason);
+});
+
+test('Планирование не тратит ход, не пересылает произвольный текст и не раскрывается убийце', async () => {
+  const m=await match(2), [a,b]=m.survivors;
+  const seen=[], leaks=[];
+  b.on('team-signal', data=>seen.push(data));
+  m.killer.on('team-signal', data=>leaks.push(data));
+  const msg={kind:'danger',path:['k1','k2'],text:'private'};
+  for (const invalid of [{...msg,path:[]},{...msg,path:['k1','k1']},{...msg,kind:'other'}])
+    assert.equal((await emit(a,'team-signal',invalid)).ok,false);
+  assert.equal((await emit(m.killer,'team-signal',msg)).ok,false);
+  const count=m.game.report.events.length;
+  assert.ok((await emit(a,'team-signal',msg)).ok);
+  await waitFor(b,()=>seen.length);
+  assert.deepEqual(seen,[{kind:'danger',path:['k1','k2'],sender:m.game.users.get(a.id).name}]);
+  assert.equal(m.game.report.events.length,count);
+  assert.equal((await emit(a,'team-signal',msg)).ok,false);
+  const solo = await match(3, { variants:{ difficulty:0, plans:false, crossroads:true } });
+  assert.equal((await emit(solo.survivors[0],'team-signal',msg)).ok,false);
+  assert.equal(leaks.length,0);
 });

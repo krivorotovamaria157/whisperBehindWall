@@ -18,7 +18,7 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   const killer = s => s.players.find(p => p.role === 'monster');
   function show(type, content) {
     closeScene();
-    const length = times[speed.value];
+    const length = times[speed.value] && times[speed.value] + (type.startsWith('duel') ? 650 : 0);
     if (!length || document.hidden || dialog.open) return;
     void scene.offsetWidth;
     scene.className = type;
@@ -34,18 +34,39 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   function combat(s, c) {
     const target = s.players.find(p => p.characterName === c.target);
     const bonus = c.itemBonus + c.trapBonus;
+    const breakdown = [c.skill && 'Навык +' + c.skill, c.shelter && 'Укрытие +' + c.shelter,
+      c.trapBonus && 'Капкан +' + c.trapBonus, ...(c.used || [])].filter(Boolean);
+    const weapon = c.used?.some(name => /Револьвер/.test(name)) ? 'shot' :
+      c.used?.some(name => /меч|топор/i.test(name)) ? 'steel' : '';
     const dice = c.dice.map((v,i) => '<b style="--i:' + i + '">' + v + '</b>').join('');
     const verdict = c.defended ? 'Атака отражена' : s.awaitingAmulet ? 'Проверка амулета' : 'Защита пробита';
-    show('duel ' + (c.defended ? 'safe' : 'danger'), face(target) + '<div><small>' + esc(c.target) +
+    show('duel ' + weapon + ' ' + (c.defended ? 'safe' : 'danger'), face(target) + '<div><small>' + esc(c.target) +
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
-      '</div><p>' + esc([...(c.used || []), c.trapBonus ? 'Капкан' : ''].filter(Boolean).join(' · ')) +
+      '</div><p>' + esc(breakdown.join(' · ')) +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
   }
+  function finale(s) {
+    const reason = s.endReason || '';
+    const theme = /покинул|отключил/i.test(reason) ? 'farewell' :
+      s.winner === 'monster' ? s.killerCharacter :
+      /служба спасения/i.test(reason) ? 'rescue' : s.winner === 'shared' ? 'shared' : 'escape';
+    const titles = { escape:'Дверь в рассвет', rescue:'Свет над особняком', ghost:'Последний шёпот',
+      butcher:'Звон цепей', maniac:'Последний рёв', shared:'Цена побега', farewell:'Занавес' };
+    const ending = $('#ending');
+    ending.dataset.finale = theme;
+    ending.querySelector('.eyebrow').textContent = (titles[theme] || 'Партия окончена') + ' · Раунд ' + s.round;
+    if (!ending.querySelector('.final-art')) {
+      const art = document.createElement('span');
+      art.className = 'final-art';
+      art.setAttribute('aria-hidden','true');
+      ending.prepend(art);
+    }
+  }
   function update(old, s) {
+    if (s.status === 'ended') finale(s);
     if (s.status !== 'playing') {
       closeScene();
-      if (s.status === 'ended' && old?.status === 'playing' && s.lastCombat &&
-          s.log.some(e => e.sound === 'combat' && !old.log.some(prev => prev.id === e.id))) combat(s,s.lastCombat);
+
       if (dialog.open && (s.status !== 'ended' || old?.status !== 'ended')) dialog.close();
       return;
     }
@@ -125,43 +146,75 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
   $('#report-open').onclick = () => {
     const s = getState(), report = s?.report;
     if (!report || s.status !== 'ended') return;
-    const { actors, routes, seconds } = report;
+    const { actors, routes, seconds, events } = report;
+    const medals = a => [a.guards >= 2 && 'Щит команды', a.gears >= 2 && 'Инженер',
+      a.finds >= 3 && 'Следопыт', a.barriers >= 2 && 'Разрушитель',
+      a.id !== 'killer' && !a.noise && a.steps >= 3 && 'Тихий как тень',
+      a.id === 'killer' && a.steps >= 6 && 'Преследователь'].filter(Boolean).join(' · ');
     const table = actors.map(a => '<article>' + face({ character:a.character, role:a.id === 'killer' ? 'monster' : 'survivor' }) +
-      '<div><strong>' + esc(a.name) + '</strong><p>Переходы ' + a.steps + ' · Баррикады сняты ' + a.barriers +
+      '<div><strong>' + esc(a.name) + '</strong><div class="medals">' + medals(a) + '</div><p>Переходы ' + a.steps + ' · Баррикады сняты ' + a.barriers +
       (a.id === 'killer' ? '' : '<br>Находки ' + a.finds + ' · Шум ' + a.noise + ' · Защиты ' + a.guards + ' · Шестерёнки ' + a.gears) + '</p></div></article>').join('');
     open('Итоги партии','<p>Раундов · ' + s.round + ' &nbsp; Время · ' + Math.floor(seconds/60) + ' мин ' + seconds%60 +
       ' с</p><div id="route-film"><svg viewBox="0 0 413 320" aria-hidden="true"></svg></div>' +
       '<p id="replay-caption" role="status"></p><div class="replay-control"><button id="run-replay">Повтор</button>' +
-      '<input aria-label="Номер перемещения" id="replay-step" type="range" min="0" max="' + routes.length + '" value="0"></div>' +
+      '<input aria-label="Событие партии" id="replay-step" type="range" min="0" max="' + events.length + '" value="0"></div>' +
+      '<div class="film-tools"><select id="film-rate" aria-label="Скорость повтора"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>' +
+      '<select aria-label="Перейти к событию" id="film-index"><option value="0">Начало партии</option>' +
+      events.map((e,i) => '<option value="' + (i+1) + '">' + e.round + ' · ' + esc(e.text.slice(0,84)) + '</option>').join('') + '</select></div>' +
+      '<details id="film-details"><summary>Состояние партии после действия</summary><div id="film-stats"></div></details>' +
       '<div id="scores">' + table + '</div><small>Красный знак † — убийца. Показаны все перемещения, включая тайные. Шум учитывается за каждое срабатывание. Находки — открытые карты поиска.</small>');
     const slider = $('#replay-step'), play = $('#run-replay');
     const locate = id => { const r = roomById(id); return [r.x*413,r.y*320]; };
+    let currentFrame;
+    const snapshots = events.map(e => currentFrame = e.snapshot || currentFrame);
     function frame() {
-      const n = slider.valueAsNumber, move = routes[n-1];
+      const event = events[slider.valueAsNumber-1], n = event?.step || 0, move = routes[n-1];
+      $('#film-index').value = slider.value;
+      const snapshot = snapshots[slider.valueAsNumber-1];
+      $('#film-stats').textContent = snapshot ? [
+        'Уровень убийцы ' + snapshot.level + ' · Передатчик ' + snapshot.progress + '/5 · Баррикады ' + snapshot.barriers.length +
+          (s.crossroads ? '' : ' · Ключи ' + snapshot.keys),
+        ...snapshot.team.map(p => actors.find(a=>a.id===p.id).name + ' · ' +
+          (p.escaped ? 'Побег' : 'Здоровье ' + p.hp + ' · Страх ' + p.fear) +
+          (s.crossroads ? ' · Ключи ' + p.keys : '') + ' · ' + (p.bag.join(', ') || 'Пустой рюкзак'))
+      ].join('\n') : 'Начальные позиции';
       const positions = new Map(actors.map(a => [a.id,a.start]));
       for (const step of routes.slice(0,n)) positions.set(step.id,step.route.at(-1));
       const actor = move && actors.find(a => a.id === move.id);
       $('#replay-caption').textContent = move ? 'Раунд ' + move.round + ' · ' + actor.name + ' · ' + move.route.map(id => roomById(id).code).join(' → ') : 'Начальные позиции';
+      if (event && !event.move) {
+        const c = event.combat;
+        $('#replay-caption').textContent = 'Раунд ' + event.round + ' · ' + event.text +
+          (c ? ' Кубики [' + c.dice.join(', ') + '] · Бонус +' + (c.itemBonus+c.trapBonus) + ' ' + c.used.join(' · ') : '');
+      }
       const path = move && walkFrames(move.route, locate(move.route[0]), locate(move.route.at(-1)), 1, 1);
       const track = move ? '<polyline points="' + (path?.points || move.route.map(locate)).join(' ') + '" fill="none" stroke="#ffdb78" stroke-width="4" stroke-dasharray="7 3"/>' : '';
-      $('#route-film svg').innerHTML = track + actors.map(a => {
+      const barriers = (snapshot?.barriers || []).map(edge => {
+        const gate = MANOR.doorMarks[edge];
+        return gate ? '<path stroke="#f98943" stroke-width="4" transform="translate('+gate[0]+' '+gate[1]+') rotate('+gate[2]+')" d="M-9-3L9 3M-9 3L9-3"/>' : '';
+      }).join('');
+      $('#route-film svg').innerHTML = barriers + track + actors.map(a => {
+        const status = snapshot?.team.find(p=>p.id===a.id);
+        if (status?.escaped) return '';
         const pos = positions.get(a.id), [x,y] = locate(pos);
         const group = actors.filter(b => positions.get(b.id) === pos);
         const offset = (group.indexOf(a) - (group.length-1)/2)*21;
         return '<g transform="translate(' + (x+offset) + ' ' + y + ')"><circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
-          '" stroke="' + (actor === a ? '#ffdb78' : '#eee4cd') + '" stroke-width="2"/><text y="4" text-anchor="middle" fill="white" font-size="12">' + esc(a.id === 'killer' ? '†' : a.name[0]) + '</text></g>';
+          '" stroke="' + (actor === a ? '#ffdb78' : '#eee4cd') + '" stroke-width="2"/><text y="4" text-anchor="middle" fill="white" font-size="12">' + esc(a.id === 'killer' ? '†' : status?.hp === 0 ? '×' : a.name[0]) + '</text></g>';
       }).join('');
     }
     function stop() { clearInterval(replayTimer); replayTimer = null; play.textContent = 'Повтор'; }
     stop(); frame();
-    play.disabled = slider.disabled = !routes.length;
+    play.disabled = slider.disabled = !events.length;
+    $('#film-index').onchange = e => { stop(); slider.value = e.target.value; frame(); };
+    $('#film-rate').onchange = () => { if (replayTimer) { stop(); play.click(); } };
     slider.oninput = () => { stop(); frame(); };
     play.onclick = () => {
       if (replayTimer) return stop();
-      if (slider.valueAsNumber === routes.length) slider.value = 0;
+      if (slider.valueAsNumber === events.length) slider.value = 0;
       play.textContent = 'Пауза';
-      const step = () => { slider.stepUp(); frame(); if (slider.valueAsNumber === routes.length) stop(); };
-      replayTimer = setInterval(step, 1250); step();
+      const step = () => { slider.stepUp(); frame(); if (slider.valueAsNumber === events.length) stop(); };
+      replayTimer = setInterval(step, 2400 / Number($('#film-rate').value)); step();
     };
   };
   return update;

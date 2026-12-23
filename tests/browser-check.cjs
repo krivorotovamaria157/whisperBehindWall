@@ -281,6 +281,21 @@ async function phase(page, text) {
   assert.match(await survivor.innerText('#inspection-body'), /одно ранение/i);
   await survivor.keyboard.press('Escape');
   assert.equal(await survivor.locator('#mix-air').count(),1);
+  await survivor.click('#team-tools summary');
+  await survivor.selectOption('#signal-kind','danger');
+  await survivor.click('[data-room="k1"]');
+  await survivor.click('[data-room="k2"]');
+  await survivor.click('#send-signal');
+  await survivor.waitForSelector('.team-mark.danger');
+  assert.match(await survivor.innerText('#team-message'),/К1 → К2/);
+  assert.equal(await killer.isVisible('#team-tools'),false);
+  assert.equal(await killer.isVisible('#deck-dock'),false);
+  assert.equal(await survivor.locator('.self .miniature').isVisible(),true);
+  await survivor.click('#table-controls summary');
+  await survivor.uncheck('#pref-figures');
+  await survivor.waitForSelector('.self .piece-face');
+  await survivor.check('#pref-figures');
+  await survivor.click('#table-controls summary');
   const sofia = heroes(game).find(hero => hero.character === 'sofia');
   // Exercise all four exits via the actual action button, with no board click.
   const hunterForMap = [...game.players.values()].find(p => p.role === 'monster');
@@ -598,7 +613,13 @@ async function phase(page, text) {
     await page.click('#report-open');
     await page.waitForSelector('#scores article');
     assert.equal(await page.locator('#scores article').count(),4);
+    await page.selectOption('#film-rate','4');
     await page.locator('#replay-step').press('End');
+    assert.match(await page.innerText('#replay-caption'),/Смертельное ранение/);
+    await page.click('#film-details summary');
+    assert.match(await page.innerText('#film-stats'),/Здоровье 0/);
+    assert.ok(await page.locator('#film-index option').count()>4);
+    await page.click('#film-details summary');
     await page.waitForSelector('#route-film polyline',{state:'attached'});
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#ending-title').textContent(), /Победа убийцы/);

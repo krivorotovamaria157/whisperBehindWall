@@ -113,6 +113,11 @@ const survivorSounds = {
   flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
 };
 function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId) {
+  if (game.report && game.report.seconds === undefined) {
+    const event = { round: game.round, text, step: game.report.routes.length };
+    if (sound === 'combat') event.combat = { ...game.lastCombat };
+    game.report.events.push(event);
+  }
   game.log.unshift({ id: token().slice(0, 8), text, tone, round: game.round, audience, sound, actorId });
   game.log = game.log.slice(0, 32);
 }
@@ -138,7 +143,7 @@ function startReport(game) {
     id: p.role === 'monster' ? 'killer' : p.id, name: characterName(p), character: p.character,
     start: p.position, steps: 0, finds: 0, noise: 0, guards: 0, gears: 0, barriers: 0
   }));
-  game.report = { started: Date.now(), actors, routes: [] };
+  game.report = { started: Date.now(), actors, routes: [], events: [] };
 }
 function record(game, actor, field, amount = 1) {
   const id = actor.role === 'monster' ? 'killer' : actor.id;
@@ -327,6 +332,7 @@ function movePiece(game, actor, route) {
   if (route.length > 1) {
     game.movement = { actor, route };
     record(game, actor, 'steps', route.length - 1);
+    if (game.report) game.report.events.push({ round: game.round, step: game.report.routes.length + 1, move: true, text: characterName(actor) });
     game.report?.routes.push({ round: game.round, id: actor.role === 'monster' ? 'killer' : actor.id, route: [...route] });
   }
 }
@@ -359,7 +365,22 @@ function balanceHeroes(game) {
   if (changed) for (const user of team) user.ready = false;
 }
 
+function captureReplay(game) {
+  const report = game.report;
+  if (!report || report.captured === report.events.length || !report.events.length) return;
+  const snapshot = {
+    team: survivors(game).map(p=>({ id:p.id, hp:p.hp, escaped:!!p.escaped,
+      bag:p.inventory.map(c=>c.name), fear:p.fear, keys:p.keys })),
+    progress:game.radio.progress, level:game.killerLevel, keys:game.keysFound,
+    barriers:[...game.barricades.keys()]
+  };
+  const key = JSON.stringify(snapshot);
+  if (key !== report.lastFrame) report.events.at(-1).snapshot = snapshot;
+  report.lastFrame = key;
+  report.captured = report.events.length;
+}
 function broadcast(game) {
+  captureReplay(game);
   if (game.status === 'lobby') balanceHeroes(game);
   const movement = game.movement;
   delete game.movement;
@@ -420,7 +441,7 @@ function broadcast(game) {
       killerCharacter: killer?.character, killerName: killer ? characterName(killer) : null,
       killerLevels: killer ? killerCatalog[killer.character].levels : [],
       hand: isMonster ? (player.hand || []).map(card => ({ ...card, type: card.kind === 'roar' && game.killerLevel >= 4 ? 'instant' : card.type })) : [],
-      instinct: isMonster ? game.instinct : null, lastCombat: game.lastCombat,
+      instinct: isMonster ? game.instinct : null, lastCombat: isMonster && game.lastCombat && game.status !== 'ended' ? { ...game.lastCombat, skill:undefined, shelter:undefined } : game.lastCombat,
       defenseStats: !isMonster && game.pendingAttack?.targetIds.length
         ? defenseStats(game, game.players.get(game.pendingAttack.targetIds[0])) : null,
       pendingAttack: game.pendingAttack ? { targetIds: [...game.pendingAttack.targetIds], targetNames: game.pendingAttack.targetIds.map(id => game.players.get(id)?.name), currentTargetId: game.pendingAttack.targetIds[0], bonus: game.attackBonus } : null,
@@ -437,8 +458,8 @@ function broadcast(game) {
       }
     }
     if (game.status === 'ended' && game.report) {
-      const { actors, routes, seconds } = game.report;
-      view.report = { actors, routes, seconds };
+      const { actors, routes, seconds, events } = game.report;
+      view.report = { actors, routes, seconds, events };
     }
     io.to(player.id).emit('state', view);
   }
@@ -528,6 +549,7 @@ const expiry = setInterval(() => {
 expiry.unref();
 server.once('close', () => clearInterval(expiry));
 function endGame(game, winner, reason) {
+  if (game.report) game.report.events.push({ round: game.round, step: game.report.routes.length, text: reason });
   if (game.report) game.report.seconds = Math.floor((Date.now() - game.report.started) / 1000);
   game.status = 'ended'; game.phase = 'ended'; game.winner = winner; game.endReason = reason;
   game.pendingAmulet = null;
@@ -720,7 +742,7 @@ function defend(game, target, data = {}) {
   if (target.skill === 'lucky' && skill) target.spent = true;
   if (monster(game).skills?.includes('ambush')) monster(game).spent = true;
   if (trapBonus) game.traps.delete(target.position);
-  return { target: target.name, dice, itemBonus: bonus, trapBonus, used, total: dice.reduce((a, b) => a + b, 0) + bonus + trapBonus };
+  return { target: target.name, dice, skill, shelter, itemBonus: bonus, trapBonus, used, total: dice.reduce((a, b) => a + b, 0) + bonus + trapBonus };
 }
 function beginAttack(game, cause = 'Поиск в локации') {
   const killer = monster(game);
@@ -1424,10 +1446,61 @@ io.on('connection', socket => {
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
   });
+  // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
+  socket.on('team-signal', (data, ack) => {
+    const { game, player } = locate(socket);
+    const path = data?.path;
+    if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
+        !['go','help','danger','ammo','repair','noise','item'].includes(data?.kind) ||
+        !Array.isArray(path) || path.length < 1 || path.length > 6 ||
+        path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id))))
+      return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
+    if (Date.now() < (socket.data.nextSignal || 0)) return fail(ack, 'Подождите секунду.');
+    socket.data.nextSignal = Date.now() + 1000;
+    const message = { sender: player.name, kind: data.kind, path };
+    for (const user of game.users.values()) {
+      if (user.connected && user.role === 'survivor') io.to(user.id).emit('team-signal', message);
+    }
+    if (typeof ack === 'function') ack({ ok: true });
+  });
   socket.on('game-pointer', data => sharePointer(socket, data));
   socket.on('game-action', (rawData, callback) => {
     const { game, player } = locate(socket); const data = rawData || {};
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
+    // Record accepted choices missing from the public log. Never store raw socket payloads.
+    const reply = callback, round = game.round;
+    const actorId = data.type === 'skill' ? data.heroId : data.type === 'resolve-amulet' ?
+      game.pendingAmulet?.targetId : player.activeHeroId;
+    const actor = player.role === 'monster' ? player : game.players.get(actorId);
+    const choice = game.supplyChoices?.[data.choice];
+    const offered = game.supplyChoices.map(c => c.name).join(', ');
+    const found = actor?.pendingSearch;
+    const payment = player.hand?.filter(c => Array.isArray(data.paymentIds) && data.paymentIds.includes(c.uid));
+    callback = result => {
+      if (result?.ok && game.report && actor) {
+        const labels = {
+          'resolve-search': (data.keep ? 'Получено' : 'Сброс') + ' · ' + found?.name,
+          'choose-supply': 'Раздача (' + offered + ') · ' + (choice?.name || 'Всё сброшено'),
+          'resolve-amulet': data.use ? 'Использован амулет' : 'Отказ от амулета',
+          'play-card': payment?.length ? 'Оплата · ' + payment.map(c => c.name).join(', ') : '',
+          skill: (actor.role === 'monster' ? killerSkills : heroSkills)[data.skill],
+          'choose-equipment-target': 'Открыты карты · ' + game.supplyChoices.map(c => c.name).join(', '),
+          'finish-free': 'Ход героя завершён',
+          plan: result.message || 'Решение по плану',
+          'level-barricade': data.type === 'level-barricade' ? 'Баррикада · ' + roomName(data.fromId) + ' — ' + roomName(data.roomId) : '',
+          'choose-reveal-target':result.message,
+          'panic-wound': result.message, 'wild-repeat': result.message, 'ghost-search': result.message
+        };
+        const description = labels[data.type];
+        if (description && Object.hasOwn(labels,data.type)) {
+          const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
+          const entry = {round, step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
+          if (game.status === 'ended') game.report.events.splice(-1,0,entry);
+          else game.report.events.push(entry);
+        }
+      }
+      if (typeof reply === 'function') reply(result);
+    };
     if (game.phase === 'skills') return chooseSkill(game, player, data, callback);
     if (game.phase === 'plans') return choosePlan(game, player, data, callback);
     if (game.crossroads && player.role === 'survivor' && !alive(game).some(hero => hero.controllerId === player.id))

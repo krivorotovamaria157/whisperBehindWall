@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
   <link rel="icon" href="/assets/official/item-key.webp">
-  <link rel="stylesheet" href="/style.css?v=56">
+  <link rel="stylesheet" href="/style.css?v=57">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -94,6 +94,29 @@
         <div class="map-column">
           <div class="map-frame" id="map-frame">
             <div class="map-caption"><span id="board-name">Иллюстрированный план особняка</span><div class="map-tools"><button type="button" class="map-zoom" id="map-center" aria-controls="map-viewport" title="Показать своего персонажа"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>Где я?</button><button type="button" class="map-zoom" id="map-zoom" aria-controls="map-viewport" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg><span>Увеличить</span></button></div><div class="map-prompt"><span id="map-instruction" role="status">Выберите действие</span><button type="button" id="map-cancel" hidden title="Отменить выбор цели (Esc)">Отмена</button></div></div>
+            <div class="table-bar">
+              <details id="team-tools" hidden><summary>⚑ Команда</summary>
+                <div class="tool-sheet">
+                  <select id="signal-kind" aria-label="Сигнал союзникам"></select>
+                  <span id="signal-path"></span>
+                  <button id="send-signal" disabled>Отправить</button>
+                  <button id="clear-signal">Заново</button><button id="cancel-signal">Отмена</button>
+                </div>
+              </details>
+              <details id="table-controls"><summary>Вид и управление</summary>
+                <div class="tool-sheet">
+                  <label><input id="pref-figures" type="checkbox"> Фигурки на карте</label>
+                  <label><input id="pref-follow" type="checkbox"> Следить за ходом</label>
+                  <label><input id="pref-hints" type="checkbox"> Подсказки действий</label>
+                  <label><input id="pref-compact" type="checkbox"> Свернуть панель действий</label>
+                  <label><input id="pref-history" type="checkbox"> Скрыть летопись</label>
+                  <label><input id="pref-economy" type="checkbox"> Минимум эффектов</label>
+                  <button id="full-view">На весь экран</button>
+                  <small>Alt + колесо мыши · масштаб карты. 1–7 · действия по номерам. Esc · отмена. Скорость карт событий — в настройках звука.</small>
+                </div>
+              </details>
+            </div>
+            <div id="team-message" role="status" hidden></div>
             <details id="move-routes" class="hidden">
               <summary id="route-summary">Куда пойти?</summary>
               <p>Нажмите на локацию, чтобы сразу сделать ход.</p>
@@ -116,7 +139,7 @@
           </div>
           <div class="event-log" id="history"><div class="section-title"><h2>Летопись особняка</h2><span>Ваши события · сначала новые</span></div><div id="log-latest" role="status"></div><div id="log-items"></div></div>
         </div>
-        <aside class="action-panel"><div id="identity-card"></div>
+        <aside class="action-panel"><div id="deck-dock" hidden></div><div id="identity-card"></div>
 
           <div class="section-title" id="action-heading"><h2>Действия</h2><span id="action-status" role="status"></span></div><div class="actions" id="actions"></div><div id="choice-panels"></div><div id="inventory"></div><div id="killer-hand"></div><div id="deduction-panel" class="hidden"><label for="deduction-notes">Заметки дедукции · только на этом устройстве</label><textarea id="deduction-notes" rows="3" placeholder="Кто мог быть в синей зоне?"></textarea></div></aside>
       </div>
@@ -136,10 +159,11 @@
     <details><summary>На распутье · 4 игрока</summary><p>Соберите 3 личных ключа и начните раунд в К1 или в З5 с планом в своём рюкзаке. Передавайте ключи в одной комнате. У погибшего можно забрать вещи и ключи. Ремонт даёт карту поиска, пока колода не пуста. Спасатели забирают всех уцелевших. Каждая гибель повышает уровень убийцы. При двух погибших убийца тоже побеждает, кроме случая эвакуации по плану.</p></details>
     <details><summary>Есть план!</summary><p>Команда получает два маршрута. После экипировки можно отметить один этап, если герой находится в нужной комнате. Решает игрок первого героя или владелец жетона первого игрока. Смена плана сбрасывает прогресс. Завершённый план даёт награду, а «Эвакуация» сразу завершает партию.</p></details>
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
+  <div id="consequence" role="tooltip" hidden></div>
   <aside id="scene" hidden><div id="scene-body" role="status"></div><button id="skip-scene" aria-label="Пропустить событие">×</button></aside>
   <dialog id="inspection" aria-labelledby="inspection-title"><header><h2 id="inspection-title"></h2><button id="inspection-close" aria-label="Закрыть">×</button></header><div id="inspection-body"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/scenes.js?v=1"></script><script src="/sound.js?v=8"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=3"></script><script src="/game.js?v=59"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/scenes.js?v=2"></script><script src="/sound.js?v=9"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=3"></script><script src="/table.js?v=1"></script><script src="/game.js?v=60"></script>
 </body>
 </html>
