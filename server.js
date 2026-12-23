@@ -455,6 +455,7 @@ function sharePointer(socket, data) {
     x = y = 0.5;
   }
   const pointer = { playerId: player.id, kind };
+  if(!hunter&&!game.crossroads&&kind!=='hide'&&game.phase!=='skills'&&player.activeHeroId)pointer.actor=player.activeHeroId;
   if (!hunter && !game.crossroads && kind==='item' && game.players.get(data.receiver)?.role==='survivor') pointer.receiver=data.receiver;
   if (kind !== 'hide') {
     Object.assign(pointer, { x, y, click });

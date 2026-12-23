@@ -1203,3 +1203,47 @@ body:is(.economy,.still-manor) .weather i:not(.transmitter){display:none}
 }
 @keyframes clashCamera{from{background-size:auto,130% auto}to{background-size:auto,192% auto}}
 #atlas .folio .etch{flex:none}
+
+/* Vector edition, encounters and highlights */
+.floorprint{display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.print .floorprint{display:block}
+.print .board-image{visibility:hidden}
+.print .manor-air{box-shadow:inset 0 0 48px #0e0e0bae}
+.standoff{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;gap:6px;border:1px solid #ae724d;border-radius:8px;overflow:hidden;background:linear-gradient(115deg,#622618,#201612 48%,#133b34)}
+.standoff img{width:100%;height:84px;object-fit:cover;object-position:top}
+.standoff strong,.standoff span{display:block}
+.standoff small{color:#ffb997;text-transform:uppercase;letter-spacing:.04em}
+.standoff span{font:12px system-ui;color:#b9e4d8}
+.guard-test,.pouch{border-radius:7px;padding:12px;background:#101915;border:1px solid #776441;font:13px/1.45 system-ui;color:#ead6aa}
+.guard-test label,.guard-test input,.guard-test select,.pouch small{display:block;width:100%}
+.guard-test select,.pouch button{font:600 13px system-ui;background:#25352f;border:1px solid #85704b;color:#f7d99c;padding:9px;border-radius:5px;margin:3px 4px 7px 0}
+.guard-test input{accent-color:#e4ba70}
+.guard-test p,.pouch p{margin:5px 0;color:#ffab8b}
+.guard-test.safe p,.pouch p{color:#b4eacb}
+.guard-test small{color:#c3b9a2}
+.guard-card svg.etch{width:54px;height:40px}
+.guard-card .etch+svg{display:none}
+.pouch{margin-bottom:10px}
+#ally-watch :is(img,.etch){width:56px;height:68px;object-fit:cover;object-position:top;grid-row:1/4;border-radius:5px}
+#ally-watch:has(img,.etch){grid-template-columns:56px minmax(0,1fr)}
+.played-face{position:fixed;z-index:95;pointer-events:none;margin:-83px 0 0 -66px;width:132px;height:166px;background:radial-gradient(ellipse at 50% 20%,#67472d,#231813);border:1px solid #e8bb76;outline:1px solid #c09c54;outline-offset:-5px;padding:11px 8px;box-shadow:0 12px 36px #100a07a8;border-radius:6px;text-align:center;color:#ffedc5;display:grid;align-content:center;gap:5px}
+.played-face strong{font:16px/1.06 Georgia}
+.played-face small{font:11px/1.1 system-ui}
+.played-face .etch{height:56px}
+.omen{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;z-index:5;pointer-events:none}
+.omen i{position:absolute;left:50%;top:50%;height:4%;width:4%;opacity:0;border-radius:50%;background:#c9ffff;box-shadow:0 0 7px #baffff;animation:scatterAura 1s ease-out}
+.omen.ghost i{width:23%;height:9%;background:#adf7ff6b;filter:blur(2px)}
+.omen.maniac i{width:17%;height:1.6%;background:#ffe5a0;box-shadow:0 0 4px #ff8e1e}
+.omen.butcher i{height:7%;background:#ba3926;box-shadow:0 1px 3px #4e0a03}
+@keyframes scatterAura{0%{opacity:0;transform:rotate(var(--angle)) translateX(4px)}22%{opacity:1}100%{transform:rotate(var(--angle)) translateX(63px) scale(.3);opacity:0}}
+@keyframes strideArm{from{transform:translateY(-3px) rotate(9deg)}to{transform:translateY(5px) rotate(-8deg)}}
+@keyframes watchHead{0%,55%,100%{transform:translateX(0)}75%{transform:translateX(1.7px)}}
+@keyframes dealToHand{0%{transform:perspective(650px) translate(var(--deal-x,0px),var(--deal-y,-45px)) scale(.32) rotateZ(-14deg) rotateY(165deg);opacity:.2}48%{transform:perspective(650px) scale(.9) rotateY(89deg);opacity:1}78%{transform:perspective(650px) scale(1.02) rotateY(-9deg)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) .moving-piece .arm{animation:strideArm .32s ease-in-out infinite alternate}
+ body:not(.economy,.still-manor) .moving-piece .right{animation-direction:alternate-reverse}
+ body:not(.economy,.still-manor) .token[data-turn] .shoulders ellipse{animation:watchHead 4s infinite}
+ body:not(.economy,.still-manor) .just-drawn:is(.item-card,.killer-card){animation-name:dealToHand;animation-duration:.73s}
+ body:not(.economy,.still-manor) .standoff img{animation:focusDuel .65s ease-out}
+}
+@media(max-width:700px){#ally-watch:not([hidden]){right:6px;bottom:auto;top:48px;font-size:12px;max-width:76vw;padding:9px}#ally-watch strong{font-size:15px}}

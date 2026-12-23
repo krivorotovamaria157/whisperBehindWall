@@ -246,9 +246,9 @@ test('Курсор виден только выжившим своей комн�
   };
   await send(m.killer, point);
   await send(a, { ...point, x: -1 });
-  await send(a, { ...point, playerId: 'spoofed', preview: 'k2' });
+  await send(a, { ...point, playerId: 'spoofed', actor:'hero-fake', preview: 'k2' });
   await waitFor(b, () => received.length);
-  assert.deepEqual(received, [{ ...point, playerId: a.id, route: ['k1','k2'] }]);
+  assert.deepEqual(received, [{ ...point, playerId: a.id, actor:m.game.users.get(a.id).activeHeroId, route: ['k1','k2'] }]);
   m.game.actingHeroId = m.game.users.get(b.id).activeHeroId;
   await send(a, point);
   m.game.actingHeroId = null;

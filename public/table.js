@@ -23,9 +23,9 @@ window.tableFigure = function(person,bag) {
   return '<svg class="miniature" aria-hidden="true" viewBox="-20 -20 40 40">' +
     '<ellipse cy="6" rx="16" ry="12" opacity=".38"/><g fill="#382922" stroke="#ddba89" stroke-width=".8"><rect class="boot" x="-9" y="0" rx="3" width="7" height="14"/><rect class="boot other" x="2" y="0" rx="3" width="7" height="14"/></g>' +
     '<g class="shoulders"><path fill="'+coat+'" stroke="#f8d499" stroke-width="1" d="M-14-2Q-13-9 0-7Q13-9 14-2L10 9Q0 15-10 9Z"/>' +
-    '<path d="M-12 0L-14-8M12 0L14-8" stroke="'+coat+'" stroke-width="6" stroke-linecap="round"/>' +
-    '<path d="M-14-10v-2M14-10v-2" stroke="#edc292" stroke-width="4" stroke-linecap="round"/>' +
-    tool+detail+'<ellipse cy="-3" rx="8" ry="9" fill="'+hair+'" stroke="#30231f"/>' +
+    '<g class="arm left"><path d="M-11 0L-14-6L-14-11" stroke="'+coat+'" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="-14" cy="-12" r="2" fill="#edc292"/></g>' +
+    '<g class="arm right"><path d="M11 0L14-6L14-11" stroke="'+coat+'" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="14" cy="-12" r="2" fill="#edc292"/>'+tool+'</g>' +
+    detail+'<ellipse cy="-3" rx="8" ry="9" fill="'+hair+'" stroke="#30231f"/>' +
     '<path d="M-6-9Q0-14 6-9" stroke="#fac891" stroke-width="3" fill="none"/>' +
     '<path d="M-7 6Q0 9 7 6" fill="none" stroke="#edd2a0" stroke-width="1.6"/></g></svg>';
 };
@@ -48,14 +48,14 @@ window.faceTravel = function(copy,walk) {
   figure.animate(keyframes,{duration:walk.duration,delay:160,fill:'both'});
 };
 // Table controls and transient visual cues use only the current viewer's state.
-window.installTable = function({ socket, getState, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound }) {
+window.installTable = function({ socket, getState, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise }) {
   const $ = sel => document.querySelector(sel);
   const board = $('#manor-map'), view = $('#map-viewport'), game = $('#game');
   const panel = $('#table-controls'), signals = $('#team-tools'), pathText = $('#signal-path');
   const commands = { go:'Иду сюда', help:'Нужна помощь', danger:'Опасность', ammo:'Нужны патроны',
     repair:'Чиню передатчик', noise:'Будет шум', item:'Нужен предмет' };
   const still = () => document.body.matches('.still-manor,.economy') || matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const settings = { figures:true, follow:true, hints:true, economy:false, compact:false, history:false };
+  const settings = { print:true, camera:true, score:true, figures:true, follow:true, hints:true, economy:false, compact:false, history:false };
   for (const key of Object.keys(settings)) {
     const input = $('#pref-'+key);
     const apply = () => {
@@ -159,16 +159,26 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   });
   socket.on('disconnect', () => { finish(); clearSignal(); });
   const hint = $('#consequence');
+  let anchor,restoreHint;
   function preview(e) {
+    anchor=null;
     const s = getState(), p = s?.status === 'playing' && me();
     hint.hidden = true;
     if (s?.status !== 'playing' || !settings.hints || signals.open || !p) return;
-    const target = e.target.closest('[data-action],[data-item],[data-move-to],.map-room.reachable');
+    const target = e.target.closest('[data-action],[data-item],[data-move-to],[data-card],[data-give],[data-supply],.map-room.reachable');
     if (!target || target.disabled) return;
-    const {action, item, moveTo,room} = target.dataset, id = moveTo || room;
+    const {action, item, moveTo,room,give,recipient,supply} = target.dataset, id = moveTo || room;
     const card = p.inventory?.find(c => c.uid === (item || action?.split(':')[1]));
     let text;
-    if (id && $('#route-list [data-move-to="'+CSS.escape(id)+'"]')) {
+    const hand=s.hand.find(c=>c.uid===target.dataset.card);
+    if(hand)text=s.pendingHandDiscard?'Сброс без применения · '+hand.name:hand.name+' · Оплата '+hand.cost+' · В руке останется '+Math.max(0,s.hand.length-1-hand.cost)+' до добора · '+hand.text;
+    else if(give){
+      const ally=s.players.find(h=>h.id===recipient);
+      if(ally)text=ally.characterName+' · после передачи '+(ally.inventory.length+1)+'/'+ally.maxSlots+' · '+(ally.inventory.map(c=>c.name).join(', ')||'Сейчас пусто');
+    }else if(supply!==undefined){
+      const choice=s.supplyChoices[+supply],hero=s.players.find(h=>h.id===s.equipmentTargetId);
+      if(choice&&hero)text=choice.name+' → '+hero.characterName+(choice.kind==='key'?' · ключ не занимает место':hero.inventory.length>=hero.maxSlots?' · выберите замену':' · свободно после выбора '+(hero.maxSlots-hero.inventory.length-1))+(s.reward!=='decoy'&&!s.flare&&s.supplyChoices.some(c=>c.noise)?' · ▲ Шум даже при сбросе':'');
+    }else if (id && $('#route-list [data-move-to="'+CSS.escape(id)+'"]')) {
       const route = movePath(isMonster()?s.killerPosition:p.position,id,3,isMonster());
       if (!route.length) return;
       const dest = roomById(id);
@@ -182,16 +192,47 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
         (s.flare?'':' · ⚠ Шум') + (end === 5?' · Вызов спасателей':'');
     } else if (!isMonster() && action === 'search') {
       text = 'Открыть карту · Оставить или сбросить' + (p.character === 'anna' || p.silent || s.flare?' · Тихо':' · Возможен шум даже при сбросе');
-    } else if (card) text = card.name + ' · ' + card.text;
+    } else if (card) {
+      const used=card.kind==='sword'?'Убийца доберёт карту':card.persistent?'Останется в рюкзаке':'Расходуется';
+      text=[card.name,used,card.action==='free'&&!p.acted?'Основное действие останется':card.action==='main'?'Основное действие будет потрачено':'',itemNoise(card),card.text].filter(Boolean).join(' · ');
+    } else if(action){
+      const dest=MANOR.passageExits[p.position]?.[0];
+      const hint={
+        'secret-step':dest&&('Выход · '+roomById(dest).name+(p.character==='sofia'&&p.inventory?.some(c=>c.kind==='lantern')?' · дополнительно':' · основное действие')),
+        'clear-fear':'Страх '+p.fear+' → 0 · основное действие',
+        'finish-free':'Завершить ход героя. Оставшиеся дополнительные действия пропадут.',
+        'end-turn':'Передать ход выжившим после добора и эффектов уровня.',
+        'drop-search':'Карта уйдёт в сброс','keep-search':'Взять находку в рюкзак',
+        'supply-skip':'Вся предложенная экипировка уйдёт в сброс'
+      }[action];
+      if(hint)text=[hint,actionNoise(action)].filter(Boolean).join(' · ');
+    }
+    if(text&&id&&!isMonster()&&s.phase==='survivors'){
+      const team=s.players.filter(h=>h.role==='survivor'&&h.hp&&!h.escaped&&(!s.crossroads||h.id===p.id));
+      const ready=team.every(h=>h.id===p.id||h.position===id)&&s.keysFound>=s.keysRequired;
+      if(ready&&(id==='k1'||id==='z5'&&team.some(h=>h.inventory.some(c=>c.kind==='map'))))text+=' · Возможен побег в начале раунда';
+    }
     if (!text) return;
-    hint.textContent = text; hint.hidden = false;
+    anchor=target;hint.textContent = text; hint.hidden = false;
     const rect = target.getBoundingClientRect();
     hint.style.left = Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left))+'px';
     hint.style.top = (rect.top > hint.offsetHeight+12 ? rect.top-hint.offsetHeight-6 : Math.min(innerHeight-hint.offsetHeight-6,rect.bottom+6))+'px';
   }
   for (const type of ['pointerover','focusin']) game.addEventListener(type,preview);
-  for (const type of ['pointerout','focusout','click']) game.addEventListener(type,()=>hint.hidden=true);
-  window.addEventListener('scroll',()=>hint.hidden=true,true);
+  for (const type of ['pointerout','focusout','click']) game.addEventListener(type,e=>{
+    if(e.type!=='click'&&e.relatedTarget instanceof Node&&anchor?.contains(e.relatedTarget))return;
+    anchor=null;hint.hidden=true;
+  });
+  window.addEventListener('scroll',()=>{
+    hint.hidden=true;
+    clearTimeout(restoreHint);
+    if(anchor)restoreHint=setTimeout(()=>{
+      if(anchor?.isConnected && anchor.matches(':hover,:focus-visible')){
+        const rect=anchor.getBoundingClientRect();
+        if(rect.bottom>0&&rect.top<innerHeight)preview({target:anchor});
+      }
+    },110);
+  },true);
   function spark(id, kind, glyph) {
     const room = roomById(id);
     if (!room || still()) return;
@@ -250,7 +291,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   }
   let focus;
   return function update(old,s) {
-    hint.hidden=true;
+    anchor=null;hint.hidden=true;
     const playing=s.status==='playing';
     signals.hidden=!playing || isMonster() || s.crossroads;
     if (signals.hidden || old?.code !== s.code) { finish(); clearSignal(); }

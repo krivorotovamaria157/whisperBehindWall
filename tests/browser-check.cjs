@@ -110,6 +110,9 @@ async function phase(page, text) {
     await page.addInitScript(() => {
       window.cues = [];
       window.addEventListener('DOMContentLoaded', () => {
+        const setTension = window.WhisperSound.setTension;
+        window.scoreChanges=[];
+        window.WhisperSound.setTension = value=>{window.scoreChanges.push(value);setTension(value);};
         const play = window.WhisperSound.play;
         window.WhisperSound.play = (cue, delay) => {
           window.cues.push(cue);
@@ -561,6 +564,18 @@ async function phase(page, text) {
   await killer.click('[data-room="k2"]'); await killer.click('[data-action="search"]');
   await survivor.waitForSelector('[data-action="resolve-attack"]');
   assert.match(await survivor.locator('#identity-card').textContent(), /София Скотт/, 'При защите должен быть активен сам защитник');
+  assert.equal(await survivor.locator('.floorprint clipPath').count(),15);
+  assert(await survivor.isVisible('.standoff'));
+  assert.equal(await survivor.evaluate(()=>scoreChanges.at(-1)),3);
+  assert.equal(await killer.evaluate(()=>scoreChanges.at(-1)),3);
+  await survivor.locator('.standoff').screenshot({path:path.join(artifacts,'duel-preview.png')});
+  assert.equal(await killer.locator('.guard-test').count(),0);
+  const simulator=survivor.locator('.guard-test input');
+  await simulator.press('Home');
+  assert.equal(await survivor.innerText('.guard-test output'),'0');
+  await simulator.press('End');
+  assert.equal(await survivor.innerText('.guard-test output'),await simulator.getAttribute('max'));
+  assert(game.pendingAttack);
   assert.match(await survivor.locator('.defense-summary').innerText(), /сила атаки 10/);
   assert.match(await survivor.locator('[data-action="resolve-attack"] .defense-odds').innerText(), /Шанс 0%/);
   assert.equal(await killer.locator('.defense-summary').count(), 0);

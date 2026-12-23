@@ -1598,9 +1598,11 @@
   function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
   async function doAction(type, extra = {}) {
     if (!companion.confirmAction(type,extra)) return false;
+    const effect=director.played(type,extra);
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
     if (type !== 'select-hero' && (type !== 'search' || isMonster())) toast(response.message);
+    effect?.();
     playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
@@ -1646,6 +1648,7 @@
   socket.on('disconnect', () => { pendingAction = null; supplyChoice = null; $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('connect_error', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('state', next => {
+    director.halt();
     const before = state;
     if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
@@ -1673,6 +1676,7 @@
     companion.update(before,next);
     updateTable(before, next);
     expansion(before,next);
+    director.render(before,next);
     updateScenes(before, next);
     playChanges(before, next);
     delete next.movement;
@@ -1846,8 +1850,9 @@
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
   const companion = window.installCompanion({socket,emit,getState:()=>state,me,isMonster,roomById,esc,toast,doAction,movePath,turnHint,canAct,sound});
+  const director=window.installDirector({getState:()=>state,me,isMonster,esc,roomById,sound,character});
   const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
-  const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound });
+  const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

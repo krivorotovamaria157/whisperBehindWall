@@ -299,14 +299,36 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     const targets=p.inventory.length && [...new Set([...inv.querySelectorAll('[data-give]:enabled')].map(b=>b.dataset.recipient))];
     if (targets?.length) {
       const strip=document.createElement('div');strip.className='handover';
-      strip.textContent='Перетащите для передачи · ';
+      strip.textContent='Передать · выберите героя или перетащите предмет';
+      const review=document.createElement('div');review.className='pouch';review.hidden=true;
+      function inspect(id,choose){
+        const ally=getState().players.find(q=>q.id===id);
+        if(!ally)return;
+        review.hidden=false;
+        review.innerHTML='<strong>'+esc(ally.characterName)+' · свободно '+(ally.maxSlots-ally.inventory.length)+'/'+ally.maxSlots+'</strong><p>'+esc(ally.inventory.map(c=>c.name).join(' · ')||'Рюкзак пуст')+'</p>';
+        if(!choose)return;
+        const buttons=[...inv.querySelectorAll('[data-give]:enabled')].filter(el=>el.dataset.recipient===id);
+        const label=document.createElement('small');label.textContent='Выберите предмет для передачи';review.append(label);
+        for(const c of p.inventory){
+          const give=buttons.find(b=>b.dataset.give===c.uid);
+          if(!give)continue;
+          const offer=document.createElement('button');offer.type='button';
+          offer.textContent='Передать · '+c.name;
+          offer.dataset.pointerItem=c.uid;offer.dataset.recipient=id;
+          offer.onclick=e=>{e.stopPropagation();if(give.isConnected&&!give.disabled)give.click();};
+          review.append(offer);
+        }
+        const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>review.hidden=true;review.append(close);
+      }
       for (const id of targets) {
         const b=document.createElement('button'); b.dataset.receiver=id;
-        b.textContent=getState().players.find(q=>q.id===id).characterName;
-        b.onclick=()=>toast('Перетащите предмет сюда или нажмите «Передать» под картой.');
+        const who=getState().players.find(q=>q.id===id);
+        b.textContent=who.characterName+' · '+who.inventory.length+'/'+who.maxSlots;
+        b.onfocus=b.onmouseenter=b.ondragenter=()=>inspect(id,false);
+        b.onclick=()=>inspect(id,true);
         strip.append(b);
       }
-      slots.after(strip);
+      slots.after(strip,review);
     }
     inv.ondragstart=e=>{
       const src=e.target.closest('[data-drag],[data-pointer-item]');
@@ -333,14 +355,17 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     const ally=s?.lobbyPlayers.find(u=>u.id===d.playerId);
     if (!$('#observe-pref').checked || s?.status!=='playing' || isMonster() || s.crossroads || ally?.role!=='survivor') return;
     if (d.kind==='hide') { panel.hidden=true;return; }
-    const card=d.kind==='item' && [...s.players.flatMap(p=>p.inventory || []),...s.supplyChoices].find(c=>c.uid===d.id);
+    const uid=d.kind==='item'?d.id:d.kind==='action'&&/^(defense|special-item):/.test(d.id)?d.id.split(':')[1]:null;
+    const card=uid&&[...s.players.flatMap(p=>p.inventory||[]),...s.supplyChoices,s.pendingSearch].find(c=>c?.uid===uid);
+    const actor=s.players.find(h=>h.controllerId===d.playerId&&(h.id===s.actingHeroId||h.id===s.pendingAttack?.currentTargetId||h.inventory?.some(c=>c.uid===uid)))||s.players.find(h=>h.id===d.actor);
+    const portrait=actor&&window.WHISPER_CONTENT.survivors[actor.character]?.portrait;
     const dest=s.players.find(p=>p.id===d.receiver);
     const route=d.route?.map(id=>roomById(id).code).join(' → ');
-    const action=d.kind==='action' && {repair:'Ремонт передатчика',search:'Поиск',move:'Перемещение',unbarricade:'Снять баррикаду'}[d.id];
-    if (!card && !action && !route) return;
+    const action=d.kind==='action' && {repair:'Ремонт передатчика',search:'Поиск',move:'Перемещение',unbarricade:'Снять баррикаду','resolve-attack':'Защита без предмета','finish-free':'Завершить ход','secret-step':'Тайный проход','clear-fear':'Снять страх','keep-search':'Взять находку','drop-search':'Сбросить находку','supply-skip':'Отказаться от экипировки',escape:'Отступление'}[d.id];
+    if (!card && !action && !route) {panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<small>'+esc(ally.name)+' · намерение</small><strong>'+esc(card?.name || route || action)+'</strong><span>'+
-      esc(dest?'Передать · '+dest.characterName:card?.text || (route && d.route.length===4 && !s.flare?'⚠ Третий переход создаст шум':'Выбор ещё не подтверждён'))+'</span>';
+    panel.innerHTML=(card?window.engrave(card.kind):portrait?'<img alt="" src="/assets/official/'+portrait+'.webp">':'')+'<small>'+esc(ally.name)+(actor?' · '+esc(actor.characterName):'')+(d.click?' · выбор':' · рассматривает')+'</small><strong>'+esc(card?.name || route || action)+'</strong><span>'+
+      esc(dest?'Передать · '+dest.characterName+' · свободно '+(dest.maxSlots-dest.inventory.length):card?.text || (route && d.route.length===4 && !s.flare?'⚠ Третий переход создаст шум':'Выбор ещё не подтверждён'))+'</span>';
     clearTimeout(watchTimer);watchTimer=setTimeout(()=>panel.hidden=true,1900);
   });
   const practice={

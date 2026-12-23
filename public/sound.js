@@ -56,11 +56,36 @@ window.WhisperSound = (() => {
     source.stop(at + length);
   }
 
-  let hunter, hunting;
+  let hunter, hunting, tension=0, layer, nextBeat=0;
+  function setTension(value) {
+    if(tension===value)return;
+    tension=value;nextBeat=0;
+    if(layer){
+      const previous=layer;
+      previous.gain.setTargetAtTime(0,context.currentTime,.12);
+      setTimeout(()=>previous.disconnect(),1000);layer=null;
+    }
+    if(music)scoreBeat();
+  }
+  function scoreBeat(){
+    if(!inGame||!tension||!music||!document.body.classList.contains('score'))return;
+    if(!layer){layer=context.createGain();layer.connect(music);}
+    const now=context.currentTime;
+    if(nextBeat>now+.6)return;
+    const at=Math.max(now+.025,nextBeat);
+    const root=hunter==='ghost'?38:hunter==='maniac'?34:31;
+    const span=[0,2.4,1.52,1.15][tension];
+    note(layer,at,root,.016,.045,.58);
+    note(layer,at+.24,root-1,.008,.055,.49);
+    if(tension>1)note(layer,at+.53,root+19,.005,.15,.86);
+    if(tension===3)note(layer,at+.8,root+13,.008,.05,.59);
+    nextBeat=at+span;
+  }
   function setHunter(id, active) { hunter = id; hunting = active; }
   function scheduleMusic() {
     // Use the audio clock for timing. Never catch up missed bars after sleep.
     const now = context.currentTime;
+    scoreBeat();
     if (nextBar > now + 1) return;
     const at = Math.max(now + .04, nextBar);
     const score = inGame ? gameScore : menuScore;
@@ -98,6 +123,7 @@ window.WhisperSound = (() => {
   function updateMusic() {
     if (!context) return;
     clearInterval(timer);
+    layer=null;nextBeat=0;
     if (music) {
       const old = music;
       old.gain.setTargetAtTime(0, context.currentTime, .35);
@@ -137,7 +163,7 @@ window.WhisperSound = (() => {
   refreshAir();
   function setGame(active) {
     if (active === inGame) return;
-    inGame = active; refreshAir();
+    inGame = active; if(!active)setTension(0); refreshAir();
     updateMusic();
   }
 
@@ -395,5 +421,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();
