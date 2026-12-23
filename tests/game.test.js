@@ -1448,3 +1448,54 @@ test('Планирование не тратит ход, не пересылае
   assert.equal((await emit(solo.survivors[0],'team-signal',msg)).ok,false);
   assert.equal(leaks.length,0);
 });
+
+test('Просмотр открывает только разрешённую сторону, отзывает ссылку и не даёт действовать', async()=>{
+  const m=await match(), spectator=client(), outsider=client();
+  let frame,closed=false;
+  spectator.on('watch-frame',data=>frame=data);
+  spectator.on('watch-closed',()=>closed=true);
+  const allow=(side)=>emit(m.survivor,'allow-watch',{side});
+  assert.equal((await emit(m.killer,'allow-watch',{side:'public'})).ok,false);
+  assert.equal((await emit(outsider,'watch-game',{code:m.code,key:'unknown'})).ok,false);
+  assert.equal((await allow('public')).ok,true);
+  const key=m.game.watch.key;
+  assert.equal((await emit(spectator,'watch-game',{code:m.code,key})).ok,true);
+  await waitFor(spectator,()=>frame?.side==='public');
+  assert.ok(frame.actors.filter(p=>p.role==='survivor').every(p=>!p.position));
+  assert.equal(frame.report,undefined);
+  assert.equal(spectator.latest,null);
+  assert.equal((await emit(spectator,'game-action',{type:'move',roomId:'k2'})).ok,false);
+  assert.equal((await emit(spectator,'create-game')).ok,false);
+  assert.equal((await allow('team')).ok,true);
+  await waitFor(spectator,()=>closed);
+  assert.equal((await emit(outsider,'watch-game',{code:m.code,key})).ok,false);
+  m.game.killerHidden=true;
+  assert.ok((await emit(spectator,'watch-game',{code:m.code,key:m.game.watch.key})).ok);
+  await waitFor(spectator,()=>frame?.side==='team');
+  assert.equal(frame.actors.find(p=>p.role==='monster').position,null);
+  assert.ok(frame.actors.filter(p=>p.role==='survivor').every(p=>p.position==='k1'));
+  assert.ok(frame.actors.every(p=>!p.inventory && !p.hand && !p.session));
+  assert.ok((await allow('off')).ok);
+});
+
+test('Реванш возвращает участников и настройки, обмен ролями требует согласия', async()=>{
+  const m=await match(2);
+  const [a,b]=m.survivors;
+  await emit(b,'leave-game');
+  await waitFor(a,s=>s?.status==='ended');
+  assert.equal((await emit(m.killer,'rematch')).ok,false);
+  assert.ok((await emit(a,'rematch')).ok);
+  await waitFor(a,s=>s?.status==='lobby');
+  assert.equal(a.latest.lobbyPlayers.length,2);
+  assert.ok(a.latest.lobbyPlayers.every(u=>!u.ready));
+  a.once('role-trade',(_,reply)=>reply(false));
+  assert.equal((await emit(m.killer,'pass-hunter',{id:a.id})).ok,false);
+  a.once('role-trade',(_,reply)=>reply(true));
+  assert.equal((await emit(m.killer,'pass-hunter',{id:a.id})).ok,true);
+  await waitFor(a,s=>s.lobbyPlayers.find(u=>u.id===a.id).role==='monster');
+  await emit(a,'toggle-ready');await emit(m.killer,'toggle-ready');
+  assert.ok((await emit(a,'start-game')).ok);
+  await waitFor(a,s=>s?.status==='playing');
+  assert.equal(a.latest.round,1);
+  assert.equal(a.latest.report,undefined);
+});

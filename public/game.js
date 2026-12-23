@@ -1588,19 +1588,21 @@
   }
   function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
   async function doAction(type, extra = {}) {
+    if (!companion.confirmAction(type,extra)) return false;
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
     if (type !== 'select-hero' && (type !== 'search' || isMonster())) toast(response.message);
     playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
-  async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }
+  async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); if (state?.code) localStorage.removeItem(companion.saveKey(state.code)); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }
   function selectMapAction(action) {
     pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions();
     if (pendingAction && reachableRooms().length) jumpToSection('map-frame');
   }
   socket.on('connect', async () => {
     $('#connection').classList.add('online'); $('#connection span').textContent = 'На связи';
+    if (companion.watch) return companion.connectWatch();
     const saved = sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey);
     if (!saved) return;
     let session;
@@ -1609,7 +1611,7 @@
     if (sessionStorage.getItem('whisper-replaced-token') === session.token) return;
     const requestedRoom = new URLSearchParams(location.search).get('room')?.toUpperCase();
     if (requestedRoom && session.code !== requestedRoom) return;
-    const response = await emit('resume-game', session);
+    const response = await emit('resume-game', {...session,checkpoint:localStorage.getItem(companion.saveKey(session.code))});
     if (response?.ok) sessionStorage.setItem(sessionKey, saved);
     else if (!response?.temporary && socket.connected) {
       forgetSession(saved);
@@ -1659,6 +1661,7 @@
         for (const card of $$('#actions .item-card')) card.classList.add('just-drawn');
       }
     }
+    companion.update(before,next);
     updateTable(before, next);
     updateScenes(before, next);
     playChanges(before, next);
@@ -1821,7 +1824,7 @@
   document.addEventListener('keydown', event => {
     if (!/^[1-7]$/.test(event.key) || event.defaultPrevented || event.repeat || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        state?.status !== 'playing' || $('#inspection').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
+        state?.status !== 'playing' || $('#inspection').open || $('#companion').open || supplyChoice !== null || rules.open || mixer.open || $('.payment') ||
         !$('#ending').classList.contains('hidden') || event.target.closest('input,textarea,select,[contenteditable]')) return;
     // Extra actions (e.g. a secret passage) must never inherit another button's number.
     const button = $('#actions [aria-keyshortcuts="' + event.key + '"]:enabled');
@@ -1832,6 +1835,7 @@
   document.addEventListener('pointerdown', sound.unlock);
   document.addEventListener('keydown', sound.unlock, true);
   if (inviteCode.length === 4) { $('#room-code').value = inviteCode; setEntryMode('join'); }
+  const companion = window.installCompanion({socket,emit,getState:()=>state,me,isMonster,roomById,esc,toast,doAction,movePath,turnHint,canAct,sound});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound });
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames });
   window.installGamePointers(socket, () => state, () =>

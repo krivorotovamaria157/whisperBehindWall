@@ -281,6 +281,10 @@ async function phase(page, text) {
   assert.match(await survivor.innerText('#inspection-body'), /одно ранение/i);
   await survivor.keyboard.press('Escape');
   assert.equal(await survivor.locator('#mix-air').count(),1);
+  await survivor.click('#rule-check');
+  assert.match(await survivor.innerText('#companion-body'), /Ключи/);
+  await survivor.keyboard.press('Escape');
+  assert.ok(await survivor.locator('.pockets button[draggable]').count());
   await survivor.click('#team-tools summary');
   await survivor.selectOption('#signal-kind','danger');
   await survivor.click('[data-room="k1"]');

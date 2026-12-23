@@ -1,21 +1,18 @@
 // Top-down miniatures face north at rest. The parent token remains the hit target.
 window.tableFigure = function(person) {
   const id = person.portrait;
-  const ghost = id === 'ghost', saw = id === 'maniac', cleaver = id === 'butcher';
+  if (['ghost','maniac','butcher'].includes(id)) return window.hunterFigure(id);
   const coats = ['#378280','#93633e','#526e95','#814957','#91754d'];
   const index = Object.values(window.WHISPER_CONTENT.survivors).indexOf(person);
-  const coat = ghost ? '#94c8c9' : saw ? '#ae5429' : cleaver ? '#73352b' : coats[index] || '#507567';
+  const coat = coats[index] || '#507567';
   const hair = ['#4c241a','#b68852','#282022','#713826','#a09380'][index] || '#322922';
   return '<svg class="miniature" aria-hidden="true" viewBox="-20 -20 40 40">' +
-    (ghost ? '<path fill="#bbefff" d="M-11-3Q0-17 11-3L15 17 7 12 3 19-4 12-10 18Z"/>' :
-      '<g fill="#382922" stroke="#ddba89" stroke-width=".8"><rect class="boot" x="-9" y="0" rx="3" width="7" height="14"/><rect class="boot other" x="2" y="0" rx="3" width="7" height="14"/></g>') +
+    '<g fill="#382922" stroke="#ddba89" stroke-width=".8"><rect class="boot" x="-9" y="0" rx="3" width="7" height="14"/><rect class="boot other" x="2" y="0" rx="3" width="7" height="14"/></g>' +
     '<g class="shoulders"><path fill="'+coat+'" stroke="#f8d499" stroke-width="1" d="M-14-2Q-13-9 0-7Q13-9 14-2L10 9Q0 15-10 9Z"/>' +
     '<path d="M-12 0L-14-8M12 0L14-8" stroke="'+coat+'" stroke-width="6" stroke-linecap="round"/>' +
     '<path d="M-14-10v-2M14-10v-2" stroke="#edc292" stroke-width="4" stroke-linecap="round"/>' +
-    (saw ? '<path d="M11-8V-19H16V-8" fill="#ddd" stroke="#433"/><rect fill="#f3a229" x="9" y="-10" width="9" height="7"/>' :
-     cleaver ? '<path fill="#e1dcce" d="M12-6V-18H19V-10H14V-6Z"/>' : '') +
-    '<ellipse cy="-3" rx="8" ry="9" fill="'+(ghost?'#def9ff':hair)+'" stroke="#30231f"/>' +
-    (ghost ? '<path d="M-5-7Q0-12 5-7L0-2Z" fill="#14292d"/>' : '<path d="M-6-9Q0-14 6-9" stroke="#fac891" stroke-width="3" fill="none"/>') +
+    '<ellipse cy="-3" rx="8" ry="9" fill="'+hair+'" stroke="#30231f"/>' +
+    '<path d="M-6-9Q0-14 6-9" stroke="#fac891" stroke-width="3" fill="none"/>' +
     '<path d="M-7 6Q0 9 7 6" fill="none" stroke="#edd2a0" stroke-width="1.6"/></g></svg>';
 };
 window.faceTravel = function(copy,walk) {

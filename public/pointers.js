@@ -24,7 +24,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       trailing = setTimeout(() => send(event), 56 - (now - last));
       return;
     }
-    const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-pointer-item],[data-item],[data-supply],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
+    const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-give],[data-pointer-item],[data-item],[data-supply],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
     if (!el) return hide();
     const d = el.dataset;
     let kind, id;
@@ -34,8 +34,8 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       id = d.moveTo;
     } else if (d.hero || d.teamHero) {
       kind = 'hero'; id = d.hero || d.teamHero;
-    } else if (d.pointerItem || d.item || d.supply !== undefined) {
-      kind = 'item'; id = d.pointerItem || d.item || state.supplyChoices[d.supply]?.uid;
+    } else if (d.give || d.pointerItem || d.item || d.supply !== undefined) {
+      kind = 'item'; id = d.give || d.pointerItem || d.item || state.supplyChoices[d.supply]?.uid;
     } else if (d.action) {
       kind = 'action'; id = d.action;
     } else {
@@ -51,7 +51,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       document.querySelector('#route-list [data-move-to="' + CSS.escape(hovered) + '"]') ? hovered : undefined;
     last = now;
     visible = true;
-    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click, preview });
+    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click, preview, receiver:d.recipient });
   }
   document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') send(e); }, true);
   document.addEventListener('pointerdown', e => { if (e.button === 0) send(e, true); }, true);

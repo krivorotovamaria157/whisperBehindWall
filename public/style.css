@@ -1024,3 +1024,114 @@ body.economy .manor-air{display:none}
 .manor-flash.key{font-size:0}
 .manor-flash.key:before{content:"";position:absolute;left:6px;top:7px;width:10px;height:10px;border:3px solid #ffdc72;border-radius:50%}
 .manor-flash.key:after{content:"";position:absolute;left:16px;top:20px;width:12px;height:4px;background:#ffdc72;transform:rotate(45deg);box-shadow:5px -3px 0 -1px #ffdc72}
+
+/* Predator silhouettes and props */
+.figures #game .token.killer-token[data-piece] {
+  border:0;background:transparent;box-shadow:none;isolation:isolate
+}
+#game .token.killer-token[data-piece] .predator{width:128%;height:128%;max-width:none;transform-origin:center;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 2px #fe8157);flex-shrink:0}
+#game .token.killer-token[data-piece] .ghost{filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 4px #a6efff)}
+.figures #game .token.killer-token[data-piece]>b{display:none}
+.predator .weapon{transform-origin:25% 80%;animation:threat 2.8s ease-in-out infinite alternate}
+.predator .shroud{animation:haunt 1.8s ease-in-out infinite alternate}
+.predator .teeth{animation:chain-run .36s linear infinite}
+@keyframes threat{to{transform:rotate(8deg)}}
+@keyframes haunt{to{transform:translateY(-3px);opacity:.69}}
+@keyframes chain-run{to{stroke-dashoffset:-7}}
+.weather{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.weather i{position:absolute;display:block;pointer-events:none}
+.hearth{left:4%;top:16%;width:7%;height:5%;background:radial-gradient(ellipse,#ffe39a99,#fc7f2244 40%,transparent 73%);animation:embers 1.1s infinite alternate}
+.curtain{left:55%;top:6%;height:7%;width:2%;transform-origin:top;background:repeating-linear-gradient(90deg,#76312766,#bf5b4955 4px);animation:sway 4.3s infinite alternate}
+.rain{inset:0;clip-path:polygon(0 82%,71% 82%,83% 75%,83% 17%,100% 17%,100% 100%,0 100%);background:repeating-linear-gradient(106deg,transparent 0 12px,#beecff40 13px,transparent 14px);mask-image:repeating-linear-gradient(176deg,transparent,#fff8 8px,transparent 15px,transparent 39px);animation:rainfall .83s linear infinite}
+.lamp{left:28%;top:19%;width:12%;height:7%;background:radial-gradient(#ffce7066,transparent 70%);animation:lamp-dim 8s infinite}
+.storm{inset:0;background:linear-gradient(115deg,transparent 30%,#bbd9ff30);animation:thunder 31s infinite;opacity:0}
+.pendulum{left:48%;top:69%;width:1px;height:4%;background:#c9a46e;transform-origin:top;animation:sway .98s ease-in-out infinite alternate}
+.pendulum:after{content:"";position:absolute;bottom:0;left:-2px;background:#edbd6c;width:5px;height:5px;border-radius:50%}
+.weather .transmitter{left:4%;top:5%;font:normal bold 12px/1 Arial;color:#ffdd8e;text-shadow:1px 2px 3px #000}
+.weather .transmitter[hidden]{display:none}
+.transmitter.on{color:#8affc5;animation:embers .94s infinite alternate}
+@keyframes embers{to{opacity:.5;transform:scale(.84)}}
+@keyframes sway{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
+@keyframes rainfall{to{mask-position:0 156px;background-position:-42px 0}}
+@keyframes thunder{0%,90%,94%,100%{opacity:0}92%{opacity:1}}
+@keyframes lamp-dim{0%,58%,62%,100%{opacity:.88}59%,61%{opacity:.15}}
+.prop{position:absolute;width:clamp(54px,8%,92px);z-index:29;pointer-events:none;transform:translate(-50%,-95%);filter:drop-shadow(0 3px 4px #080907);animation:prop-pop 1.2s ease-out var(--wait) both}
+.prop svg{overflow:visible;width:100%}
+.prop.gunshot svg{animation:kick .38s ease-out var(--wait)}
+.prop .flash{animation:flare-out .22s var(--wait) both}
+.prop .shell{animation:eject .63s var(--wait) both}
+.prop.steel svg{animation:slash-arc .58s var(--wait) both}
+.prop .jaw{animation:snap .36s calc(var(--wait) + .21s) both}
+.prop .lid{transform-origin:8px 26px;animation:lift-lid .44s .14s forwards}
+.prop .find{animation:find-item .4s .38s both}
+@keyframes prop-pop{0%,100%{opacity:0}12%,72%{opacity:1}}
+@keyframes kick{40%{transform:rotate(-18deg) translateX(-6px)}}
+@keyframes flare-out{0%,75%{opacity:1}100%{opacity:0}}
+@keyframes eject{to{transform:translate(-23px,-31px) rotate(90deg);opacity:0}}
+@keyframes slash-arc{from{transform:rotate(-94deg)}to{transform:rotate(54deg)}}
+@keyframes snap{from{transform:translateY(-14px)}to{transform:translateY(12px)}}
+@keyframes lift-lid{to{transform:rotate(-56deg)}}
+@keyframes find-item{from{opacity:0}to{transform:translateY(-20px) rotate(10deg)}}
+#game:is([data-stress="1"],[data-stress="2"],[data-stress="3"]) .weather:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 45px #53121380;animation:anxiety 3s ease-in-out infinite alternate}
+#game[data-stress="3"] #identity-card{box-shadow:inset 0 0 15px #e2352f80;animation:anxiety 1.75s ease-in-out infinite alternate}
+.mini-player.injured{border-left:3px solid #d46447;background-image:linear-gradient(112deg,#9b2b1f55,transparent 55%)}
+@keyframes anxiety{to{box-shadow:inset 0 0 8px #70171480}}
+body:is(.economy,.still-manor) :is(.weather,.predator *){animation:none}
+body:is(.economy,.still-manor) .weather i:not(.transmitter){display:none}
+@media(prefers-reduced-motion:reduce){.weather i,.predator *{animation:none!important}}
+/* Inventory, guides, audience and lobby */
+.more-tools,.handover,.numbers,.compare-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.more-tools{margin:8px 0;justify-content:center}
+#game #ending .more-tools{grid-column:1;justify-content:start;margin:1px 0}
+#companion button,.more-tools :is(button,select),.handover button,#rule-check,#auditorium button{
+  padding:9px 11px;border:1px solid #a0885a;border-radius:5px;background:#1a2a23;color:#f9ddab;font:600 13px/1.35 Arial;cursor:pointer
+}
+#companion button:hover,.more-tools button:hover,.handover button:hover,#rule-check:hover{background:#37473b}
+#ping{font-size:13px;color:#bad7b2}
+.ready-badge.ready{animation:verdict .3s ease-out}
+#companion{width:min(610px,94vw);padding:0;max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#21342b,#0d1815);border:1px solid #b0915a;border-radius:9px;color:#f4e3bf;box-shadow:0 12px 60px #000c}
+#companion::backdrop{background:#040905c9}
+#companion header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#182820;z-index:2;border-bottom:1px solid #967e53}
+#companion h2{margin:0;font:700 23px Georgia;color:#f2d193}
+#companion-body{padding:15px 20px;font:15px/1.44 Arial}
+#companion p{margin:6px 0 12px}
+#companion h3{margin:16px 0 6px;font:700 18px Georgia}
+#companion-body button{margin:4px 5px 4px 0}
+#companion .past{display:block;width:100%;text-align:left}
+#companion button:disabled{opacity:.6}
+#companion .pass{color:#b4e3b2}
+#companion .missing{color:#ffb49a}
+.numbers b{flex:1;background:#0d1915;text-align:center;padding:11px 6px;color:#eccc89;font:700 23px Georgia}
+.numbers small{display:block;font:12px Arial;color:#efdcb7}
+.compare-row{flex-wrap:nowrap;padding:10px 0;border-bottom:1px solid #b3955c4d}
+.compare-row img{width:70px;height:90px;object-fit:cover;object-position:top;border-radius:35px 35px 4px 4px;border:1px solid #b0915a}
+.compare-row strong{color:#ffdf9a}
+.pockets{display:grid;grid-template-columns:repeat(auto-fit,minmax(73px,1fr));gap:5px;margin:9px 0}
+.pockets button{min-width:0;border:1px dashed #81704a;background:#0d1814;border-radius:5px;color:#e7d4a9;min-height:74px;font:12px/1.25 Arial;overflow-wrap:anywhere;padding:4px}
+.pockets button[draggable]{cursor:grab;border:1px solid #ad8a4d;background:linear-gradient(#3a3827,#1a251e)}
+.pockets button.permanent{box-shadow:inset 0 -3px #87bda9}
+.pockets .item-art{display:block;width:100%;height:42px;min-height:0;background-size:contain;background-position:center;background-repeat:no-repeat;margin-bottom:4px}
+.pockets svg{width:38px;height:38px}
+.handover{font-size:13px;color:#e4cfaa;margin-bottom:10px}
+#ally-watch:not([hidden]){display:grid;gap:5px;position:fixed;right:16px;bottom:19px;width:min(290px,85vw);background:#142c26f7;color:#ffe9bf;border:1px solid #8fc6ba;border-radius:7px;box-shadow:0 10px 18px #0008;padding:14px;z-index:77;pointer-events:none;font-size:14px}
+#ally-watch strong{font:700 18px Georgia}
+#ally-watch small{color:#a6e2d5}
+#pause-notice:not([hidden]){padding:14px 16px;position:sticky;top:0;z-index:89;background:#49271b;border-left:3px solid #ffc972;color:#ffe1b3}
+#watch-invite #watch-link{width:100%;height:36px;margin:7px 0;display:block}
+#spectator-config{max-width:100%;min-width:0}
+#watch-status{color:#eacb8f}
+#auditorium{max-width:780px;color:#eddfbc;margin:24px auto}
+#auditorium li{padding:5px}
+#auditorium a{color:#ffc86e}
+.watch-map{background:url('/assets/official/manor-board.webp') center/100% 100%;position:relative;aspect-ratio:413/320;margin:10px auto;max-width:610px}
+.watch-map span{position:absolute;transform:translate(-50%,-50%);background:#122d25;color:#ffe0a2;border:2px solid #ebc477;display:grid;place-items:center;width:clamp(22px,6%,36px);aspect-ratio:1;border-radius:50%;font:700 13px Georgia}
+.watch-map .monster{border-color:#ff876c;background:#431d1d}
+.watch-map .miniature{display:block;width:100%}
+
+#companion .watch-map .lesson-answer{position:absolute;transform:translate(-50%,-50%);border:2px solid #ffda7c;background:#1e3426;box-shadow:0 3px 8px #000b}
+#companion .watch-map .lesson-answer:hover{background:#5e4d24}
+#companion .watch-map span:has(.predator){border:none;background:none;width:10%}
+.watch-map:has(.lesson-answer) span{display:none}
+#companion-body .watch-map{max-height:45dvh;width:min(100%,58dvh)}
+#inventory .pockets button.permanent:after{display:block;content:'Постоянный';font:10px/1.35 Arial;color:#a6e2d5}
+#inventory .pockets button[draggable]:hover{border-color:#ffe2a6;transform:translateY(-2px)}

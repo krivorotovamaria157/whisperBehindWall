@@ -143,8 +143,9 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       '</p>' + (tip ? '<p class="pair-info">' + esc(tip) + '</p>' : ''));
   });
 
-  $('#report-open').onclick = () => {
-    const s = getState(), report = s?.report;
+  $('#report-open').onclick = () => window.showMatchReport(getState());
+  window.showMatchReport = s => {
+    const report = s?.report;
     if (!report || s.status !== 'ended') return;
     const { actors, routes, seconds, events } = report;
     const medals = a => [a.guards >= 2 && 'Щит команды', a.gears >= 2 && 'Инженер',

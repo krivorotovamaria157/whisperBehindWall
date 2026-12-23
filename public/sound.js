@@ -269,6 +269,8 @@ window.WhisperSound = (() => {
       if (hunter === 'maniac') voice('triangle',64,95,.9,.072,0,.15);
     }
     switch (effect) {
+      case 'breath': voice('noise',800,1600,.75,.028,0,.34); voice('noise',1400,530,1.3,.035,.92,.28); break;
+      case 'heartbeat': hit(0,83,.047); hit(.23,71,.038); break;
       case 'gunshot': voice('noise',3700,280,.33,.32); hit(0,125,.22); hit(.18,74,.07); break;
       case 'steel': rings([1450,2110,3070],.024,.56,.05); hit(.02,285,.11); break;
       case 'roar': {

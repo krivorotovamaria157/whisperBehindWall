@@ -19,7 +19,10 @@ const HOST = cliArg('--host') || process.env.HOST || '0.0.0.0';
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true, credentials: false } });
-const games = new Map();
+const vault = process.env.NODE_TEST_CONTEXT && !process.env.ROOM_DIRECTORY ? null :
+  require('./vault').createVault(process.env.ROOM_DIRECTORY || path.join(__dirname,'.room-data',String(PORT)),process.env.GAME_SAVE_KEY);
+const games = new Map(vault?.load() || []);
+const closed = new Map();
 const roomIds = new Set(manorRooms.map(room => room.id));
 const edgeId = (a, b) => [a, b].sort().join('|');
 const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
@@ -380,10 +383,22 @@ function captureReplay(game) {
   report.captured = report.events.length;
 }
 function broadcast(game) {
+  if (game.report && game.status==='playing') {
+    if (paused(game)) game.report.pausedAt ??= Date.now();
+    else if (game.report.pausedAt) {
+      game.report.started+=Date.now()-game.report.pausedAt;delete game.report.pausedAt;
+    }
+  }
   captureReplay(game);
   if (game.status === 'lobby') balanceHeroes(game);
   const movement = game.movement;
   delete game.movement;
+  const checkpoint = game.status==='playing' && vault ? vault.put(game) : undefined;
+  if (game.status==='ended') {
+    vault?.clear(game.code);
+    closed.set(game.code,Date.now());
+  }
+  if (game.watch) io.to('watch:'+game.watch.key).emit('watch-frame',spectatorView(game));
   for (const player of game.users.values()) {
     if (!player.connected) continue;
     const isMonster = player.role === 'monster';
@@ -413,6 +428,9 @@ function broadcast(game) {
     });
     const view = {
       ...variantView(game, player, killer),
+      paused:paused(game), matchId:game.matchId,
+      watch:game.hostId===player.id ? game.watch : undefined,
+      audience:game.watch?.side,
       code: game.code, hostId: game.hostId, status: game.status, phase: game.phase,
       round: game.round, players: others, lobbyPlayers,
       youId: isMonster ? player.id : activeHero?.id || player.id,
@@ -461,6 +479,7 @@ function broadcast(game) {
       const { actors, routes, seconds, events } = game.report;
       view.report = { actors, routes, seconds, events };
     }
+    if (checkpoint) io.to(player.id).emit('checkpoint',{code:game.code,data:checkpoint});
     io.to(player.id).emit('state', view);
   }
 }
@@ -509,6 +528,7 @@ function sharePointer(socket, data) {
     x = y = 0.5;
   }
   const pointer = { playerId: player.id, kind };
+  if (!hunter && !game.crossroads && kind==='item' && game.players.get(data.receiver)?.role==='survivor') pointer.receiver=data.receiver;
   if (kind !== 'hide') {
     Object.assign(pointer, { x, y, click });
     if (['hero','room','item','action'].includes(kind)) pointer.id = String(id).slice(0,80);
@@ -532,11 +552,12 @@ function locate(socket) {
 // Keep a dropped player's seat and pending decisions through a network interruption.
 // Inactive rooms and abandoned lobby seats eventually release their room codes.
 const expiry = setInterval(() => {
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - 7 * 86400000;
+  for (const [id,at] of closed) if (at < cutoff) closed.delete(id);
   for (const game of games.values()) {
     const expired = user => !user.connected && user.disconnectedAt <= cutoff;
     if ([...game.users.values()].every(expired)) {
-      games.delete(game.code);
+      closeAudience(game); vault?.clear(game.code); games.delete(game.code);
     } else if (game.status === 'lobby') {
       const absent = [...game.users.values()].filter(expired);
       if (!absent.length) continue;
@@ -1295,14 +1316,10 @@ function handleMonsterAction(game, player, data, callback) {
   }
 }
 
-io.on('connection', socket => {
-  socket.on('create-game', (data, callback) => {
-    if (socket.data.gameCode) return fail(callback, 'Сначала покиньте текущую комнату.');
-    const role = data?.role === 'monster' ? 'monster' : 'survivor';
-    const gameCode = code(); const player = makePlayer(socket, data?.name, role);
-    const game = {
-      code: gameCode, hostId: socket.id, status: 'lobby', phase: 'lobby', round: 1,
-      users: new Map([[socket.id, player]]), players: new Map(), owners: new Map(), teamCharacters: ['anna', 'william', 'marco'], difficulty: 0, plans: false, crossroads: false,
+function newGame(gameCode, player) {
+    return {
+      code: gameCode, hostId: player.id, status: 'lobby', phase: 'lobby', round: 1,
+      users: new Map([[player.id, player]]), players: new Map(), owners: new Map(), teamCharacters: ['anna', 'william', 'marco'], difficulty: 0, plans: false, crossroads: false,
       log: [], noises: [], keysFound: 0,
       killerHidden: false, pendingReveal: null, pendingRevealTarget: null, lastKnownKillerPosition: secret,
       barricades: new Map(), traps: new Set(), flare: false,
@@ -1314,13 +1331,106 @@ io.on('connection', socket => {
       panicOffer: null, maniacBarricades: 0, winner: null, endReason: null,
       pendingHandDiscard: false, drawRemaining: 0
     };
+}
+function paused(game) {
+  return game.status === 'playing' && [...game.users.values()].some(p => !p.connected &&
+    (p.role==='monster' || !game.crossroads || alive(game).some(h=>h.controllerId===p.id)));
+}
+function spectatorView(game) {
+  const end=game.status==='ended', k=monster(game);
+  const team=game.watch?.side==='team' && !game.crossroads;
+  const actors = [k,...survivors(game)].filter(Boolean).map(p=>({
+    role:p.role, character:p.character, name:characterName(p), hp:p.hp, escaped:!!p.escaped,
+    position:end || (p.role==='monster' ? !game.killerHidden : team) ? p.position : null
+  }));
+  const frame={round:game.round,phase:game.phase,side:team?'team':'public',actors,
+    log:game.log.filter(e=>e.audience==='all' || (team && e.audience==='survivors')).slice(0,10).map(e=>e.text),
+    paused:paused(game), status:game.status};
+  if (end) Object.assign(frame,{report:publicReport(game),winner:game.winner,endReason:game.endReason,killerCharacter:k?.character});
+  return frame;
+}
+function publicReport(game) {
+  const {actors,routes,events,seconds}=game.report;
+  return {actors,routes,events,seconds};
+}
+function closeAudience(game) {
+  if (game.watch) {
+    const room='watch:'+game.watch.key;
+    io.to(room).emit('watch-closed');
+    io.in(room).socketsLeave(room);
+    delete game.watch;
+  }
+}
+function setupExtras(socket) {
+  socket.on('latency',(_,ack)=>{ if (typeof ack==='function') ack(true); });
+  socket.on('allow-watch',(data,ack)=>{
+    const {game,player}=locate(socket);
+    if (!game || game.hostId!==player.id || game.status!=='playing' ||
+        !['public','team','off'].includes(data?.side) || (data.side==='team' && (game.crossroads || player.role==='monster')))
+      return fail(ack,'Режим недоступен.');
+    closeAudience(game);
+    if (data.side!=='off') game.watch={side:data.side,key:token()};
+    if (typeof ack==='function') ack({ok:true});
+    broadcast(game);
+  });
+  socket.on('watch-game',(data,ack)=>{
+    const game=games.get(data?.code);
+    if (socket.data.gameCode || !game?.watch || data?.key!==game.watch.key) return fail(ack,'Приглашение закрыто или устарело.');
+    if (socket.data.watching) socket.leave(socket.data.watching);
+    socket.data.watching='watch:'+game.watch.key;
+    socket.join(socket.data.watching);
+    if (typeof ack==='function') ack({ok:true});
+    socket.emit('watch-frame',spectatorView(game));
+  });
+  socket.on('rematch',(_,ack)=>{
+    const {game,player}=locate(socket);
+    if (!game || game.status!=='ended' || game.hostId!==player.id) return fail(ack,'Нужен хозяин завершённой партии.');
+    closeAudience(game);
+    const next=newGame(game.code,player);
+    for (const seat of game.users.values()) {
+      const fresh=makePlayer(seat,seat.name,seat.role);
+      Object.assign(fresh,{session:seat.session,character:seat.character,connected:seat.connected,disconnectedAt:seat.disconnectedAt});
+      next.users.set(seat.id,fresh);
+    }
+    for (const [id,owner] of game.owners) if (next.users.has(owner.id)) next.owners.set(id,next.users.get(owner.id));
+    for (const field of ['teamCharacters','difficulty','crossroads','plans']) next[field]=game[field];
+    games.set(next.code,next);
+    if (typeof ack==='function') ack({ok:true});
+    broadcast(next);
+  });
+  socket.on('pass-hunter',async (data,ack)=>{
+    const {game,player}=locate(socket);
+    const other=game?.users.get(data?.id);
+    if (!other || game.status!=='lobby' || player.role!=='monster' || other.role!=='survivor') return fail(ack,'Обмен недоступен.');
+    const peer=io.sockets.sockets.get(other.id);
+    if (!peer || player.tradePending) return fail(ack,'Нет связи или обмен уже предложен.');
+    player.tradePending=true;
+    const accepted=await peer.timeout(30000).emitWithAck('role-trade',player.name).catch(()=>false);
+    delete player.tradePending;
+    if (accepted!==true || locate(socket).game!==game || locate(peer).game!==game || game.status!=='lobby' ||
+        player.role!=='monster' || other.role!=='survivor') return fail(ack,'Обмен не подтверждён.');
+    player.role='survivor'; other.role='monster'; other.character=player.character; player.character=null;
+    for (const u of game.users.values()) u.ready=false;
+    for (const [hero,u] of game.owners) if (u===other) game.owners.set(hero,player);
+    if (typeof ack==='function') ack({ok:true});
+    broadcast(game);
+  });
+}
+
+io.on('connection', socket => {
+  setupExtras(socket);
+  socket.on('create-game', (data, callback) => {
+    if (socket.data.gameCode || socket.data.watching) return fail(callback, 'Сначала покиньте текущую комнату.');
+    const role = data?.role === 'monster' ? 'monster' : 'survivor';
+    const gameCode = code(); const player = makePlayer(socket, data?.name, role);
+    const game = newGame(gameCode, player);
     games.set(gameCode, game); socket.join(gameCode); socket.data.gameCode = gameCode;
     addLog(game, 'Комната создана. Выберите убийцу и ровно трёх выживших, затем передайте ссылку.');
     if (typeof callback === 'function') callback({ ok: true, code: gameCode, token: player.session });
     broadcast(game);
   });
   socket.on('join-game', (data, callback) => {
-    if (socket.data.gameCode) return fail(callback, 'Сначала покиньте текущую комнату.');
+    if (socket.data.gameCode || socket.data.watching) return fail(callback, 'Сначала покиньте текущую комнату.');
     const game = games.get(String(data?.code || '').toUpperCase());
     if (!game) return fail(callback, 'Комната с таким кодом не найдена.');
     if (game.status !== 'lobby') return fail(callback, 'Эта игра уже началась.');
@@ -1335,7 +1445,15 @@ io.on('connection', socket => {
     broadcast(game);
   });
   socket.on('resume-game', (data, callback) => {
-    const game = games.get(String(data?.code || '').toUpperCase());
+    const id = String(data?.code || '').toUpperCase();
+    let game=games.get(id);
+    if (!game && !closed.has(id) && vault && data?.checkpoint && !socket.data.gameCode && !socket.data.watching) {
+      const restored=vault.open(id,data.checkpoint);
+      if (restored && [...restored.users.values()].some(p=>p.session===data.token)) {
+        games.set(id,restored); game=restored;
+      }
+    }
+    if (socket.data.watching) return fail(callback,'Зритель не занимает игровое место.');
     if (!game) return fail(callback, 'Сохранённая комната уже закрыта.');
     const old = [...game.users.values()].find(p => p.session === data?.token);
     if (!old) return fail(callback, 'Не удалось подтвердить игрока.');
@@ -1441,6 +1559,7 @@ io.on('connection', socket => {
       game.players.set(hero.id, hero);
       owner.heroIds.push(hero.id); if (!owner.activeHeroId) owner.activeHeroId = hero.id;
     });
+    game.matchId=token();
     startReport(game);
     setupVariants(game, killer);
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
@@ -1467,12 +1586,14 @@ io.on('connection', socket => {
   socket.on('game-action', (rawData, callback) => {
     const { game, player } = locate(socket); const data = rawData || {};
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
+    if (paused(game)) return fail(callback,'Пауза до возвращения игроков.');
     // Record accepted choices missing from the public log. Never store raw socket payloads.
     const reply = callback, round = game.round;
     const actorId = data.type === 'skill' ? data.heroId : data.type === 'resolve-amulet' ?
       game.pendingAmulet?.targetId : player.activeHeroId;
     const actor = player.role === 'monster' ? player : game.players.get(actorId);
     const choice = game.supplyChoices?.[data.choice];
+    const offeredCards=[...game.supplyChoices];
     const offered = game.supplyChoices.map(c => c.name).join(', ');
     const found = actor?.pendingSearch;
     const payment = player.hand?.filter(c => Array.isArray(data.paymentIds) && data.paymentIds.includes(c.uid));
@@ -1495,6 +1616,14 @@ io.on('connection', socket => {
         if (description && Object.hasOwn(labels,data.type)) {
           const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
           const entry = {round, step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
+          if (data.type==='choose-supply') {
+            entry.discarded=offeredCards.filter(c=>c!==choice).map(c=>c.name);
+            entry.offeredMap=offeredCards.some(c=>c.kind==='map');
+          }
+          if (data.type==='resolve-search' && found) {
+            entry.found=found.kind;
+            if (!data.keep) entry.discarded=[found.name];
+          }
           if (game.status === 'ended') game.report.events.splice(-1,0,entry);
           else game.report.events.push(entry);
         }
@@ -1589,8 +1718,9 @@ io.on('connection', socket => {
     const { game, player } = locate(socket);
     if (game && player) {
       socket.leave(game.code); game.users.delete(player.id); addLog(game, `${player.name} покинул комнату.`);
-      if (!game.users.size) games.delete(game.code);
+      if (!game.users.size) { closeAudience(game); vault?.clear(game.code); games.delete(game.code); }
       else {
+        if (game.hostId === player.id) closeAudience(game);
         if (game.hostId === player.id) game.hostId = [...game.users.values()].sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
         if (game.status === 'playing' && (!game.crossroads || player.role === 'monster' || alive(game).some(hero => hero.controllerId === player.id))) endGame(game, player.role === 'monster' ? 'survivors' : 'monster', `${player.name} покинул партию. Победа присуждена противоположной стороне.`);
         broadcast(game);

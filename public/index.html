@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101714">
   <title>Шёпот за стеной — асимметричный хоррор</title>
   <link rel="icon" href="/assets/official/item-key.webp">
-  <link rel="stylesheet" href="/style.css?v=57">
+  <link rel="stylesheet" href="/style.css?v=58">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -52,9 +52,12 @@
           <div id="join-code-wrap" class="hidden"><label for="room-code">Код комнаты</label><input id="room-code" class="code-input" maxlength="4" autocomplete="off" placeholder="ABCD"></div>
           <button class="primary-btn" type="submit" id="enter-btn">Создать комнату <span>→</span></button><p class="form-error" id="form-error" role="alert"></p>
         </form>
+        <div class="more-tools"><button id="training">Тренировка</button><button id="archive">История и баланс</button></div>
       </div>
     </section>
+    <section id="auditorium" hidden><h2>Зритель</h2><div id="audience-body">Подключение…</div><a href="/">В меню</a></section>
     <section id="lobby" class="lobby screen hidden">
+      <div class="more-tools"><span id="ping"></span><button id="compare">Сравнить персонажей</button><span id="trade-role" hidden><select id="new-hunter" aria-label="Новый убийца"></select><button id="pass-hunter">Обменяться ролями</button></span></div>
       <div class="lobby-heading"><div class="lobby-tools"><span class="eyebrow">Подготовка к партии</span>
         <button id="lobby-rules" class="rules-link" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Как играть</button></div>
         <h1>Лобби</h1><p>Код комнаты</p><button class="invitation-code" id="copy-code" title="Скопировать ссылку-приглашение"><span id="lobby-code">----</span><small>Скопировать приглашение</small></button></div>
@@ -75,13 +78,15 @@
       <section class="character-section" aria-labelledby="character-heading"><div class="section-title"><h2 id="character-heading">Персонаж или команда из трёх героев</h2><span id="character-hint">Способности действуют автоматически или через действия</span></div><div id="character-picker" class="character-picker"></div></section>
     </section>
     <section id="game" class="game screen hidden">
+      <div id="pause-notice" hidden role="status"></div><small id="watch-status"></small>
+      <aside id="ally-watch" hidden></aside>
       <div class="game-statusbar"><div><span class="eyebrow">Особняк «Блэквуд» · базовое издание</span><h1 id="phase-title">Ход выживших</h1><div class="game-help"><button id="game-rules" class="rules-link" aria-haspopup="dialog">Как играть</button>
           <details id="game-hints">
             <summary>Цели и подсказки</summary>
             <div class="hints-body"><div class="objective-note" id="objective-note"></div>
             <div id="variant-info"></div>
           </div></details></div></div><div class="survivor-list" id="survivor-list"></div><div class="round-block"><span>Раунд</span><strong id="round-number">1</strong></div><div class="objective-block"><div><span>Ключи</span><strong id="key-count">0 / 5</strong></div><div><span>Передатчик</span><strong id="radio-count">0 / 5</strong></div><div><span>Сила убийцы</span><strong id="strength-count">5</strong></div></div></div>
-      <div id="ending" class="ending hidden" role="region" aria-live="polite" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><button id="report-open" class="rules-link">Статистика и повтор</button><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
+      <div id="ending" class="ending hidden" role="region" aria-live="polite" aria-labelledby="ending-title"><div class="ending-content"><p class="eyebrow">Партия окончена</p><h2 id="ending-title"></h2><p id="ending-reason"></p><div class="more-tools"><button id="rematch">В лобби тем же составом</button><button id="end-archive">История</button></div><button id="report-open" class="rules-link">Статистика и повтор</button><button class="primary-btn" id="restart-btn">Вернуться в начало <span>→</span></button></div></div>
       <nav class="game-jumps" aria-label="Разделы партии">
         <button data-jump="identity-card"><span>Герой</span><small></small></button>
         <button data-jump="action-heading"><span>Действия</span><small></small></button>
@@ -103,7 +108,7 @@
                   <button id="clear-signal">Заново</button><button id="cancel-signal">Отмена</button>
                 </div>
               </details>
-              <details id="table-controls"><summary>Вид и управление</summary>
+              <button id="rule-check">Проверить действия</button><details id="table-controls"><summary>Вид и управление</summary>
                 <div class="tool-sheet">
                   <label><input id="pref-figures" type="checkbox"> Фигурки на карте</label>
                   <label><input id="pref-follow" type="checkbox"> Следить за ходом</label>
@@ -111,6 +116,15 @@
                   <label><input id="pref-compact" type="checkbox"> Свернуть панель действий</label>
                   <label><input id="pref-history" type="checkbox"> Скрыть летопись</label>
                   <label><input id="pref-economy" type="checkbox"> Минимум эффектов</label>
+                  <label><input id="stress-pref" type="checkbox" checked> Страх и ранения</label>
+                  <label><input id="observe-pref" type="checkbox" checked> Наблюдать за союзниками</label>
+                  <label><input id="confirm-move-pref" type="checkbox"> Подтверждать движение</label>
+                  <label><input id="confirm-items-pref" type="checkbox"> Подтверждать карты и обмен</label>
+                  <label><input id="confirm-decisions-pref" type="checkbox"> Подтверждать сброс и завершение</label>
+                  <div id="spectator-config" hidden><p>Зрители по ссылке. Вид выживших открывает их позиции и летопись команды.</p>
+                  <select id="audience-side" aria-label="Перспектива зрителя"><option value="off">Закрыть просмотр</option><option value="public">Только общее</option><option value="team">Вид выживших</option></select>
+                  <button id="change-audience">Применить</button>
+                  <div id="watch-invite" hidden><input readonly id="watch-link" aria-label="Ссылка для зрителя"><button id="copy-audience">Копировать ссылку</button></div></div>
                   <button id="full-view">На весь экран</button>
                   <small>Alt + колесо мыши · масштаб карты. 1–7 · действия по номерам. Esc · отмена. Скорость карт событий — в настройках звука.</small>
                 </div>
@@ -161,9 +175,10 @@
   </div><p class="rules-source">Создано по официальной книге правил базового издания «Шёпот за стеной». Броски кубиков и раздача выполняются автоматически, командные решения принимаются через интерфейс. Это независимая некоммерческая адаптация; права на игру и иллюстрации принадлежат их правообладателям.</p></dialog>
   <div id="consequence" role="tooltip" hidden></div>
   <aside id="scene" hidden><div id="scene-body" role="status"></div><button id="skip-scene" aria-label="Пропустить событие">×</button></aside>
+  <dialog id="companion"><header><h2 id="companion-heading"></h2><button id="companion-close" aria-label="Закрыть">×</button></header><div id="companion-body"></div></dialog>
   <dialog id="inspection" aria-labelledby="inspection-title"><header><h2 id="inspection-title"></h2><button id="inspection-close" aria-label="Закрыть">×</button></header><div id="inspection-body"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/scenes.js?v=2"></script><script src="/sound.js?v=9"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=3"></script><script src="/table.js?v=1"></script><script src="/game.js?v=60"></script>
+  <script src="/config.js"></script><script src="/vendor/socket.io.min.js"></script><script src="/manor.js?v=12"></script><script src="/content.js?v=12"></script><script src="/scenes.js?v=3"></script><script src="/sound.js?v=10"></script><script src="/map-effects.js?v=1"></script><script src="/pointers.js?v=4"></script><script src="/table.js?v=2"></script><script src="/companion.js?v=1"></script><script src="/game.js?v=61"></script>
 </body>
 </html>

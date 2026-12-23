@@ -3,3 +3,5 @@ dist/
 .verification/
 *.log
 .DS_Store
+
+.room-data/
