@@ -127,7 +127,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     catch { $('#watch-link').select(); }
   };
   $('#rematch').onclick=async()=>{
-    const r=await emit('rematch',{});
+    const r=await emit('rematch',{mode:$('#again-mode')?.value});
     if (!r.ok) toast(r.error);
   };
   socket.on('role-trade',(name,answer)=>{
@@ -252,7 +252,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     const lines=[labels[type]];
     if (moving && data.roomId) {
       const start=isMonster()?s.killerPosition:p.position;
-      const path=type==='move'?movePath(start,data.roomId,3,isMonster()):[start,data.roomId];
+      const path=type==='move'?data.route||movePath(start,data.roomId,3,isMonster()):[start,data.roomId];
       lines.push(path.map(id=>roomById(id).code).join(' → '));
       if (!isMonster() && path.length===4 && !s.flare) lines.push('⚠ Будет шум');
       if (type==='move') lines.push(isMonster()?'Стоимость · 1 действие':'Будет потрачено основное действие');

@@ -214,6 +214,7 @@ const planDeck = [
   { id: 'rescue', name: 'Эвакуация', steps: ['s4','z4','k2','k1'], reward: 'Немедленная победа уцелевших героев.' },
   { id: 'decoy', name: 'Ложный след', steps: ['s1','k2','z4'], reward: 'При раздаче экипировки шум больше не возникает.' }
 ];
+app.get('/catalog.json',(_req,res)=>res.json({itemCatalog,planDeck,heroSkills,killerSkills}));
 function setupVariants(game, killer) {
   const team = survivors(game);
   if (game.crossroads) game.first = team[crypto.randomInt(team.length)].id;
@@ -348,10 +349,16 @@ function barricadeCount(game, owner) { return [...game.barricades.values()].filt
 
 /** Персональная проекция не раскрывает убийце позиции и инвентари жертв. */
 // Deliver the accepted path once, with the same visibility as the moving piece.
+function markFloor(game,room,kind){
+  if(game.simulation||!roomIds.has(room))return;
+  const marks=game.floorMarks??={};
+  (marks[room]??={})[kind]=game.round;
+}
 function movePiece(game, actor, route) {
   actor.position = route[route.length - 1];
   if (route.length > 1) {
     game.movement = { actor, route };
+    if(actor.role==='survivor')for(const id of route.slice(0,-1))markFloor(game,id,'steps');
     record(game, actor, 'steps', route.length - 1);
     if (game.report) game.report.events.push({ round: game.round, step: game.report.routes.length + 1, move: true, text: characterName(actor) });
     game.report?.routes.push({ round: game.round, id: actor.role === 'monster' ? 'killer' : actor.id, route: [...route] });
@@ -711,6 +718,7 @@ function defend(game, target, data = {}) {
   const { diceCount, skill, shelter, trapBonus } = defenseStats(game, target);
   const dice = Array.from({ length: diceCount }, () => crypto.randomInt(3));
   let bonus = 0; const used = [];
+  markFloor(game,target.position,chosen?.kind==='ammo'?'shell':'fight');
   if (chosen) {
     if (chosen.kind === 'ammo') {
       const revolver = target.inventory.find(card => card.kind === 'revolver');
@@ -1007,7 +1015,11 @@ function handleSurvivorAction(game, player, data, callback) {
   }
   if (type === 'move') {
     const limit = player.character === 'william' ? 3 : 2;
-    const route = pathBetween(game, player.position, data.roomId, limit);
+    const route = data.route===undefined ? pathBetween(game, player.position, data.roomId, limit) : data.route;
+    if(data.route!==undefined && (!Array.isArray(route)||route.length>limit+1||route[0]!==player.position||
+        route.at(-1)!==data.roomId||new Set(route).size!==route.length||
+        route.some((id,i)=>!roomIds.has(id)||i&&(!neighbors[route[i-1]].includes(id)||game.barricades.has(edgeId(route[i-1],id))))))
+      return fail(callback,'Маршрут недоступен. Проверьте двери и баррикады.');
     if (!route || route.length < 1 || route.length > limit + 1) return fail(callback, `Можно пройти только 0–${limit} доступные локации.`);
     if (route.length === 1 && player.character !== 'william') return fail(callback, 'Выберите другую локацию.');
     movePiece(game, player, route);
@@ -1346,7 +1358,7 @@ function setupExtras(socket) {
     if (typeof ack==='function') ack({ok:true});
     socket.emit('watch-frame',spectatorView(game));
   });
-  socket.on('rematch',(_,ack)=>{
+  socket.on('rematch',(options,ack)=>{
     const {game,player}=locate(socket);
     if (!game || game.status!=='ended' || game.hostId!==player.id) return fail(ack,'Нужен хозяин завершённой партии.');
     closeAudience(game);
@@ -1358,6 +1370,18 @@ function setupExtras(socket) {
     }
     for (const [id,owner] of game.owners) if (next.users.has(owner.id)) next.owners.set(id,next.users.get(owner.id));
     for (const field of ['lab','fastBots','teamCharacters','difficulty','crossroads','plans']) next[field]=game[field];
+    const seats=[...next.users.values()], killer=seats.find(s=>s.role==='monster');
+    const choices=options?.mode==='swap'?seats.filter(s=>s!==killer):seats;
+    if(killer&&choices.length&&['swap','random'].includes(options?.mode)){
+      const chosen=choices[crypto.randomInt(choices.length)];
+      if(chosen!==killer){
+        for(const [id,owner] of next.owners)if(owner===chosen)next.owners.set(id,killer);
+        chosen.role='monster';chosen.character=killer.character;
+        killer.role='survivor';killer.character=null;
+      }
+    }
+    balanceHeroes(next);
+    for(const s of seats){s.ready=!!s.bot;if(s.bot)s.name=s.role==='monster'?'Бот · охотник':'Бот · команда'}
     games.set(next.code,next);
     if (typeof ack==='function') ack({ok:true});
     broadcast(next);
@@ -1820,6 +1844,7 @@ function performAction(game,player,data,callback){
             const label = { move: 'Перемещение', search: 'Поиск', repair: 'Ремонт', exchange: 'Обмен', loot: 'Подбор', 'give-key': 'Передача ключа', 'clear-fear': 'Снять страх',
               'use-item': usedItem?.name, 'secret-step': 'Тайный проход', unbarricade: 'Снять баррикаду', 'marco-resource': 'Возврат предмета' }[data.type];
             const effect = data.type === 'use-item' ? usedItem?.kind : data.type;
+            if(['axe','unbarricade','search'].includes(effect))markFloor(game,hero.position,effect==='search'?'drawer':'wood');
             addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect], hero.id);
           }
           advanceSurvivors(game);
@@ -1857,6 +1882,7 @@ function project(game,player,movement){
       };
     });
     const view = {
+      floorMarks:isMonster?undefined:game.floorMarks,
       chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
       finds:isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{

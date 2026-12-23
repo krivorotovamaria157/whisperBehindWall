@@ -149,10 +149,10 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   async stats(){
    body.textContent='Загрузка…';
    try{
-    const rows=await(await fetch('/balance.json?v=2')).json();
+    const rows=await(await fetch('/balance.json?v=3')).json();
     if(tab!=='stats')return;
     const label=k=>k.split(' / ').map(t=>content.killers[t]?.name||content.survivors[t]?.name.split(' ')[0]||t).join(' · ');
-    body.innerHTML='<p>10 000 партий на серверных правилах. Строки героев показывают результаты команды с их участием. Истощение означает пропуск раздачи. Поражение после него могло иметь другую причину. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Холл','Сад','Передатчик','План предложен','Истощение','Поражения после него','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.hall,g.garden,g.radio,g.offered,g.empty,g.lossAfterEmpty,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    body.innerHTML='<p>50 000 партий на серверных правилах. Строки героев показывают результаты команды с их участием. Истощение означает пропуск раздачи. Поражение после него могло иметь другую причину. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Холл','Сад','Передатчик','План предложен','Истощение','Поражения после него','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.hall,g.garden,g.radio,g.offered,g.empty,g.lossAfterEmpty,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
    }catch{if(tab==='stats')body.textContent='Нет связи с отчётом.';}
   }
  };

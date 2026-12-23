@@ -1,0 +1,11 @@
+.fieldbook{width:min(680px,95vw);max-height:86dvh;overflow:auto;background:linear-gradient(140deg,#1d302d,#0f191b);color:#f5ebd6;border:1px solid #a68d56;border-radius:12px;padding:clamp(12px,3vw,24px);line-height:1.55}
+.fieldbook::backdrop{background:#030908bf}
+.fieldbook header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fieldbook h2,.fieldbook h3,.fieldbook a,.fieldbook aside,.fieldbook [role=status]{color:#efd099;margin:.4em 0}
+.fieldbook article,.fieldbook aside{background:#ffffff08;border:1px solid #e6ca8d40;border-radius:8px;padding:12px}
+.fieldbook :is(input,button,select),#again-mode{background:#13201e;color:#ffe4ae;border:1px solid #99825a;border-radius:6px;min-height:44px;padding:8px;margin:3px;max-width:100%}
+.fieldbook button:hover,.fieldbook button:focus-visible,#jrun{background:#e2c183;color:#16140e}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
+.fieldbook small{color:#c6cabc}.fieldbook li:first-child{color:#ffdc91}
+.floor20{position:absolute;bottom:8%;left:10%;color:#e9ceb0;font:bold clamp(10px,1vw,16px) Georgia;opacity:.78;text-shadow:0 1px 3px #000;pointer-events:none}
+#again-mode[hidden],#jsave[hidden],#jplan[hidden]{display:none!important}

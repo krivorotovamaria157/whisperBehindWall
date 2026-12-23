@@ -8,6 +8,32 @@ const { server, games } = require('../server');
 const url = 'http://127.0.0.1:7199';
 const clients = [];
 
+test('Optional routes cannot cross walls, teleport, change destination or repeat, and preserve team-only traces',async()=>{
+ const m=await match(),hero=m.game.players.get('hero-anna');
+ const player=await selectHero(m,hero);hero.position='k2';
+ const move=route=>emit(player,'game-action',{type:'move',roomId:'k1',route});
+ for(const route of [null,[],['k2','z5','k1'],['k1'],['k2','k3'],['k2','k1','k2','k1'],['k2',{},'k1']])
+   assert.equal((await move(route)).ok,false);
+ m.game.barricades.set('k2|k3','monster');
+ assert.equal((await move(['k2','k3','k1'])).ok,false);
+ assert.equal(hero.position,'k2');
+ m.game.barricades.clear();
+ assert.equal((await move(['k2','k3','k1'])).ok,true);
+ await waitFor(player,s=>s.floorMarks?.k3?.steps===1);
+ assert.equal(hero.position,'k1');assert.equal(m.killer.latest.floorMarks,undefined);
+});
+for(const mode of ['same','random','swap'])test('Rematch seats and ownership · '+mode,async()=>{
+ const m=await match(2);m.game.status='ended';
+ assert.equal((await emit(m.killer,'rematch',{mode})).ok,false);
+ assert.equal((await emit(m.survivor,'rematch',{mode})).ok,true);
+ const next=games.get(m.code),seats=[...next.users.values()];
+ assert.equal(seats.filter(s=>s.role==='monster').length,1);
+ if(mode!=='random')assert.equal(next.users.get(m.killer.id).role,mode==='swap'?'survivor':'monster');
+ assert.equal(next.owners.size,3);
+ for(const owner of next.owners.values())assert.equal(owner.role,'survivor');
+ assert.ok(seats.every(s=>!s.ready));
+});
+
 function client() {
   const socket = io(url, { transports: ['websocket'] });
   socket.latest = null;

@@ -30,7 +30,8 @@ function decide(v,level=2,memory={}) {
     if(!own(target)) return;
     const pool=target.inventory.filter(c=>c.defense && (c.kind!=='ammo'||target.inventory.some(i=>i.kind==='revolver')));
     const {skill,shelter,trapBonus}=v.defenseStats;
-    const best=pool.sort((a,b)=>b.defense-a.defense)[0];
+    const need=v.killerStrength-skill-shelter-trapBonus;
+    const best=level===3&&pool.some(c=>c.defense>=need)?pool.filter(c=>c.defense>=need).sort((a,b)=>Number(!!b.persistent)-Number(!!a.persistent)||a.defense-b.defense)[0]:pool.sort((a,b)=>b.defense-a.defense)[0];
     return {type:'resolve-attack', defenseItemId:skill+shelter+trapBonus>=v.killerStrength?undefined:(level===1?pick(pool):best)?.uid};
   }
   if(v.phase==='plans') return v.planOwner?{type:'plan',plan:v.routes.filter(r=>r.ready).sort((a,b)=>b.progress-a.progress||Number(b.id==='rescue')-Number(a.id==='rescue'))[0]?.id||'skip'}:null;
@@ -51,20 +52,23 @@ function decide(v,level=2,memory={}) {
     if(v.hadCollision)memory.lastFight={at,round:v.round};
     const style=mine.character;
     const intercept=v.keysFound>=4?['k1','z5']:['s1','k2','z4','s4'];
+    const repeats=memory.clues.filter(c=>sounds.includes(c.id)&&c.round<v.round&&v.round-c.round<=2);
+    if(repeats.length)memory.ambush={id:repeats.at(-1).id,until:v.round+2};
     const predicted=rooms.map(r=>{
       const score=memory.clues.reduce((n,c)=>n+(c.id===r.id?3:neighbors[c.id].includes(r.id)?1:0)/(1+v.round-c.round),0);
       const nearFight=memory.lastFight&&v.round-memory.lastFight.round<3&&neighbors[memory.lastFight.at].includes(r.id);
       const weight=(nearFight?2:0)+(r.id==='s1'&&!v.radio.complete?2:0)+(v.keysFound>=4&&r.id==='k1'?5:0);
-      return {id:r.id,score:score+weight+
+      return {id:r.id,score:score+weight+(memory.ambush?.until>=v.round&&neighbors[memory.ambush.id].includes(r.id)&&intercept.includes(r.id)?5:0)+
         (style==='ghost'?neighbors[r.id].filter(i=>sounds.includes(i)).length*1.6:
          style==='maniac'&&intercept.includes(r.id)?2.4:style==='butcher'&&sounds.includes(r.id)?3:0)+Math.random()*.6-path(at,r.id).length*.18};
     }).sort((a,b)=>b.score-a.score)[0].id;
     // Sweep adjacent rooms after a fruitless search and rotate watches.
     const empty=memory.checked===at&&memory.checkedRound>=v.round-1&&!v.hadCollision;
-    const patrol=!nearest&&(empty||v.round%4===0);
+    const patrol=!(level===3&&memory.ambush?.until>=v.round)&&!nearest&&(empty||v.round%4===0);
     const goal=level>1&&style==='maniac'&&v.keysFound>=4&&!empty?'k1':patrol?pick(neighbors[at]):level>1&&nearest||(level===3?predicted:pick(['k2','s4','z4','k1','s1']));
     const step=path(at,goal)[1] || pick(neighbors[at]);
-    const play=(c,to)=>({type:'play-card',cardId:c.uid,roomId:to,paymentIds:v.hand.filter(k=>k!==c).sort((a,b)=>Number(['roar','pursuit','stalk'].includes(a.kind))-Number(['roar','pursuit','stalk'].includes(b.kind))).slice(0,c.cost).map(k=>k.uid)});
+    const reserve=k=>Number(['roar','pursuit','stalk'].includes(k.kind))+(level===3&&nearest&&['pursuit','roar'].includes(k.kind)?2:0);
+    const play=(c,to)=>({type:'play-card',cardId:c.uid,roomId:to,paymentIds:v.hand.filter(k=>k!==c).sort((a,b)=>reserve(a)-reserve(b)).slice(0,c.cost).map(k=>k.uid)});
     if(v.wildRepeatAvailable) return {type:'wild-repeat',roomId:step};
     if(!v.killerActions || v.powerPlayed) {
       if(level>1&&style==='maniac'&&!v.hadCollision&&v.barricadeSupply.monster){
@@ -127,6 +131,8 @@ function decide(v,level=2,memory={}) {
     if(!p.acted&&p.character==='marco'&&has('bandage')&&wounded)return {...use('bandage'),targetId:wounded.id};
     for(const c of p.inventory){
       const target=peers.find(h=>h.inventory.length<h.maxSlots&&!ownsKind(h,c.kind)&&(
+        c.kind==='lantern'&&h.character==='sofia'||
+        c.kind==='sedative'&&h.fear>0||
         c.kind==='toolbox'&&h.character==='johnson'||
         c.kind==='ammo'&&ownsKind(h,'revolver')&&!has('revolver')||
         c.kind==='revolver'&&ownsKind(h,'ammo')&&!has('ammo')||
@@ -149,10 +155,15 @@ function decide(v,level=2,memory={}) {
     mapHeld&&distanceTo('z5')<distanceTo('k1');
   const exit=level>1&&garden?'z5':'k1';
   const assignment=v.tasks?.[p.id]?.path.at(-1);
-  const waypoint=assignment||(plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null);
+  const patient=level===3&&!ready&&!v.crossroads&&p.character==='marco'&&has('bandage')&&team.find(h=>h!==p&&h.hp===1&&h.position!==at&&[2,3].includes(path(at,h.position,v.barricades).length));
+  const engineer=level===3&&!v.crossroads?[...team].sort((a,b)=>{
+    const score=h=>(path(h.position,'s1',v.barricades).length||30)-(h.inventory.some(i=>i.kind==='toolbox')?5:0);
+    return score(a)-score(b);
+  })[0]:team[0];
+  const waypoint=assignment||patient?.position||(plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null);
   const search=rooms.find(r=>r.id===at).search && v.searchCardsLeft && safe;
-  if((!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==team[0])) return {type:'search'};
-  const runner=p===team[0] || has('toolbox') || v.crossroads || !v.searchCardsLeft;
+  if((!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==engineer)) return {type:'search'};
+  const runner=p===engineer || has('toolbox') || v.crossroads || !v.searchCardsLeft;
   const goal=waypoint||(ready?exit:v.radio.complete?['z2','s4','k2'][team.indexOf(p)]:runner?'s1':team.indexOf(p)===1?'k2':'z4');
   if(at===goal && safe && ready && p.character==='william') return {type:'move',roomId:at};
   if(at===goal && safe && p.fear) return {type:'clear-fear'};

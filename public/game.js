@@ -994,7 +994,7 @@
       const label = `--label-x:${100*(cx-left)/width}%;--label-y:${100*(cy-top)/height}%;--plate:${100*plate/width}%`;
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available || localMenu ? 0 : -1}" aria-disabled="${!available && !localMenu}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available || localMenu ? 0 : -1}" aria-disabled="${!available && !localMenu}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="floor20" aria-hidden="true">${Object.keys(state.floorMarks?.[room.id]||{}).map(k=>({wood:'╱╲',fight:'✷',steps:'⠢',shell:'⁍',drawer:'▱'})[k]).join('')}</span><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup, state.movement);
@@ -1744,7 +1744,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1926,6 +1926,7 @@
   const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
   const roundTools=window.installRound({socket,emit,getState:()=>state,sessionKey,esc,isMonster,me,roomById,toast,doAction,sound});
   const night=window.installNight({socket,getState:()=>state,me,isMonster,roomById,esc,itemNoise,movePath,walkFrames,locateRoom});
+  const journal=window.installJournal({getState:()=>state,me,isMonster,esc,roomById,toast,doAction,sessionKey,emit,pending:()=>pendingAction,cancelTarget,canAct,socket});
   const studio=window.installStudio({getState:()=>state,me,isMonster,esc,roomById,itemNoise,actionNoise,movePath,pending:()=>pendingAction,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
