@@ -9,10 +9,12 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
  const intents={meet:'Встретимся',heal:'Нужно лечение',wall:'Убери баррикаду',repair:'Помоги с ремонтом',ammo:'Нужны патроны',item:'Передай предмет'};
  const ask=async(event,data)=>{const r=await emit(event,data);if(!r?.ok)toast(r?.error||'Нет ответа');return r?.ok;};
  $('.player-roster').insertAdjacentHTML('beforeend','<details class="atlas" id="bots"><summary>Боты и редактор</summary><p>Бот займёт свободное место убийцы. Добавьте союзников или управляйте всей командой.</p><label>Стиль<select id="cpu-level"><option value="1">Новичок · случайный поиск</option><option value="2" selected>Обычный · идёт на шум</option><option value="3">Опытный · охраняет передатчик</option></select></label><label>Убийца-бот<select id="cpu-hunter">'+options(content.killers)+'</select></label><label>Игроков за выживших с ИИ<select id="cpu-team">'+opts([0,1,2,3])+'</select></label><label><input id="cpu-fast" type="checkbox"> Быстрые ходы</label><label><input id="cpu-lab" type="checkbox"> Редактор после старта</label><small>Редактор доступен одному игроку с ботами и базовыми правилами. Учебные партии не идут в профиль.</small><button id="cpu-add">Применить</button> <button id="cpu-off">Убрать ботов</button><p id="cpu-status" role="status"></p></details>');
+ const slots=['Убийца','Выживший 1','Выживший 2','Выживший 3'];
+ $('#cpu-add').insertAdjacentHTML('beforebegin','<details id="levels17"><summary>Уровень каждого бота</summary>'+slots.map((label,i)=>'<label>'+label+'<select data-cpu="'+i+'">'+opts(['Как у всех','Новичок','Обычный','Опытный'])+'</select></label>').join('')+'<small>Для одного героя выберите двух союзников. Ведущий может передать место бота через «Перенос» во время обычной партии.</small></details>');
  for(const on of [true,false])$(on?'#cpu-add':'#cpu-off').onclick=async()=>{
   const count=+$('#cpu-team').value;
   if(on&&isMonster()&&!count&&!getState().lobbyPlayers.some(u=>!u.bot&&u.role==='survivor'))return $('#cpu-status').textContent='Добавьте хотя бы одного игрока за выживших.';
-  const r=await emit('set-bots',{count,level:on?+$('#cpu-level').value:0,hunter:$('#cpu-hunter').value,fast:$('#cpu-fast').checked,lab:on&&$('#cpu-lab').checked});
+  const r=await emit('set-bots',{count,levels:slots.map((_,i)=>+document.querySelector('[data-cpu="'+i+'"]').value),level:on?+$('#cpu-level').value:0,hunter:$('#cpu-hunter').value,fast:$('#cpu-fast').checked,lab:on&&$('#cpu-lab').checked});
   $('#cpu-status').textContent=r?.ok?(on?'Состав обновлён. Подтвердите готовность.':'Боты отключены.'):r?.error;
  };
  $('#archive').insertAdjacentHTML('afterend','<button id="profile">Профиль и симуляции</button>');
@@ -146,10 +148,10 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   async stats(){
    body.textContent='Загрузка…';
    try{
-    const rows=await(await fetch('/balance.json?v=1')).json();
+    const rows=await(await fetch('/balance.json?v=2')).json();
     if(tab!=='stats')return;
     const label=k=>k.split(' / ').map(t=>content.killers[t]?.name||content.survivors[t]?.name.split(' ')[0]||t).join(' · ');
-    body.innerHTML='<p>Автоматические партии на серверных правилах. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    body.innerHTML='<p>10 000 партий на серверных правилах. Строки героев показывают результаты команды с их участием. Истощение означает пропуск раздачи. Поражение после него могло иметь другую причину. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Холл','Сад','Передатчик','План предложен','Истощение','Поражения после него','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.hall,g.garden,g.radio,g.offered,g.empty,g.lossAfterEmpty,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
    }catch{if(tab==='stats')body.textContent='Нет связи с отчётом.';}
   }
  };

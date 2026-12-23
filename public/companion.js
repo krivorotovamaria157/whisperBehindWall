@@ -433,7 +433,6 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     }
     if (s.status==='ended') { localStorage.removeItem(saveKey(s.code));remember(s); }
     if (s.status==='playing') {
-      bag();
       for (const p of s.players.filter(q=>q.role==='survivor')) {
         const el=$('[data-team-hero="'+CSS.escape(p.id)+'"]');
         if (el) el.classList.toggle('injured',p.hp===1);
@@ -441,5 +440,5 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     }
     visuals(old,s);
   }
-  return {watch,connectWatch,update,confirmAction,saveKey};
+  return {watch,connectWatch,update,confirmAction,saveKey,bag};
 };

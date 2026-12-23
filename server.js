@@ -24,6 +24,7 @@ const vault = process.env.MANOR_SIM || process.env.NODE_TEST_CONTEXT && !process
 const games = new Map(vault?.load() || []);
 const closed = new Map();
 const transfers = new Map();
+const branches=require('./branches');
 const roomIds = new Set(manorRooms.map(room => room.id));
 const edgeId = (a, b) => [a, b].sort().join('|');
 const validEdges = new Set(doors.map(([a, b]) => edgeId(a, b)));
@@ -801,6 +802,7 @@ function beginMonsterPhase(game) {
 function beginEquipment(game) {
   if (game.status !== 'playing') return;
   if (!game.equipmentDeck.length) {
+    if(game.simulation)game.exhausted=true;
     addLog(game, 'Колода экипировки пуста. В этом раунде раздача пропущена.', 'neutral', 'survivors');
     return finishDeal(game);
   }
@@ -1390,18 +1392,53 @@ io.on('connection', socket => {
     if (typeof callback === 'function') callback({ ok: true, code: game.code, token: player.session });
     broadcast(game);
   });
-  socket.on('make-transfer',(_,cb)=>{
+  socket.on('latency',(_,cb)=>{if(typeof cb==='function')cb({ok:true})});
+  socket.on('branch-game',(data,cb)=>{
+    const {game:current,player}=locate(socket);
+    if(socket.data.watching||current&&(current.status!=='ended'||current.matchId!==data?.matchId))return fail(cb,'Сначала завершите текущую партию.');
+    if(socket.data.branchAt>Date.now())return fail(cb,'Повторите через секунду.');
+    const saved=branches.recover(data?.matchId,data?.key,data?.index);
+    if(!saved)return fail(cb,'Точка недоступна. Хранилище очищается после перезапуска, часа бездействия или заполнения.');
+    socket.data.branchAt=Date.now()+1000;
+    const {game,seat}=saved;
+    const human=game.users.get(seat);
+    if(!human)return fail(cb,'Место уже недоступно.');
+    if(current){
+      socket.leave(current.code);current.users.delete(player.id);
+      if(current.hostId===player.id){closeAudience(current);current.hostId=[...current.users.values()].find(u=>!u.bot)?.id}
+      if(![...current.users.values()].some(u=>!u.bot))games.delete(current.code);
+      else broadcast(current);
+    }
+    const ids=new Map();
+    for(const u of game.users.values()){
+      const id=u===human?socket.id:'cpu-'+token().slice(0,12);
+      ids.set(u.id,id);u.id=id;u.session=token();u.connected=true;
+      delete u.proxy;delete u.approved;delete u.disconnectedAt;delete u.botMemory;
+      if(u===human){delete u.bot;u.name=cleanName(data.name)}
+      else {u.bot=u.bot||2;u.name=u.role==='monster'?'Бот · охотник':'Бот · команда'}
+    }
+    game.users=new Map([...game.users.values()].map(u=>[u.id,u]));
+    for(const h of survivors(game))h.controllerId=ids.get(h.controllerId);
+    game.players=new Map([...game.players.values()].map(h=>[h.id,h]));
+    Object.assign(game,{hostId:socket.id,code:code(),matchId:token(),branch:true,lab:true,fastBots:false,chapter:null,trial:null,editing:false});
+    startReport(game);addLog(game,'Альтернативная партия. Вы управляете участником, принимавшим решение.','good');
+    games.set(game.code,game);socket.data.gameCode=game.code;socket.join(game.code);
+    cb?.({ok:true,code:game.code,token:human.session});broadcast(game);
+  });
+  socket.on('make-transfer',(data,cb)=>{
     const {game,player}=locate(socket);
     if(game?.status!=='playing'||game.editing)return fail(cb,'Начните партию.');
+    const seat=data?.botId?game.users.get(data.botId):player;
+    if(data?.botId&&(game.lab||!seat?.bot||game.hostId!==player.id))return fail(cb,'Передать бота может только ведущий обычной партии.');
     const now=Date.now();
-    for(const [key,d] of transfers)if(d.until<=now||d.seat===player)transfers.delete(key);
+    for(const [key,d] of transfers)if(d.until<=now||d.seat===seat)transfers.delete(key);
     const pin=crypto.randomBytes(8).toString('hex').toUpperCase();
-    transfers.set(pin,{seat:player,room:game,until:now+300000});
+    transfers.set(pin,{seat,room:game,issuer:player,until:now+300000});
     cb?.({ok:true,pin});
   });
   socket.on('cancel-transfer',(_,cb)=>{
     const {player}=locate(socket);
-    for(const [key,d] of transfers)if(d.seat===player)transfers.delete(key);
+    for(const [key,d] of transfers)if(d.seat===player||d.issuer===player)transfers.delete(key);
     cb?.({ok:true});
   });
   socket.on('resume-game', (data, callback) => {
@@ -1415,6 +1452,10 @@ io.on('connection', socket => {
       if(!d||d.until<=Date.now()||d.room.status!=='playing'||games.get(d.room.code)!==d.room||d.room.users.get(d.seat.id)!==d.seat)
         return fail(callback,'Код недействителен или устарел.');
       transfers.delete(pin);
+      if(d.seat.bot){
+        if(d.room.hostId!==d.issuer.id)return fail(callback,'Ведущий сменился.');
+        delete d.seat.bot;delete d.seat.botMemory;d.seat.name=cleanName(data.name);
+      }
       data={code:d.room.code,token:d.seat.session};change=true;
     }
 
@@ -1597,6 +1638,7 @@ function performAction(game,player,data,callback){
     if (paused(game)) return fail(callback,'Пауза до возвращения игроков.');
     if(game.editing)return fail(callback,'Настройте сценарий.');
     // Record accepted choices missing from the public log. Never store raw socket payloads.
+    const savePoint=branches.capture(game,player,data,token);
     const reply = callback, round = game.round;
     const actorId = data.type === 'skill' ? data.heroId : data.type === 'resolve-amulet' ?
       game.pendingAmulet?.targetId : player.activeHeroId;
@@ -1609,6 +1651,7 @@ function performAction(game,player,data,callback){
     const found = actor?.pendingSearch;
     const payment = player.hand?.filter(c => Array.isArray(data.paymentIds) && data.paymentIds.includes(c.uid));
     callback = result => {
+      if(result?.ok)savePoint?.();
       if (result?.ok && game.report && actor) {
         if(spent)for(const f of game.finds||[])if(f.uid===spent)f.used=true;
         const record=(c,h,kept)=>(game.finds??=[]).push({round,hero:characterName(h),uid:c.uid,name:c.name,kind:c.kind,kept});
@@ -1819,7 +1862,7 @@ function project(game,player,movement){
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));
       outcome.mapOwners=survivors(game).filter(p=>p.inventory.some(c=>c.kind==='map')).map(characterName);
-      view.report = { actors, routes, seconds, events, outcome };
+      view.report = { actors, routes, seconds, events, outcome, fork:branches.finish(game) };
     }
     return view;
 }
@@ -1950,7 +1993,7 @@ function setupEdition(socket){
       if(!signal||signal.owner===player.id||signal.confirmed.includes(player.name))return fail(ack,'Этот сигнал уже закрыт.');
       signal.confirmed.push(player.name);
     }else{
-      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
+      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit','keys'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
       signal={id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+20000,confirmed:[]};
       active.push(signal);
     }
@@ -2023,7 +2066,10 @@ function setupModes(socket) {
     for(const seat of game.users.values())if(seat.bot)game.users.delete(seat.id);
     game.lab=!!d.lab;game.fastBots=!!d.fast;
     if(d.level) {
-      const insert=role=>{const seat=botSeat(role,d.level,d.hunter);game.users.set(seat.id,seat);};
+      const insert=role=>{
+        const i=role==='monster'?0:controllers(game).filter(p=>p.bot).length+1;
+        const level=Array.isArray(d.levels)&&[1,2,3].includes(d.levels[i])?d.levels[i]:d.level;
+        const seat=botSeat(role,level,d.hunter);game.users.set(seat.id,seat);};
       if(!hunters.length)insert('monster');
       for(let i=0;i<d.count;i++)insert('survivor');
     }
@@ -2075,8 +2121,12 @@ function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroa
   for(const u of game.users.values())u.ready=true;
   let r;
   startMatch(game,a,v=>r=v);
-  while(r?.ok&&game.status==='playing'&&game.round<=50&&(game.botSteps||0)<1000)r=botStep(game);
+  while(r?.ok&&game.status==='playing'&&game.round<=120&&(game.botSteps||0)<3000)r=botStep(game);
   return {winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
+    exhausted:!!game.exhausted,offered:game.finds?.some(f=>f.kind==='map'),
+    hall:/через главный вход/.test(game.endReason)||survivors(game).some(p=>p.escaped&&p.position==='k1'),
+    garden:/выходу в Саду/.test(game.endReason)||survivors(game).some(p=>p.escaped&&p.position==='z5'),
+    radio:game.radio.complete&&game.radio.countdown<=0,
     plan:game.reward,map:game.finds?.some(f=>f.kind==='map'&&f.kept),escaped:survivors(game).filter(p=>p.escaped).length,
     error:game.status==='ended'?undefined:r?.ok?'limit':game.phase+' '+(r?.error||'no player')};
 }

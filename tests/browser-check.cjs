@@ -275,12 +275,18 @@ async function phase(page, text) {
   assert.match(await survivor.locator('#inventory').textContent(), /одно ранение/i);
   // Отключаем сеть одного клиента и возвращаем её без перезагрузки страницы.
   const owner = game.users.get(marco.controllerId);
+  await selectHero(survivor,heroes(game).find(h=>h.character!=='marco'));
+  await selectHero(survivor,marco);
+  await survivor.click('[data-action="move"]');
+  await survivor.waitForSelector('#map-cancel:visible');
   const oldSocketId = owner.id;
   await survivor.waitForFunction(() => window.testGameTransport?.readyState === WebSocket.OPEN);
   await survivor.evaluate(() => window.testGameTransport.close());
   await until(() => owner.connected && owner.id !== oldSocketId, 'Утрачен игрок при восстановлении соединения');
   await survivor.waitForSelector(`[data-hero="${marco.id}"].selected`);
   assert.equal(game.users.size, 2);
+  await survivor.waitForSelector('[data-action="move"].selected');
+  await survivor.click('#map-cancel');
   assert(!marco.acted && !marco.freeDone, 'Обрыв связи не должен расходовать ход');
   await survivor.screenshot({ path: path.join(artifacts, 'active-hero-inventory.png'), fullPage: true });
   await survivor.locator('#inventory .inspect-item').first().click();
@@ -586,7 +592,10 @@ async function phase(page, text) {
   assert.equal(await killer.locator('.defense-summary').count(), 0);
   await survivor.screenshot({ path: path.join(artifacts, 'defense.png'), fullPage: true });
   await survivor.selectOption('#scene-speed','film',{force:true});
-  await survivor.click('[data-action="resolve-attack"]');
+  await survivor.click('#arena-open');
+  await survivor.waitForSelector('#arena17[open]');
+  assert.match(await survivor.innerText('#math17'),/шанс защиты/);
+  await survivor.click('#roll17');
   await survivor.waitForSelector('#scene.duel:not([hidden])');
   assert.equal(await survivor.locator('.faceoff.impact .actor').count(),2);
   assert.equal(await survivor.locator('.physical-die').count(),game.lastCombat.dice.length);
@@ -679,6 +688,31 @@ async function phase(page, text) {
   console.log(`Загрузка клиента: ${metrics.requests} запросов, ${Math.round(metrics.bytes / 1024)} КиБ ресурсов.`);
   await survivor.click('#restart-btn'); await survivor.waitForSelector('#landing:not(.hidden)');
   await killer.click('#restart-btn'); await killer.waitForSelector('#landing:not(.hidden)');
+  for(const [walls,axe] of [[2,true],[1,true],[2,false],[0,false]]){
+   const p=await browser.newPage({viewport:{width:walls===1?390:1440,height:900}});
+   watch(p);p.on('dialog',d=>d.accept());await p.goto('http://localhost:7101/');await p.waitForSelector('#connection.online');p.setDefaultTimeout(22000);
+   await p.fill('#player-name','QA17');await p.click('#enter-btn');await p.click('#bots summary');await p.check('#cpu-lab');await p.click('#cpu-add');await p.waitForSelector('#cpu-status:text("обновлён")');await p.click('#ready-btn');await p.click('#start-btn');await p.waitForSelector('#apply-lab');
+   const slots=p.locator('#atlas fieldset').filter({hasText:'Анна'}).locator('select[aria-label^="Карта"]');
+   await slots.nth(0).selectOption('axe');await slots.nth(1).selectOption('ammo');await slots.nth(2).selectOption('revolver');
+   await p.click('#atlas details summary');
+   if(walls)await p.check('input[value="k1|k2"]');
+   if(walls>1)await p.check('input[value="k1|k3"]');
+   await p.click('#apply-lab');await p.waitForSelector('#atlas',{state:'hidden'});
+   if(walls===2&&axe){
+     await p.click('#focus17');await p.waitForSelector('#hand17 #inventory');await p.waitForTimeout(800);
+     await p.screenshot({path:path.join(artifacts,'focus17.png')});assert.equal(await p.locator('.pair17').count(),2);
+   }
+   const take=p.locator(axe?'#inventory [data-item]':'[data-action="unbarricade"]').first();
+   await p.waitForFunction(n=>document.querySelector('#barricade-lines').childElementCount===n,walls);
+   if(!walls){assert(await take.isDisabled());assert(await p.locator('#inventory [data-item]').first().isDisabled())}
+   else{
+     await take.click();
+     if(walls>1){await p.waitForSelector('.map-room[data-room="k3"].reachable');assert.equal(await p.locator('#barricade-lines>*').count(),2);await p.click('[data-room="k3"]')}
+     await p.waitForFunction(n=>document.querySelector('#barricade-lines').childElementCount===n,walls-1);
+     if(walls===2&&axe){await p.click('[data-action="unbarricade"]');await p.waitForFunction(()=>!document.querySelector('#barricade-lines').childElementCount)}
+   }
+   console.log('passed walls',walls,'axe',axe);await p.click('#leave-btn');await p.waitForSelector('#landing:not(.hidden)');await p.close();
+  }
   assert.equal(errors.length, 0, errors.join('\n'));
   console.log(`Браузерная проверка пройдена. Комната ${code}; три героя, переключение, инвентарь, экипировка, оплата, 15 комнат, скрытность, шум, защита, отступление, финал и мобильная ширина; ошибок: 0.`);
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {

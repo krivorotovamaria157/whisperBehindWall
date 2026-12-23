@@ -314,6 +314,7 @@
   }
   function canUseItem(card) {
     const hero = me();
+    if(card.kind==='axe'&&!MANOR.neighbors[hero.position]?.some(id=>state.barricades.includes(edgeId(hero.position,id))))return false;
     if (card.kind === 'trap' && state.traps.includes(hero.position)) return false;
     if (card.kind === 'barricade' && !openDoors(hero.position).length) return false;
     if (card.kind === 'herb' && hero.hp === 2) return false;
@@ -1462,7 +1463,7 @@
         actionButton('repair', 'Починить передатчик', atRadio ? `${state.radio.progress}/5 · 1 раз за раунд` : 'Только в гостиной (С1)', 'radio', { disabled: !active || killerHere || !atRadio || state.radio.complete || state.radio.repairedThisRound, key: '3' }),
         actionButton('clear-fear', 'Справиться со страхом', player.fear ? `Убрать все жетоны страха: ${player.fear}` : 'Страха пока нет', 'fear', { disabled: !active || !player.fear, key: '4' }),
         actionButton('use-special', 'Особое действие', items.length > 1 ? 'Выбрать предмет · доступно ' + items.length : items.length ? 'Применить «' + esc(items[0].name) + '»' : 'Нужен применимый предмет в рюкзаке', 'card', { disabled: !active || !items.length, key: '5' }),
-        actionButton('unbarricade', 'Убрать баррикаду', adjacentBarricades.length ? `Доступных проходов: ${adjacentBarricades.length} · выберите на плане` : 'Рядом нет баррикад — действие недоступно', 'barricade', { disabled: !active || !adjacentBarricades.length, selected: pendingAction?.type === 'unbarricade', key: '6' }),
+        actionButton('unbarricade', 'Убрать баррикаду', adjacentBarricades.length===1 ? 'Сразу снять · '+roomById(adjacentBarricades[0]).code : adjacentBarricades.length ? `Доступных проходов: ${adjacentBarricades.length} · выберите на плане` : 'Рядом нет баррикад — действие недоступно', 'barricade', { disabled: !active || !adjacentBarricades.length, selected: pendingAction?.type === 'unbarricade', key: '6' }),
         ...(passage && (player.character === 'sofia' || lantern) ? [actionButton('secret-step', 'Тайный проход', `${freePassage ? 'Дополнительное' : 'Основное'} действие · выход в ${roomById(passage[0]).code}`, 'move', { disabled: !(freePassage ? canUseFreeAction() : active) })] : []),
         ...(state.marcoChoices.map(kind => actionButton(`marco:${kind}`, `Вернуть: ${kind === 'adrenaline' ? 'Адреналин' : 'Транквилизатор'}`, 'Особое действие Марко · карта из сброса', 'card', { disabled: !active })))
       ].join('');
@@ -1482,7 +1483,9 @@
       }
     }
     $('#survivor-list').innerHTML = `<div class="inventory-title">Команда из трёх героев · второе ранение смертельно</div>${state.players.filter(p => p.role === 'survivor').map(teamCard).join('')}`;
-    renderChoicePanels(); renderInventory(); renderKillerHand(); edition.layout(); $('#deduction-panel').classList.toggle('hidden', !isMonster());
+    renderChoicePanels(); renderInventory(); renderKillerHand(); edition.layout();
+    if(state.status==='playing')companion.bag();
+    $('#deduction-panel').classList.toggle('hidden', !isMonster());
   }
   function renderCombat() {
     const panel = $('#combat-result');
@@ -1620,6 +1623,12 @@
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
   async function leaveGame() { const response = await emit('leave-game', {}); if (!response?.ok) return toast(response?.error); if (state?.code) localStorage.removeItem(companion.saveKey(state.code)); forgetSession(sessionStorage.getItem(sessionKey)); history.replaceState(null, '', inviteUrl('')); state = null; pendingAction = null; supplyChoice = null; lastLogId = null; notesCode = null; setScreen('landing'); }
   function selectMapAction(action) {
+    const hero=me();
+    if(!isMonster()&&(action.type==='unbarricade'||action.type==='use-item'&&hero.inventory.some(c=>c.uid===action.itemId&&c.kind==='axe'))){
+      const exits=MANOR.neighbors[hero.position].filter(id=>state.barricades.includes(edgeId(hero.position,id)));
+      if(!exits.length)return toast('Рядом нет баррикад.');
+      if(exits.length===1)return doAction(action.type,{...action,roomId:exits[0]});
+    }
     pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions();
     if (pendingAction && reachableRooms().length) jumpToSection('map-frame');
   }
@@ -1657,13 +1666,30 @@
     if (code) { setEntryMode('join'); $('#room-code').value = code; }
     $('#form-error').textContent = 'Игра продолжена в другой вкладке.';
   });
-  socket.on('disconnect', () => { pendingAction = null; supplyChoice = null; $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
+  // Restore an unsubmitted choice only while the board, hand and decision still match.
+  function decisionKey(s){
+    if(s?.status!=='playing')return;
+    const h=s.players.find(p=>p.id===s.youId);
+    return JSON.stringify([s.matchId,s.round,s.phase,h?.character,h?.position,h?.acted,h?.freeDone,s.actingHeroId,
+      s.killerActions,s.barricades,s.pendingAttack,s.pendingHandDiscard,s.pendingSearch?.uid,
+      s.supplyChoices.map(c=>c.uid),s.hand.map(c=>c.uid),h?.inventory?.map(c=>c.uid),s.log[0]?.id]);
+  }
+  let interrupted;
+  socket.on('disconnect', () => {
+    interrupted=interrupted||{key:decisionKey(state),action:pendingAction,choice:supplyChoice};
+    pendingAction = null; supplyChoice = null; $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('connect_error', () => { $('#connection').classList.remove('online'); $('#connection span').textContent = 'Нет связи'; });
   socket.on('state', next => {
     director.halt();
     const before = state;
     if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
+    if(interrupted){
+      if(interrupted.key&&interrupted.key===decisionKey(next)){
+        pendingAction=interrupted.action;supplyChoice=interrupted.choice;
+      }
+      interrupted=null;
+    }
     if (next.pendingAttack && !before?.pendingAttack) $('#toast').classList.remove('visible');
     if (state.status === 'ended' || (pendingAction?.type === 'choose-special' && (state.youId !== before?.youId || !canAct() || state.pendingSearch))) pendingAction = null;
     if (!before || before.code !== next.code || next.status === 'lobby') {
@@ -1692,6 +1718,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
+    roundTools(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1871,6 +1898,7 @@
   const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise});
   const updateCast=window.installCast({roomById,sound});
   const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
+  const roundTools=window.installRound({socket,emit,getState:()=>state,sessionKey,esc,isMonster,me,roomById,toast,doAction,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

@@ -1,0 +1,117 @@
+/* Focus mode keeps all hand controls in the original DOM nodes. */
+#ping17{font:11px system-ui;letter-spacing:0;color:#d9c99a}
+#ping17.slow{color:#ff9870}
+#hand17[hidden],#tools17,#coach17[hidden]{display:none}
+#game .lean17 #tools17{display:inline-flex}
+#game .lean17:not(.extra17)>:is(#draft,#orders,#strategy,#rule-check,#team-tools:not([open]),#intermission,#whole-round){display:none}
+#game :is(#tools17,#focus17,#lesson-ok,#arena-open){color:#ffe2ae;border:1px solid #8e754a;border-radius:4px;background:#212a22;cursor:pointer;font:600 12px system-ui;padding:7px 10px}
+#game :is(#tools17,#focus17,#lesson-ok,#arena-open):hover,#focus17[aria-pressed=true]{background:#4b3923}
+#coach17{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e3cda4;background:#181f1b;border-left:3px solid #daa958;padding:6px 9px;margin:6px 0;font:13px/1.4 system-ui}
+#lesson-ok{flex:none}
+#arena-open{grid-column:1/-1}
+#arena17{width:min(640px,95vw);background:radial-gradient(ellipse at 50% 28%,#512b23,#151d19 62%);border:1px solid #c0985b}
+#arena17::backdrop{background:#040909cb;backdrop-filter:blur(4px)}
+.versus{display:grid;grid-template-columns:29% 42% 29%;text-align:center;align-items:center;overflow:hidden;border-block:1px solid #937249;margin:12px 0}
+.versus img{width:100%;height:clamp(115px,26vh,225px);object-fit:cover;object-position:top;mask-image:linear-gradient(to right,#000 63%,transparent)}
+.versus img:last-child{mask-image:linear-gradient(to left,#000 63%,transparent)}
+.versus strong{color:#f3be75;font:italic 24px Georgia}
+.weapons17{display:flex;flex-wrap:wrap;gap:6px}
+.weapons17 button{flex:1}
+#arena17 .weapons17 [aria-pressed=true]{color:#1c1710;background:#e5c082;box-shadow:0 0 15px #e6ac453d}
+#math17{font:15px/1.6 system-ui;min-height:3em}
+#arena17 #roll17{width:100%;justify-content:center;background:#dcb273;color:#19160f}
+#game .map-room.target17{outline:3px solid #92dcbb;box-shadow:inset 0 0 23px #7afac78a}
+#game .item-card.pair17{outline:2px solid #88ddbc;outline-offset:2px}
+.compare17,#fork17,#deduce17{padding:10px;border:1px solid #68583c;border-radius:5px;margin:10px 0;color:#f4d8a2}
+.compare17 div{margin-top:9px}
+#fork17 select,#deduce17 select,#levels17 select{display:block;width:100%;max-width:100%;min-width:0;background:#172320;color:#ffdfaa;padding:9px;margin:6px 0;font-size:14px}
+#fork17 summary,#deduce17 summary,.compare17 summary{cursor:pointer}
+#fork-start,#append17,#forget17{background:#433526;border:1px solid #a48a56;padding:9px;color:#ffdfaa;cursor:pointer}
+#trail17{max-height:130px;overflow:auto}
+#intel17{position:absolute;inset:0;pointer-events:none;z-index:7}
+#intel17 svg{position:absolute;inset:0;width:100%;height:100%;stroke:#ffb057;stroke-width:1.75;stroke-dasharray:4 2;fill:none;filter:drop-shadow(0 1px 2px #111)}
+#intel17 span{display:grid;place-items:center;position:absolute;translate:-50% -50%;width:23px;height:23px;border:1px solid #f5bc6b;border-radius:50%;font:bold 12px system-ui;background:#2c231e;color:#ffe5a0}
+#intel17 .guess{background:#6e2318;translate:30% -50%}
+.play-picker.wheel17{width:min(435px,96vw)}
+.wheel17 .commands{position:relative;display:block;width:100%;aspect-ratio:1;background:radial-gradient(closest-side,#e9c48811 25%,#99744155 26%,#31291c33 27% 68%,#ccad6977 69%,transparent 71%)}
+.wheel17 .commands button{display:grid;place-items:center;position:absolute;width:30%;height:19%;translate:-50% -50%;padding:2px;font:600 clamp(11px,2.7vw,13px)/1.2 system-ui;color:#ffe3a9;background:#252921;border:1px solid #ad8c52;border-radius:40%;white-space:normal}
+.wheel17 .commands button:is(:hover,:focus-visible){background:#6d4526;outline:2px solid #edcd88}
+@media(min-width:1100px) and (min-height:720px){
+ #game.simple17{padding:4px 12px;max-width:none}
+ #game.simple17 .game-statusbar{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:4px 0;margin:0}
+ #game.simple17 .game-statusbar>:first-child{display:flex;align-items:center;gap:10px}
+ #game.simple17 :is(.game-statusbar .eyebrow,.survivor-list){display:none}
+ #game.simple17 #phase-title{font-size:18px;margin:0}
+ #game.simple17 .game-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29vw,420px);grid-template-rows:minmax(0,1fr) auto;gap:8px;height:calc(100dvh - 157px)}
+ #game.simple17 :is(.map-column,.action-panel){overflow:auto;min-height:0;max-height:100%;scrollbar-width:thin}
+ #game.simple17 .map-frame{padding:5px}
+ #game.simple17 :is(.map-caption,.table-bar){margin:0 0 3px;gap:5px}
+ #game.simple17 .map-viewport:not(.is-zoomed){width:min(100%,max(465px,calc((100dvh - 456px)*1.29)));margin:auto}
+ #game.simple17 .map-viewport:not(.is-zoomed) #manor-map{min-width:0;min-height:0}
+ #game.simple17 .action-panel{padding:9px}
+ #game.simple17 #actions.turn-grid .action-btn{min-height:42px;padding:6px}
+ #game.simple17 #identity-card .team-art{height:42px}
+ #game.simple17 #hand17{grid-column:1/-1;border-top:1px solid #947747;max-height:clamp(145px,21vh,215px);overflow:auto;scrollbar-width:thin;background:radial-gradient(ellipse at top,#373025,#121b18);padding:5px 12px}
+ #hand17 :is(#inventory,#killer-hand){margin:0;padding:0}
+ #hand17 :is(.inventory-title,.pockets){display:none}
+ #game #hand17 :is(.inventory-items,.killer-cards){display:flex;align-items:flex-start;justify-content:safe center;gap:5px;padding:9px 10px;margin:0}
+ #hand17 .inventory-object{flex:0 0 clamp(184px,17vw,260px);position:relative}
+ #hand17 .inventory-object:nth-child(odd){rotate:-1.6deg}
+ #hand17 .inventory-object:nth-child(even){rotate:1.6deg}
+ #hand17 .inventory-object:is(:hover,:focus-within){rotate:0deg;translate:0 -6px;z-index:3}
+ #game #hand17 .item-card .item-art{min-height:60px;height:60px}
+ #hand17 .item-card .card-description{display:none}
+ #hand17 .item-card .item-copy{padding:5px}
+ #hand17 .item-card .item-copy strong{font-size:16px}
+ #hand17 .item-controls{margin-top:4px}
+ #hand17 .killer-card{flex:0 0 205px}
+ #hand17 #inventory:has(.swap-heading){max-height:210px}
+ #hand17 .inventory-items:has([data-drop]) .item-card .card-description{display:block}
+ #hand17 .inventory-object{transition:rotate .16s,translate .16s}
+}
+@media(max-width:720px){#ping17{display:none}.versus{font-size:13px}#coach17{font-size:12px}#fork17{max-width:100%;overflow:hidden}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) .versus img{animation:meet17 .45s ease-out}
+ @keyframes meet17{from{opacity:0;scale:1.23}}
+}
+
+@media(min-width:1100px) and (min-height:720px){
+ body:has(.simple17:not(.hidden)) .topbar{padding-block:3px;min-height:48px}
+ #game.simple17 .game-layout{height:calc(100dvh - 135px)}
+ #game.simple17 #map-frame .map-viewport:not(.is-zoomed){width:min(100%,var(--board17,560px))}
+ #game.simple17 #map-frame .map-caption{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:0}
+ #game.simple17 #map-frame .map-prompt{flex:1;min-width:170px;margin:0}
+ #game.simple17 :is(.table-bar button,.table-bar details>summary,#route-summary,.map-zoom){min-height:28px;padding-block:5px;font:600 12px Arial}
+ #game.simple17 #move-routes{margin:2px 0}
+ #game.simple17 #coach17{font-size:12px;padding:2px 6px;margin:2px 0}
+ #game.simple17 .identity{margin:3px 0;padding:4px 0}
+ #game.simple17 .identity h2{font-size:18px;margin:0}
+ #game.simple17 .identity-top small{display:none}
+ #game.simple17 .identity-ability{margin:4px 0}
+ #game.simple17 #hand17{max-height:clamp(142px,19vh,195px);padding:3px 10px}
+ #hand17 #inventory:has(.inventory-object) .handover{float:left;display:grid;max-width:170px;gap:4px;margin:2px 6px}
+ #hand17 .handover button{min-height:30px;padding:3px 6px}
+ #game.simple17 #hand17 .inventory-object{flex-basis:clamp(180px,16vw,235px)}
+ #game.simple17 #hand17 .item-card{min-height:0;display:grid;grid-template-columns:58px 1fr;gap:5px;padding:4px}
+ #game.simple17 #hand17 .item-copy{padding:1px}
+ #game.simple17 #hand17 .item-card .item-art{min-height:54px;height:60px;width:58px}
+ #game.simple17 #hand17 .item-card .item-copy strong{font-size:14px}
+ #game.simple17 #hand17 .item-card .inspect-item{font-size:11px;min-height:20px;padding:2px}
+ #game.simple17 #hand17 .item-controls{grid-template-columns:1fr 1fr;gap:3px}
+ #game.simple17 #hand17 .item-controls button{min-height:28px;padding:3px;font-size:11px}
+ #game.simple17 #hand17 .inventory-items{padding-top:7px;overflow:auto}
+ #game.simple17 #hand17 .inventory-items:has([data-drop]) .item-card{display:block}
+ #game.simple17 #hand17 .inventory-items:has([data-drop]) .item-art{float:left}
+ #game.simple17 #hand17 .pouch{clear:both}
+}
+
+@media(min-width:1100px) and (min-height:720px){
+ #game.simple17 #actions.turn-grid .action-btn{padding:5px;min-height:37px}
+ #game.simple17 #actions.turn-grid{gap:4px}
+ #game.simple17 #identity-card .team-art{height:36px}
+ #game.simple17 #action-heading{padding-block:7px;min-height:32px}
+ #game.simple17 #hand17 .item-copy .card-kind{font-size:9px}
+ #game.simple17 #hand17 .inventory-object .item-card{padding:2px;box-shadow:0 2px 6px #0007}
+ #game.simple17 #hand17 .item-controls button[data-give]{font-size:10px}
+ #game.simple17 #hand17 .item-copy small{display:none}
+}

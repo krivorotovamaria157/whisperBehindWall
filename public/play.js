@@ -24,7 +24,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
      if(id==='dock'){if(check.checked)$('.action-panel').append(log);else anchor.after(log)}
    };check.onchange();
  }
- const tools=$('#orders'), names={go:'Иди сюда',help:'Мне нужна помощь',danger:'Здесь опасно',item:'Нужен предмет',repair:'Я ремонтирую',meet:'Встречаемся здесь',exit:'Бежим к выходу'};
+ const tools=$('#orders'), names={keys:'Ищем ключи',go:'Иду сюда',help:'Мне нужна помощь',danger:'Здесь опасно',item:'Нужен предмет',repair:'Я ремонтирую',meet:'Встречаемся здесь',exit:'Бежим к выходу'};
  tools.insertAdjacentHTML('afterend','<button id="signal" hidden>Сигнал</button><button id="draft" hidden>Следующий ход</button>');
  $('#map-frame').insertAdjacentHTML('beforebegin','<div id="signals" aria-live="polite"></div><div id="draft-card" hidden></div>');
  const menu=mk('dialog','atlas play-picker',document.body);
@@ -36,9 +36,15 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
    if(!menu.open)menu.showModal();
  }
  const rooms=()=>MANOR.rooms.map(r=>'<option value="'+r.id+'">'+esc(r.code+' · '+r.name)+'</option>').join('');
- function ping(id){
+ function ping(id,wheel=false){
    if($('#signal').hidden||!getState())return;
    ask('Сообщить команде','<label>Где<select id="ping-place">'+rooms()+'</select></label><div class="commands">'+Object.entries(names).map(([k,v])=>'<button data-ping="'+k+'">'+v+'</button>').join('')+'</div><small>Видно только союзникам в течение 20 секунд.</small>');
+   menu.classList.toggle('wheel17',wheel);
+   menu.onclose=()=>menu.classList.remove('wheel17');
+   if(wheel)all('[data-ping]').forEach((b,i)=>{
+     const angle=i*Math.PI/4;
+     b.style.left=50+34*Math.sin(angle)+'%';b.style.top=50-35*Math.cos(angle)+'%';
+   });
    $('#ping-place').value=id;
    all('[data-ping]').forEach(b=>b.onclick=async()=>{
      const r=await emit('map-ping',{room:$('#ping-place').value,intent:b.dataset.ping});
@@ -46,7 +52,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
    });
  }
  $('#signal').onclick=()=>ping(me().position);
- board.addEventListener('contextmenu',e=>{const room=e.target.closest('[data-room]');if(room&&!$('#signal').hidden){e.preventDefault();ping(room.dataset.room)}});
+ board.addEventListener('contextmenu',e=>{const room=e.target.closest('[data-room]');if(room&&!$('#signal').hidden){e.preventDefault();ping(room.dataset.room,true)}});
  function at(room,cls){
    const r=roomById(room),n=mk('div',cls,board);n.setAttribute('aria-hidden','true');
    n.style.left=r.x*100+'%';n.style.top=r.y*100+'%';return n;

@@ -61,6 +61,17 @@ export function makeStage(board,angle,onLost){
    const pivot=group(frame,-6.8);box(pivot,oak,6.8,0,3.4,13.6,1,6.8);box(pivot,brass,11,-.8,4,1.2,1.2,1.2);
    leaves.push({x,y,pivot});
  }
+ const rails=[];
+ for(const [edge,[x,y,a]] of Object.entries(MANOR.doorMarks)){
+   const barrier=group(scene,x,-y,0);barrier.rotation.z=-a*Math.PI/180;
+   barrier.visible=false;
+   for(let i=0;i<3;i++){
+     const plank=group(barrier,0,0,3*i+2);
+     box(plank,i===1?oak:0xbc8143,0,0,0,17,1.3,2.2);
+     for(const side of [-1,1])box(plank,steel,side*6.8,-.72,.1,.61,.21,.65);
+   }
+   rails.push({edge,barrier,down:null});
+ }
  const furniture=[];
  const block=(x,y,z,w,d,h,c)=>furniture.push([x,-y,z,w,d,h,c]);
  for(const [x,y,w,d] of [[137,46,16,36],[47,51,17,9],[247,24,31,9],[52,221,17,10],[184,189,19,10]]){
@@ -113,6 +124,9 @@ export function makeStage(board,angle,onLost){
    const bulb=ball(scene,new T.MeshBasicMaterial({color:0xffdc87}),x,-y,11,2,2,2.4);
    const m=new T.MeshBasicMaterial({map:halo,transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending});
    const patch=new T.Mesh(pool,m);patch.position.set(x,-y,.2);scene.add(patch);
+   const reflection=new T.Mesh(pool,m);
+   reflection.scale.set(.12,.61,1);reflection.position.set(x,-y-9,.31);
+   reflection.rotation.z=.16;scene.add(reflection);
    lamps.push({m,bulb});
  }
  const shadow=group(scene,0,-19.2,0);
@@ -257,10 +271,16 @@ export function makeStage(board,angle,onLost){
      const moving=node.classList.contains('moving-piece'),walking=moving&&!still(),dx=x-f.x,dy=y-f.y;
      const scale=Math.min(1.9,Math.max(.78,b.width/bounds.width*413/13))*(id==='butcher'?1.16:1);
      if(walking&&Math.hypot(dx,dy)>.1&&Math.hypot(dx,dy)<30)f.yaw=Math.atan2(dx,dy);
-     if(!moving)f.yaw*=.77;
+     if(!moving){
+       const cue=isHunter&&state.noises?.at(-1);
+       const r=cue&&MANOR.rooms.find(n=>n.id===cue.roomId);
+       const target=r?Math.atan2(r.x*413-x,r.y*320-y):0;
+       f.yaw+=Math.atan2(Math.sin(target-f.yaw),Math.cos(target-f.yaw))*.18;
+     }
      f.x=x;f.y=y;spots.push({x,y});
      f.root.visible=b.width>0;f.root.scale.setScalar(scale);f.root.rotation.z=f.yaw;
 
+     const jitter=Math.sin(now*6+id.length)*.07;
      const pose=node.dataset.pose,phase=Math.sin(now*10);
      if(pose==='duel'){
        const rival=state.players.find(v=>v.role!==p.role&&v.position===p.position);
@@ -270,12 +290,22 @@ export function makeStage(board,angle,onLost){
      const beat=now*(p.hp===1?8:({butcher:7,maniac:9,anna:14,sofia:11,marco:10,johnson:9,william:13}[id]||12)),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
      f.root.position.set(x,-y,f.phantom?2+1.3*Math.sin(now*3):walking?.6*Math.abs(Math.sin(beat)):0);
      f.body.rotation.x=(p.hp===1?.36:id==='maniac'?.28:.05)+(walking?.15:Math.sin(now*2)*.033);
-     f.head.rotation.z=Math.sin(now*1.6+key.length)*.29;
+     const idle={sofia:1.9,anna:2.1,johnson:1.1,william:1.6,marco:1.35,maniac:.76,butcher:1,ghost:.82}[id]||1;
+     f.head.rotation.z=Math.sin(now*idle+id.length)*.23+(p.fear||0)*.35*Math.sin(now*4);
+     f.head.rotation.x=walking?0:.1*Math.sin(now*idle)+(p.hp===1?.28:0);
+     f.body.rotation.y=walking&&p.hp===1?.15*Math.sin(beat):jitter*.35;
+     if(f.phantom&&!still()){
+       if(walking&&!f.flying)f.takeoff=now;
+       if(f.flying&&!walking)f.land=now;
+       f.flying=walking;
+       const fade=walking?Math.max(.12,1-(now-f.takeoff)*5):Math.min(1,.12+(now-(f.land??-1))*4);
+       f.root.scale.x*=fade;f.root.scale.y*=fade;f.root.position.z+=6*(1-fade);
+     }
      for(const {sign,thigh,calf,arm,elbow} of f.limbs){
        const cycle=walking?sign*Math.sin(beat):0;
        thigh.rotation.x=-cycle*.58*(p.hp===1&&sign===1?.28:1);
        calf.rotation.x=Math.max(0,cycle)*.75;
-       arm.rotation.x=work?-1.35-Math.sin(now*14)*.72:cycle*.46-(isHunter?.64:.13);
+       arm.rotation.x=work?-1.35-Math.sin(now*14)*.72:cycle*.46-(isHunter?.64:.13)+(walking?0:Math.sin(now*idle+sign)*.09);
        arm.rotation.y=-sign*(f.phantom?.97:.14);elbow.rotation.x=work?-.62:-.31;
      }
 
@@ -295,6 +325,19 @@ export function makeStage(board,angle,onLost){
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        light.visible=true;light.position.set(x,-y,15);light.target.position.set(x+32*Math.sin(now*.55+f.yaw),-y-25,0);
      }
+   }
+   for(const b of rails){
+     const up=state.barricades.includes(b.edge);
+     if(!up&&b.up)b.down=now;
+     b.up=up;
+     const dt=now-(b.down??-10);
+     b.barrier.visible=up||(!still()&&dt>=0&&dt<.88);
+     if(!b.barrier.visible)continue;
+     b.barrier.children.forEach((plank,i)=>{
+       const t=up?0:Math.max(0,dt-i*.06),sign=i===1?-1:1;
+       plank.position.set(t*sign*7,t*(i-1)*15,Math.max(.75,2+i*3+12*t-46*t*t));
+       plank.rotation.set(sign*t*6,(i-1)*.21*(1-t),sign*t*3);
+     });
    }
    for(const w of walls){
      const block=spots.some(p=>{

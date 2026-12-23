@@ -33,6 +33,24 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    const r=await emit('make-transfer',{});
    if(!r?.ok)return toast(r?.error);
    open('Перенос партии','<p>На другом устройстве нажмите «Продолжить на устройстве» и введите код. Он действует пять минут и передаёт управление вашими героями. Никому его не сообщайте.</p><output id="pin"></output><button id="revoke">Отменить код</button><hr><h3>Резервная копия</h3><p>Сохранение обновляется после ходов. Файл даёт доступ к вашему месту. Храните его у себя. Для восстановления комнаты достаточно одной актуальной копии, остальные участники входят со своими сохранениями.</p><button id="export-seat">Скачать файл партии</button>');
+   if(!s.lab&&s.hostId===s.controllerId){
+     const bots=s.lobbyPlayers.filter(u=>u.bot);
+     if(bots.length){
+       const box=document.createElement('section');
+       box.innerHTML='<hr><h3>Пригласить вместо бота</h3><p>Друг входит через «Продолжить на устройстве». Код действует пять минут. Ваше место останется у вас.</p>';
+       for(const seat of bots){
+         const btn=document.createElement('button');
+         btn.textContent=seat.role==='monster'?s.killerName:s.players.filter(p=>p.controllerId===seat.id).map(p=>p.characterName).join(' · ');
+         btn.onclick=async()=>{
+           const res=await emit('make-transfer',{botId:seat.id});
+           if(!res?.ok)return failure(res?.error);
+           box.querySelector('output').textContent=btn.textContent+' · '+res.pin.match(/.{4}/g).join(' ');
+         };
+         box.append(btn);
+       }
+       box.append(document.createElement('output'));$('#revoke').after(box);
+     }
+   }
    $('#pin').textContent=r.pin.match(/.{4}/g).join(' ');
    $('#revoke').onclick=async()=>{await emit('cancel-transfer',{});dlg.close()};
    $('#export-seat').onclick=()=>{
@@ -45,7 +63,7 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
  };
  $('#recover').onclick=()=>{
    open('Продолжить на устройстве','<label>Одноразовый код с другого устройства<input id="seat-pin" autocomplete="off" maxlength="24" placeholder="XXXX XXXX XXXX XXXX"></label><button id="take-seat">Продолжить игру</button><hr><label>Или загрузите сохранённый файл партии<input id="seat-file" type="file" accept=".json"></label><small>Восстановление доступно до семи дней с момента сохранения. При переносе кодом старый файл теряет силу в активной комнате.</small>');
-   $('#take-seat').onclick=()=>enter('resume-game',{transfer:$('#seat-pin').value.trim()});
+   $('#take-seat').onclick=()=>enter('resume-game',{transfer:$('#seat-pin').value.trim(),name:$('#player-name').value.trim()});
    $('#seat-file').onchange=async e=>{
      try{
        const f=e.target.files[0];if(!f||f.size>990000)throw Error();
@@ -69,7 +87,7 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    if(!on){stage?.(null,false);return}
    try{
      if(!stage){
-       loading??=import('/stage.mjs?v=2').then(m=>m.makeStage(board,angle,fallback));
+       loading??=import('/stage.mjs?v=3').then(m=>m.makeStage(board,angle,fallback));
        stage=await loading;
      }
      stage(getState(),stageOn());

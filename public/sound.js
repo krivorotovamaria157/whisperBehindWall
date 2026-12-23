@@ -450,7 +450,22 @@ window.WhisperSound = (() => {
       case 'noise': voice('noise', 680, 200, .4, .15); rings([390, 385], .08, .3, .04); break;
       case 'level': rings([110, 147, 156, 220], .135, .85, .1); break;
       case 'round': rings([196,294,392],.16,1.3,.04); break;
-      case 'monster': hit(0, 108); hit(.22, 92); break;
+      case 'monster': {
+        // Phase cue is deliberately non-directional. Never infer a hidden move.
+        if(hunter==='ghost'){
+          for(const pitch of [196,294,311])voice('sine',pitch,pitch*.98,2.2,.022,0,.4);
+          voice('noise',2400,670,1.8,.044,.18,.38);
+        }else if(hunter==='maniac'){
+          rings([1480,2200,2073],.09,.62,.037);
+          voice('noise',800,4800,.82,.055,.12,.24);
+          for(const t of [.45,.66,.92])voice('triangle',181,115,.21,.036,t,.036);
+        }else{
+          hit(0,92,.14);hit(.37,71,.1);
+          voice('noise',610,210,1.12,.052,.25,.25);
+          voice('sawtooth',39,64,.78,.024,.1,.17);
+        }
+        break;
+      }
       case 'start': rings([146, 220, 277, 293], .16, 1.2); break;
       case 'escape': rings([392, 494, 784], .14, .72); break;
       case 'victory': rings([294, 370, 440, 587, 740, 880], .16, 1.35, .08); break;
