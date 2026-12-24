@@ -1,104 +1,104 @@
 {
-  "ammo": {
-    "shown": 888139,
-    "taken": 498198,
-    "used": 33772,
-    "won": 328369
-  },
-  "whiskey": {
-    "shown": 1195249,
-    "taken": 420447,
-    "used": 0,
-    "won": 273194
-  },
-  "sedative": {
-    "shown": 886892,
-    "taken": 307473,
-    "used": 118840,
-    "won": 196474
-  },
-  "sword": {
-    "shown": 295712,
-    "taken": 214723,
-    "used": 96105,
-    "won": 144711
-  },
-  "fertilizer": {
-    "shown": 600808,
-    "taken": 397389,
-    "used": 129603,
-    "won": 272843
-  },
-  "adrenaline": {
-    "shown": 887971,
-    "taken": 183329,
-    "used": 0,
-    "won": 110111
-  },
-  "key": {
-    "shown": 1918584,
-    "taken": 1807691,
-    "used": 0,
-    "won": 1267705
-  },
-  "flare": {
-    "shown": 295910,
-    "taken": 60792,
-    "used": 0,
-    "won": 36694
-  },
   "axe": {
-    "shown": 1193784,
-    "taken": 651609,
-    "used": 208753,
-    "won": 436739
-  },
-  "herb": {
-    "shown": 1190481,
-    "taken": 875669,
-    "used": 271491,
-    "won": 598360
-  },
-  "revolver": {
-    "shown": 591685,
-    "taken": 334862,
-    "used": 0,
-    "won": 220977
-  },
-  "toolbox": {
-    "shown": 1239484,
-    "taken": 1011385,
-    "used": 311939,
-    "won": 676843
-  },
-  "trap": {
-    "shown": 296288,
-    "taken": 61077,
-    "used": 0,
-    "won": 36621
-  },
-  "shortSword": {
-    "shown": 295529,
-    "taken": 126817,
-    "used": 44156,
-    "won": 82824
+    "shown": 2579206,
+    "taken": 1309652,
+    "used": 408373,
+    "won": 786949
   },
   "map": {
-    "shown": 296345,
-    "taken": 204559,
+    "shown": 644519,
+    "taken": 434257,
     "used": 0,
-    "won": 136596
+    "won": 255381
+  },
+  "toolbox": {
+    "shown": 2596437,
+    "taken": 2179498,
+    "used": 519746,
+    "won": 1338514
+  },
+  "adrenaline": {
+    "shown": 1936436,
+    "taken": 364504,
+    "used": 0,
+    "won": 193354
+  },
+  "whiskey": {
+    "shown": 2581149,
+    "taken": 835070,
+    "used": 0,
+    "won": 493880
+  },
+  "trap": {
+    "shown": 645670,
+    "taken": 121541,
+    "used": 0,
+    "won": 64359
+  },
+  "herb": {
+    "shown": 2572823,
+    "taken": 1826746,
+    "used": 623704,
+    "won": 1113625
+  },
+  "key": {
+    "shown": 4330791,
+    "taken": 4097106,
+    "used": 0,
+    "won": 2594681
+  },
+  "ammo": {
+    "shown": 1935036,
+    "taken": 1032904,
+    "used": 76418,
+    "won": 600094
+  },
+  "sword": {
+    "shown": 643603,
+    "taken": 463405,
+    "used": 216530,
+    "won": 276760
   },
   "amulet": {
-    "shown": 296630,
-    "taken": 208950,
-    "used": 12623,
-    "won": 137379
+    "shown": 648678,
+    "taken": 450543,
+    "used": 25286,
+    "won": 262510
+  },
+  "shortSword": {
+    "shown": 644706,
+    "taken": 252808,
+    "used": 87662,
+    "won": 144320
+  },
+  "revolver": {
+    "shown": 1289169,
+    "taken": 694256,
+    "used": 0,
+    "won": 404585
+  },
+  "sedative": {
+    "shown": 1935138,
+    "taken": 613266,
+    "used": 235499,
+    "won": 343114
+  },
+  "fertilizer": {
+    "shown": 1287660,
+    "taken": 805529,
+    "used": 255815,
+    "won": 501728
   },
   "lantern": {
-    "shown": 295717,
-    "taken": 60866,
+    "shown": 644435,
+    "taken": 120664,
     "used": 0,
-    "won": 36634
+    "won": 64140
+  },
+  "flare": {
+    "shown": 645706,
+    "taken": 121708,
+    "used": 0,
+    "won": 64549
   }
 }

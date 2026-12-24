@@ -130,15 +130,42 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    const cards=h.inventory||[],pick=cards.find(c=>c.uid===selectedItem);
    const paired=(p,k)=>p.inventory?.some(c=>c.kind===k);
    const mate=k=>({revolver:'ammo',ammo:'revolver'})[k];
+   function art39(c){
+     const key=({toolbox:'item-toolbox',fertilizer:'item-fertilizer',axe:'item-axe',herb:'item-herb',map:'manor-board'})[c.kind];
+     const img=['adrenaline','barricade','sword','shortSword','lantern'].includes(c.kind)?window.etching26(c.kind):'<img alt="" src="/assets/'+(key?'official/'+key+'.webp':'items/'+esc(c.kind)+'.jpg')+'">';
+     return '<span class="art39"><canvas width="170" height="119" data-model39="'+esc(c.kind)+'"></canvas>'+img+'</span>';
+   }
    function source(p){return [...document.querySelectorAll('#inventory [data-give]:enabled')].find(n=>n.dataset.give===selectedItem&&n.dataset.recipient===p.id)}
    menu('Снаряжение команды','bag','<p>Выберите свою карту и получателя. Обмен доступен в одной комнате при наличии места.</p>'+
     actors.map(p=>{
       const can=pick&&source(p),combo=pick&&paired(p,mate(pick.kind));
-      return '<div class="bag35"><h3>'+esc(p.characterName)+' · '+roomById(p.position).code+' · '+p.inventory.length+'/'+p.maxSlots+'</h3>'+
-       p.inventory.map(c=>'<button '+(h.id===p.id?'data-pick="'+esc(c.uid)+'"':'disabled')+' aria-pressed="'+(selectedItem===c.uid)+'" title="'+esc(c.text||c.name)+'">'+esc(c.name)+(mate(c.kind)&&paired(p,mate(c.kind))?' ✦':'')+'</button>').join('')+
+      return '<div class="bag35" data-pack39="'+esc(p.id)+'"><h3>'+esc(p.characterName)+' · '+roomById(p.position).code+' · '+p.inventory.length+'/'+p.maxSlots+'</h3>'+
+       p.inventory.map(c=>'<button '+(h.id===p.id?'data-pick="'+esc(c.uid)+'"':'disabled')+' aria-pressed="'+(selectedItem===c.uid)+'" title="'+esc(c.text||c.name)+'">'+art39(c)+esc(c.name)+(c.persistent||c.action==='passive'&&['map','lantern','revolver'].includes(c.kind)?' ∞':'')+(mate(c.kind)&&paired(p,mate(c.kind))?' ✦':'')+'</button>').join('')+
+       '<span class="slots39">'+Array.from({length:Math.max(0,p.maxSlots-p.inventory.length)},()=>'<i>＋</i>').join('')+'</span>'+
        (paired(p,'revolver')&&paired(p,'ammo')?'<p>✦ Револьвер заряжен · защита +4</p>':'')+
        (pick&&p.id!==h.id?'<button data-send35="'+p.id+'" '+(can?'':'disabled')+'>'+(can?'Передать'+(combo?' · собрать пару +4':''):p.position!==h.position?'Другая комната':p.inventory.length>=p.maxSlots?'Нет места':'Обмен недоступен')+'</button>':'')+'</div>';
     }).join('')+(pick?'<p>'+esc(pick.text)+'</p>':''));
+   for(const n of pane.querySelectorAll('[data-pick]')){
+     n.draggable=true;
+     n.ondragstart=e=>{
+       e.dataTransfer.setData('text/plain',n.dataset.pick);selectedItem=n.dataset.pick;
+       for(const pack of pane.querySelectorAll('[data-pack39]'))pack.classList.toggle('accept39',!!source({id:pack.dataset.pack39}));
+     };
+     n.ondragend=()=>pane.querySelectorAll('.accept39').forEach(p=>p.classList.remove('accept39'));
+   }
+   for(const pack of pane.querySelectorAll('[data-pack39]')){
+     pack.ondragover=e=>{if(pack.classList.contains('accept39'))e.preventDefault()};
+     pack.ondrop=e=>{
+       e.preventDefault();
+       const p=actors.find(a=>a.id===pack.dataset.pack39);
+       if(s!==getState()||!source(p)||e.dataTransfer.getData('text/plain')!==selectedItem)return;
+       bags();
+       const button=pane.querySelector('[data-send35="'+CSS.escape(p.id)+'"]');
+       if(!button)return;
+       button.textContent='Подтвердить · '+cards.find(c=>c.uid===selectedItem).name+' → '+p.characterName+' · '+(p.inventory.length+1)+'/'+p.maxSlots;
+       button.focus();
+     };
+   }
    pane.querySelectorAll('[data-pick]').forEach(n=>n.onclick=()=>{selectedItem=selectedItem===n.dataset.pick?'':n.dataset.pick;bags()});
    pane.querySelectorAll('[data-send35]').forEach(n=>n.onclick=()=>{
      const button=source(actors.find(p=>p.id===n.dataset.send35));if(!button||s!==getState())return;

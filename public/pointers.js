@@ -27,11 +27,13 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-give],[data-drag],[data-pointer-item],[data-item],[data-supply],[data-preview25],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
     if (!el) return hide();
     const d = el.dataset;
+    const orbitRoom=event.target.closest('#layer39.orbit [data-place]')?.dataset.place;
+    if(event.target.closest('#bar39')||el.id==='manor-map'&&document.querySelector('#bar39 select')?.value==='pins')return hide();
     let kind, id;
     if (el.id === 'manor-map' || d.moveTo) {
       if (user.role === 'monster' && (state.killerHidden || secretMove())) return hide();
-      kind = d.moveTo ? 'room' : 'map';
-      id = d.moveTo;
+      kind = d.moveTo||orbitRoom ? 'room' : 'map';
+      id = d.moveTo||orbitRoom;
     } else if (d.hero || d.teamHero) {
       kind = 'hero'; id = d.hero || d.teamHero;
     } else if (d.give || d.drag || d.pointerItem || d.item || d.supply !== undefined) {
@@ -48,7 +50,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const fraction = n => Math.max(0, Math.min(1, n));
     const x = fraction((event.clientX - box.left) / box.width);
     const y = fraction((event.clientY - box.top) / box.height);
-    const hovered = d.moveTo || event.target.closest('.map-room.reachable')?.dataset.room;
+    const hovered = orbitRoom||d.moveTo || event.target.closest('.map-room.reachable')?.dataset.room;
     const trace=el.id==='manor-map'&&el.dataset.trace?.split(',');
     const draft=trace&&hovered&&route21(trace,hovered,3,state.barricades,MANOR.neighbors)||trace;
     const preview = draft?.length>1 ? draft.at(-1) : hovered && !state.crossroads && user.role === 'survivor' &&
@@ -76,7 +78,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const attr = { action: 'action', hero: 'team-hero', item: 'pointer-item', room: 'room' }[kind];
     const selector = attr ? '[data-' + attr + '="' + CSS.escape(id) + '"]' : areas[kind];
     const privatePanel = marker.node.classList.contains('monster') && ['panel','action'].includes(kind);
-    const el = !privatePanel && selector && document.querySelector(selector);
+    const el = !privatePanel && selector && (kind==='room'&&document.querySelector('#layer39.orbit [data-place="'+CSS.escape(id)+'"]')||document.querySelector(selector));
     const box = el && el.getBoundingClientRect();
     const map = kind === 'map' || kind === 'room';
     const bounds = map ? document.querySelector('#map-viewport').getBoundingClientRect() : null;

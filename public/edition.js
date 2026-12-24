@@ -7,7 +7,12 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
  const colors=['#90ffe5','#ffce75','#efa6ff'];
  const xy=id=>[roomById(id).x*413,roomById(id).y*320];
  const still=()=>document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion: reduce)').matches;
- const trials={radio:['Последний импульс','Установите две шестерёнки за раунд. У Анны есть ящик.'],gate:['Пять ключей','Соберите всех в Холле за один раунд и дождитесь начала следующего.'],garden:['Тайный выход','У команды есть план. Найдите путь в Сад за один раунд.'],aid:['Полевой врач','Помогите раненой Анне аптечкой Марко в первом раунде.']};
+ const trials={
+   wall39:['Взаперти','Поставьте баррикаду у Холла.'],
+   axe39:['Прорубить путь','Снимите доски топором, сохранив основное действие.'],
+   tunnel39:['Сквозь стену','Пройдите из С1 в З2 с фонарём.'],
+   pair39:['Одна обойма','Передайте патроны владельцу револьвера.'],
+   radio:['Последний импульс','Установите две шестерёнки за раунд. У Анны есть ящик.'],gate:['Пять ключей','Соберите всех в Холле за один раунд и дождитесь начала следующего.'],garden:['Тайный выход','У команды есть план. Найдите путь в Сад за один раунд.'],aid:['Полевой врач','Помогите раненой Анне аптечкой Марко в первом раунде.']};
  $('#training').insertAdjacentHTML('afterend','<button id="trials">Испытания</button>');
  $('#strategy').insertAdjacentHTML('afterend','<button id="orders" hidden>Общий план</button><button id="act-here" hidden>На месте</button>');
  $('#map-frame').insertAdjacentHTML('beforebegin','<div id="mission" hidden role="status"></div><div id="duties" hidden></div>');

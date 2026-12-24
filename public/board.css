@@ -1,0 +1,42 @@
+#bar39{position:absolute;z-index:91;top:3px;left:4px;display:flex;align-items:center;gap:3px;padding:3px;border-radius:7px;background:#0a1416eb;box-shadow:0 2px 6px #0007;pointer-events:auto}
+#bar39[hidden],#bar39 [hidden]{display:none!important}
+#bar39 :is(button,select){font:600 12px system-ui;color:#ffe4a3;min-height:28px;min-width:30px;padding:3px 6px;background:#1a292b;border:1px solid #d6b27677;border-radius:4px;width:auto;cursor:pointer}
+#bar39 :is(button,select):hover{background:#464031}
+@media(max-width:520px){#bar39{max-width:96%;flex-wrap:wrap}#bar39 :is(button,select){min-height:33px;padding:3px}}
+#bar39 output{position:absolute;top:102%;left:0;width:min(280px,70vw);background:#101a1bf5;font:13px/1.45 system-ui;color:#ffeaca;padding:8px;pointer-events:none;border-left:2px solid #d7ac67}
+#layer39{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:55;overflow:hidden}
+#layer39.orbit{touch-action:none;pointer-events:auto;cursor:grab}
+#layer39 polygon{fill:transparent;stroke:none}
+#layer39 text{fill:#fff6d9;stroke:#0b1417;stroke-width:2.5px;font:700 8px system-ui;pointer-events:none}
+#layer39 .hot39 polygon,#layer39 .can39 polygon{fill:#34dca833;stroke:#89fbd1;stroke-width:1;cursor:pointer}
+#layer39 .red39 polygon{fill:#dc3d413d;stroke:#ff8766}
+#layer39 .here39 polygon{stroke:#ffe489;stroke-width:1.6}
+#layer39 polyline{fill:none;stroke:#ffdc76;stroke-width:2;stroke-dasharray:6 3;pointer-events:none}
+#manor-map.full39>:not(.dollhouse,#layer39,#bar39){opacity:0!important;pointer-events:none!important}
+#manor-map.full39{background:#0b1214!important}
+#manor-map.full39 .dollhouse{opacity:1!important;filter:none!important;animation:enter39 .32s ease-out}
+body:has(.full39) :is(#view38,#film34){display:none!important}
+@keyframes enter39{from{filter:blur(2px);transform:scale(.97)}}
+#practice39{background:#122120;color:#ffedc8;width:min(600px,95vw);max-height:80dvh;overflow:auto;border:1px solid #9a7951;border-radius:12px;padding:16px}
+#practice39 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#practice39 button{padding:10px;text-align:left;background:#1c302d;color:#ffe1a3;border:1px solid #9a7951;border-radius:6px}
+#practice39 [data-lesson]{width:100%;margin-bottom:5px}
+#practice39 small{display:block;color:#ede8d7;line-height:1.45}
+#practice39 button:hover,#practice39 button[aria-pressed=true]{background:#325545}
+.bag35[data-pack39]{padding:14px;border:2px solid #825735;border-radius:14px;background:linear-gradient(112deg,#583425,#2c1b15 70%);outline:1px dashed #dbb26e77;outline-offset:-6px;box-shadow:inset 0 0 16px #100905}
+.bag35[data-pack39] button:not([data-send35]){display:inline-grid;vertical-align:middle;justify-items:center;min-height:77px;min-width:80px;background:#1f1512;border-radius:8px;box-shadow:inset 0 3px 6px #000a,0 1px #ffdc9855}
+.bag35[data-pack39] [data-pick]{cursor:grab}
+.bag35[data-pack39] button[aria-pressed=true],.bag35.accept39,#actions .picked39{outline:2px solid #91ffce;outline-offset:1px}
+.art39,.art39 :is(svg,img){display:block;width:60px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 3px #0007);transition:transform .23s}
+[data-pick]:hover .art39{transform:perspective(120px) rotateX(10deg) rotateY(-16deg) translateY(-4px)}
+.art39 canvas{display:none}
+.art39 .ready39{width:60px;height:42px;display:block}
+.art39 .ready39~*{display:none}
+.slots39 i{display:inline-grid;place-items:center;width:60px;height:70px;vertical-align:middle;border:1px dashed #dfc08777;border-radius:7px;color:#e3c59299}
+#actions .odds tr{cursor:pointer}
+#actions .odds tr:hover{background:#366354}
+#scene .beats39{position:absolute;top:3%;left:50%;transform:translateX(-50%);background:#121417ed;color:#ffd9a1;padding:5px 14px;letter-spacing:.08em;border:1px solid #967747;border-radius:20px;pointer-events:none}
+#scene.duel:is([data-beat39="0"],[data-beat39="1"],[data-beat39="2"]) :is(.roll,.sum19,.tally),#scene.duel:is([data-beat39="0"],[data-beat39="1"],[data-beat39="2"],[data-beat39="3"],[data-beat39="4"]) #scene-body strong{opacity:0!important}
+#series39{margin:8px 0;max-height:22vh;overflow:auto}
+#series39 summary{cursor:pointer;color:#f6cb83}
+@media(prefers-reduced-motion:reduce){#manor-map.full39 .dollhouse{animation:none}}

@@ -4,8 +4,8 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
   const scene = $('#scene'), dialog = $('#inspection'), speed = $('#scene-speed');
   const times = { off: 0, fast: 1050, normal: 1950, film: 3400 };
   speed.value = localStorage.getItem('whisper-scenes') || 'normal';
-  let timer, replayTimer, lastType, lastAt=0;
-  const closeScene = () => { clearTimeout(timer); scene.hidden = true; };
+  let beats39=[],timer, replayTimer, lastType, lastAt=0;
+  const closeScene = () => { scene.querySelector(".beats39")?.remove();clearTimeout(timer);beats39.forEach(clearTimeout);beats39=[];scene.hidden=true;delete scene.dataset.beat39; };
   function settings() {
     document.body.classList.toggle('still-manor', speed.value === 'off');
     closeScene();
@@ -28,6 +28,15 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     scene.style.setProperty('--beat', length + 'ms');
     $('#scene-body').innerHTML = content;
     scene.hidden = false;
+    if(type.startsWith('duel')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const strip=document.createElement('output');strip.className='beats39';scene.append(strip);
+      const old=scene.querySelectorAll('.beats39');if(old.length>1)old[0].remove();
+      const attacker=getState().killerCharacter;
+      const stages=['Сближение',({butcher:'Запуск пилы',maniac:'Выпад',ghost:'Проявление'})[attacker]||'Атака',type.includes('shot')?'Револьвер':type.includes('steel')?'Клинок':'Защита','Кубики','Удар',type.includes('safe')?'Отражено':'Ранение','Итог'];
+      const stage=i=>{scene.dataset.beat39=i;strip.textContent=stages[i]};
+      stage(0);
+      [.12,.27,.41,.62,.77,.94].forEach((at,i)=>beats39.push(setTimeout(()=>stage(i+1),length*at)));
+    }
     timer = setTimeout(closeScene, length);
   }
   function card(actor, title, detail, type = 'event') {

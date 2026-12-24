@@ -225,9 +225,12 @@ function decide(v,level=2,memory={}) {
     const score=h=>(path(h.position,'s1',v.barricades).length||30)-(h.inventory.some(i=>i.kind==='toolbox')?5:0)-(h.skill?.startsWith('Механик')?1.5:0)-(h.character==='johnson'?.7:0)+(h.hp===1?1:0);
     return score(a)-score(b);
   })[0]:team[0];
+  const focus39=!ready&&!v.radio.complete&&v.priority39;
+  const keys39=focus39==='keys'&&v.searchCardsLeft;
   const waypoint=assignment||patient?.position||(plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null);
   const search=rooms.find(r=>r.id===at).search && v.searchCardsLeft && safe;
-  if((!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==engineer)) return {type:'search'};
+  if(keys39&&search)return {type:'search'};
+  if(!focus39 && (!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==engineer)) return {type:'search'};
   const runner=p===engineer || has('toolbox') || v.crossroads || !v.searchCardsLeft;
   const safeSearch=level===3&&!v.crossroads&&!runner&&!ready&&!v.radio.complete&&rooms.filter(r=>r.search&&r.id!==v.killerPosition)
     .map(r=>({id:r.id,score:(path(at,r.id,v.barricades).length||40)+
@@ -236,7 +239,7 @@ function decide(v,level=2,memory={}) {
   const lastGear=level===3&&ready&&p===engineer&&!v.radio.complete&&v.radio.progress===4&&
     at!==exit&&arrival(p,'s1')===0&&team.some(h=>arrival(h,exit)>1)&&safe&&!v.radio.repairedThisRound;
   if(lastGear&&at==='s1')return {type:'repair'};
-  const goal=(ready&&level===3?exit:null)||waypoint||safeSearch||(ready?exit:v.radio.complete?['z2','s4','k2'][team.indexOf(p)]:runner?'s1':team.indexOf(p)===1?'k2':'z4');
+  const goal=(keys39?(safeSearch||['k2','z4','s4'][team.indexOf(p)]):focus39?'s1':null)||(ready&&level===3?exit:null)||waypoint||safeSearch||(ready?exit:v.radio.complete?['z2','s4','k2'][team.indexOf(p)]:runner?'s1':team.indexOf(p)===1?'k2':'z4');
   if(at===goal && safe && ready && p.character==='william') return {type:'move',roomId:at};
   if(at===goal && safe && p.fear) return {type:'clear-fear'};
   if(at===goal && search) return {type:'search'};

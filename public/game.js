@@ -32,6 +32,10 @@
   const heroById = id => state?.players.find(player => player.id === id);
   const isMonster = () => controller()?.role === 'monster';
   const roomById = id => MANOR.rooms.find(room => room.id === id);
+  function pan39(id,ear,gain){
+    const from=roomById(id),to=roomById(ear),yaw=$('#manor-map').orbit39?.yaw||0;
+    return gain*((from.x-(to?.x??.5))*Math.cos(yaw)+(from.y-(to?.y??.5))*Math.sin(yaw)*320/413);
+  }
   const edgeId = (a, b) => [a, b].sort().join('|');
   const character = player => (player?.role === 'monster' ? CONTENT.killers : CONTENT.survivors)[player?.character];
   const toast = message => { if (!message) return; const el = $('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('visible'), 4200); };
@@ -43,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -156,7 +160,7 @@
         source?.room || actor?.position || next.movement?.route.at(-1) || (next.phase === 'monster'||['gunshot','defend','dice','steel'].includes(cue) ? next.killerPosition : null);
       const ear=me()?.position;
       const relative=ear&&$('#game').classList.contains('use-space');
-      const pan=origin?(roomById(origin).x-(relative?roomById(ear).x:.5))*1.65:0;
+      const pan=origin?pan39(origin,relative?ear:null,1.65):0;
       const path=ear&&origin?movePath(ear,origin,15,true):[];
       const walls=path.filter((r,i)=>i&&next.barricades.includes(edgeId(path[i-1],r))).length;
       const spatial=ear&&origin&&$('#game').classList.contains('use-space')?{steps:Math.max(0,path.length-1),walls,room:origin}:null;
@@ -744,7 +748,7 @@
                 {
                 const ear=me()?.position,path=ear?movePath(ear,room.id,15,true):[];
                 const walls=path.filter((r,i)=>i&&state.barricades.includes(edgeId(path[i-1],r))).length;
-                sound.play('floor-'+room.id,0,(room.x-(roomById(ear)?.x??.5))*1.3,0,{steps:Math.max(0,path.length-1),walls,room:room.id});
+                sound.play('floor-'+room.id,0,pan39(room.id,ear,1.3),id==='killer'?5:Object.keys(CONTENT.survivors).indexOf(state.players.find(p=>p.id===id)?.character),{steps:Math.max(0,path.length-1),walls,room:room.id});
                 }
               delete copy.dataset.gate;delete copy.dataset.approach;
             }
@@ -1230,12 +1234,14 @@
     });
     choices.push(actionButton('resolve-attack', 'Защищаться без предмета',
       chance(0) + (trapBonus ? 'Капкан сработает автоматически.' : 'Бросить кубики без расхода предметов.'), 'shield', { danger: items.length > 0 }));
+    const bare39=sums.filter(n=>n+base>=state.killerStrength).length;
     const compare=[{name:'Без предмета',defense:0},...items].map(c=>{
       const pct=Math.round(100*sums.filter(n=>n+base+c.defense>=state.killerStrength).length/sums.length);
       const cost=!c.kind?'Без затрат':c.kind==='sword'?'Убийца берёт карту':c.kind==='ammo'?'Расход патронов':c.persistent?'Остаётся':'Сброс';
-      return '<tr><th>'+esc(c.name)+'</th><td><meter min="0" max="100" value="'+pct+'"></meter> '+pct+'%</td><td>'+cost+'</td></tr>';
+      const gain=Math.round(100*(sums.filter(n=>n+base+c.defense>=state.killerStrength).length-bare39)/sums.length);
+      return '<tr><th>'+esc(c.name)+(gain?' · +'+gain+' п.п.':'')+'</th><td><meter min="0" max="100" value="'+pct+'"></meter> '+pct+'%</td><td>'+cost+'</td></tr>';
     }).join('');
-    return heading+(items.length?'<details class="odds"><summary>Сравнить защиту и расход</summary><table>'+compare+'</table></details>':'') + choices.join('');
+    return heading+(items.length?'<details class="odds"><summary>Сравнить защиту и расход</summary><p>При успехе убийца теряет до двух карт из колоды. При провале — '+(target.hp===1?'гибель героя':'−1 здоровье')+'. Бонус указан относительно защиты без предмета.</p><table>'+compare+'</table></details>':'') + choices.join('');
   }
 
   function renderSpecialActions() {
@@ -1701,12 +1707,13 @@
   async function doAction(type, extra = {}) {
     if(state?.paused){toast('Партия на паузе');return false}
     if (!companion.confirmAction(type,extra)) return false;
+    const ctx39={hunter:isMonster(),id:me()?.character,round:state.round,at:me()?.position,kind:me()?.inventory?.find(c=>c.uid===extra.itemId)?.kind};
     const commitCard=watch28.capture(type,extra);
     const effect=director.played(type,extra);
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
     if (type !== 'select-hero' && (type !== 'search' || isMonster())) toast(response.message);
-    effect?.();commitCard?.();
+    effect?.();commitCard?.();board39.record(type,ctx39);
     playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
@@ -1819,7 +1826,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1875,6 +1882,13 @@
     doAction('move', { roomId });
   });
   $('#actions').addEventListener('click', event => {
+    const row39=event.target.closest('.odds tr');
+    if(row39){
+      const ids=[...$('#actions').querySelectorAll('[data-action^="defense:"]')];
+      const chosen=row39.rowIndex?ids[row39.rowIndex-1]:$('#actions [data-action="resolve-attack"]');
+      for(const b of [...ids,$('#actions [data-action="resolve-attack"]')])b?.classList.toggle('picked39',b===chosen);
+      chosen?.focus();return;
+    }
     const supply = event.target.closest('[data-supply]');
     if (supply) { const choice = Number(supply.dataset.supply); if (me().inventory.length >= me().maxSlots && state.supplyChoices[choice].kind !== 'key') { setReplacement(choice); } else doAction('choose-supply', { choice }); return; }
     const button = event.target.closest('[data-action]'); if (!button || button.disabled) return; const type = button.dataset.action;
@@ -2027,5 +2041,6 @@
   const detail36=window.installDetail36({getState:()=>state,me,isMonster,roomById,drops:hall.drops,sound,esc,character,closeup:evening.closeup});
   const immersive=window.installImmersive({getState:()=>state,me,isMonster,esc,roomById,sound,reachableRooms});
   const brief38=window.installBrief38({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,actionNoise,toast,sound});
+  const board39=window.installBoard39({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,toast});
   updateSoundButton(); renderConnections();
 })();

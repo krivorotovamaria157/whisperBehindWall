@@ -127,9 +127,11 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     catch { $('#watch-link').select(); }
   };
   $('#rematch').onclick=async()=>{
-    const r=await emit('rematch',{mode:$('#again-mode')?.value});
+    const choice=$('#again-mode')?.value;
+    const r=choice?.startsWith('agree:')?await new Promise(resolve=>socket.timeout(31000).emit('rematch',{mode:'agree',id:choice.slice(6)},(e,r)=>resolve(e?{error:'Время согласования истекло'}:r))):await emit('rematch',{mode:choice});
     if (!r.ok) toast(r.error);
   };
+  socket.on('rotate39',(name,answer)=>answer(window.confirm('В следующей партии убийцей станет '+name+'. Согласны на обмен ролями?')));
   socket.on('role-trade',(name,answer)=>{
     if (typeof answer==='function') answer(window.confirm(name+' предлагает поменяться ролями. Играть за убийцу?'));
   });

@@ -22,6 +22,20 @@ test('Optional routes cannot cross walls, teleport, change destination or repeat
  await waitFor(player,s=>s.floorMarks?.k3?.steps===1);
  assert.equal(hero.position,'k1');assert.equal(m.killer.latest.floorMarks,undefined);
 });
+test('Rematch keeps series, waits for consent and respects refusal',async()=>{
+ const m=await match(2);m.game.status='ended';m.game.winner='monster';m.game.endReason='Контроль';
+ const opts={mode:'agree',id:m.survivor.id};
+ m.killer.once('rotate39',(_,reply)=>reply(false));
+ assert.equal((await emit(m.survivor,'rematch',opts)).ok,false);
+ assert.equal(games.get(m.code),m.game);
+ m.killer.once('rotate39',(_,reply)=>reply(true));
+ assert.equal((await emit(m.survivor,'rematch',opts)).ok,true);
+ const next=games.get(m.code);
+ assert.equal(next.series39[0].winner,'monster');
+ assert.equal(next.users.get(m.survivor.id).role,'monster');
+ assert.equal(next.users.get(m.killer.id).role,'survivor');
+ assert.equal(next.owners.size,3);
+});
 for(const mode of ['same','random','swap'])test('Rematch seats and ownership · '+mode,async()=>{
  const m=await match(2);m.game.status='ended';
  assert.equal((await emit(m.killer,'rematch',{mode})).ok,false);
@@ -1684,6 +1698,20 @@ test('Next-round plans stay separate, private and validate edges',async()=>{
  assert.ok(a.latest.digest.some(e=>e.room==='k2'&&e.round===1&&e.sound==='move'));
  assert.ok(!killer.latest.digest.some(e=>e.sound==='move'||e.teamRoom));
  assert.equal(killer.latest.tasks,undefined);
+});
+for(const [id,type,extra] of [['wall39','use-item',{roomId:'k2'}],['axe39','use-item',{roomId:'k2'}],['pair39','exchange',{targetId:'hero-william'}],['tunnel39','secret-step',{roomId:'z2'}]])test('Guided practice '+id,async()=>{
+ const p=client(),created=await emit(p,'create-trial',{id});
+ assert.ok(created.ok,created.error);
+ const game=games.get(created.code);
+ const h=game.players.get('hero-anna');
+ const m={game,survivor:p,killer:p,survivors:[p]};
+ await waitFor(p,s=>s?.trial?.id===id);
+ assert.equal(game.trial.result,undefined);
+ const socket=await selectHero(m,h);
+ const result=await emit(socket,'game-action',{type,itemId:h.inventory[0].uid,...extra});
+ assert.equal(result.ok,true,result.error);
+ assert.equal(h.acted,['wall39','tunnel39'].includes(id));
+ await waitFor(p,s=>s?.trial?.result==='won');
 });
 for(const id of ['radio','aid','gate','garden'])test('Tactical trial '+id,async()=>{
   const p=client();

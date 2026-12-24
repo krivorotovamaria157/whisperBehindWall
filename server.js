@@ -37,6 +37,8 @@ app.get('/vendor/cannon.js',(_req,res)=>res.sendFile(path.join(path.dirname(requ
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: games.size, rules: 'official-team-web-9' }));
 
+let simDraw39;
+const drawInt39 = n => simDraw39 ? Math.floor(simDraw39()*n) : crypto.randomInt(n);
 const token = () => crypto.randomBytes(24).toString('hex');
 const code = () => {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -61,7 +63,7 @@ const roomName = id => manorRooms.find(room => room.id === id)?.name || id;
 const characterName = player => player.role === 'monster' ? killerCatalog[player.character]?.name : survivorCatalog[player.character]?.name;
 const shuffle = cards => {
   for (let i = cards.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(i + 1); [cards[i], cards[j]] = [cards[j], cards[i]];
+    const j = drawInt39(i + 1); [cards[i], cards[j]] = [cards[j], cards[i]];
   }
   return cards;
 };
@@ -230,7 +232,7 @@ const planDeck = [
 app.get('/catalog.json',(_req,res)=>res.json({itemCatalog,planDeck,heroSkills,killerSkills}));
 function setupVariants(game, killer) {
   const team = survivors(game);
-  if (game.crossroads) game.first = team[crypto.randomInt(team.length)].id;
+  if (game.crossroads) game.first = team[drawInt39(team.length)].id;
   if (game.plans) game.routes = shuffle([...planDeck]).slice(0, 2);
   if (!game.difficulty) return;
   const pool = shuffle(Object.keys(heroSkills));
@@ -752,7 +754,7 @@ function defend(game, target, data = {}) {
   if (data.defenseItemId && (!chosen || !allowed.includes(chosen.kind))) return { error: 'Выберите доступную защитную карту этого героя или защиту без предмета.' };
   if (chosen?.kind === 'ammo' && !target.inventory.some(card => card.kind === 'revolver')) return { error: 'Патроны можно применить только вместе с револьвером.' };
   const { diceCount, skill, shelter, trapBonus } = defenseStats(game, target);
-  const dice = Array.from({ length: diceCount }, () => crypto.randomInt(3));
+  const dice = Array.from({ length: diceCount }, () => drawInt39(3));
   let bonus = 0; const used = [];
   markFloor(game,target.position,'chair');
   if(chosen?.kind==='ammo')markFloor(game,target.position,'lamp');
@@ -1365,6 +1367,11 @@ function spectatorView(game) {
   if (end) Object.assign(frame,{report:publicReport(game),winner:game.winner,endReason:game.endReason,killerCharacter:k?.character});
   return frame;
 }
+function series39(game){
+ const team=game.report?.actors.filter(a=>a.id!=='killer')||[];
+ const sum=k=>team.reduce((total,row)=>total+(row[k]||0),0);
+ return [...(game.series39||[]).slice(-19),{hunter:characterName(monster(game)),round:game.round,winner:game.winner,reason:game.endReason,steps:sum('steps'),guards:sum('guards')}];
+}
 function publicReport(game) {
   const {actors,routes,events,seconds}=game.report;
   return {actors,routes,events,seconds};
@@ -1398,11 +1405,26 @@ function setupExtras(socket) {
     if (typeof ack==='function') ack({ok:true});
     socket.emit('watch-frame',spectatorView(game));
   });
-  socket.on('rematch',(options,ack)=>{
+  socket.on('rematch',async(options,ack)=>{
     const {game,player}=locate(socket);
     if (!game || game.status!=='ended' || game.hostId!==player.id) return fail(ack,'Нужен хозяин завершённой партии.');
+    const candidate=options?.mode==='agree'&&game.users.get(options.id);
+    if(options?.mode==='agree'){
+      const from=[...game.users.values()].find(u=>u.role==='monster');
+      if(!from||candidate?.role!=='survivor'||candidate.bot||game.trade39)return fail(ack,'Выберите подключённого выжившего.');
+      const voters=[candidate,from].filter(u=>!u.bot&&u!==player);
+      const peers=voters.map(u=>io.sockets.sockets.get(u.id));
+      if(peers.some(p=>!p))return fail(ack,'Участник отключён.');
+      game.trade39=true;
+      const votes=await Promise.all(peers.map(p=>p.timeout(26000).emitWithAck('rotate39',candidate.name).catch(()=>false)));
+      delete game.trade39;
+      if(!votes.every(v=>v===true)||games.get(game.code)!==game||locate(socket).game!==game||
+        game.hostId!==player.id||game.status!=='ended'||peers.some(p=>locate(p).game!==game))
+        return fail(ack,'Смена ролей не подтверждена. Состав сохранён.');
+    }else if(game.trade39)return fail(ack,'Дождитесь ответа игроков.');
     closeAudience(game);
     const next=newGame(game.code,player);
+    next.series39=series39(game);
     for (const seat of game.users.values()) {
       const fresh=makePlayer(seat,seat.name,seat.role);
       Object.assign(fresh,{bot:seat.bot,session:seat.session,character:seat.character,connected:seat.connected,disconnectedAt:seat.disconnectedAt});
@@ -1412,8 +1434,8 @@ function setupExtras(socket) {
     for (const field of ['lab','fastBots','teamCharacters','difficulty','crossroads','plans']) next[field]=game[field];
     const seats=[...next.users.values()], killer=seats.find(s=>s.role==='monster');
     const choices=options?.mode==='swap'?seats.filter(s=>s!==killer):seats;
-    if(killer&&choices.length&&['swap','random'].includes(options?.mode)){
-      const chosen=choices[crypto.randomInt(choices.length)];
+    if(killer&&choices.length&&['swap','random','agree'].includes(options?.mode)){
+      const chosen=candidate?next.users.get(candidate.id):choices[crypto.randomInt(choices.length)];
       if(chosen!==killer){
         for(const [id,owner] of next.owners)if(owner===chosen)next.owners.set(id,killer);
         chosen.role='monster';chosen.character=killer.character;
@@ -2090,6 +2112,7 @@ function project(game,player,movement){
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));
       outcome.mapOwners=survivors(game).filter(p=>p.inventory.some(c=>c.kind==='map')).map(characterName);
+      view.series39=series39(game);
       view.report = { actors, routes, seconds, events, sounds:game.report.sounds||[], outcome, fork:branches.finish(game) };
     }
     return view;
@@ -2111,6 +2134,7 @@ function botStep(game) {
   const player=nextBot(game);
   if(!player)return;
   const view=project(game,player);
+  if(game.simulation&&player.role==="survivor")view.priority39=game.priority39;
   const action=decide(view,player.bot||2,player.botMemory??={});
   if(!action) return {error:'Нет решения '+game.phase};
   let result;
@@ -2193,6 +2217,10 @@ function evaluateChapter(game){
  else if(game.status==='ended')t.result='lost';
 }
 const trials={
+ wall39:{title:'Взаперти',goal:'Анной перекройте любой проход у Холла.',hunter:'maniac',pos:['k1','s1','k2'],bag:['barricade']},
+ axe39:{title:'Прорубить путь',goal:'Анной снимите доски топором, сохранив основное действие.',hunter:'butcher',pos:['k1','s1','k2'],bag:['axe'],walls:['k1|k2']},
+ tunnel39:{title:'Сквозь стену',goal:'Примените фонарь Анны для перехода из С1 в З2.',hunter:'ghost',pos:['s1','s4','k2'],bag:['lantern']},
+ pair39:{title:'Одна обойма',goal:'Передайте патроны от Анны Уильяму, у которого есть револьвер.',hunter:'maniac',pos:['k1','k1','k2'],bag:['ammo']},
  radio:{title:'Последний импульс',goal:'Закончите ремонт передатчика за первый раунд.',hunter:'ghost',pos:['s1','k2','s4'],gear:3,bag:['toolbox']},
  gate:{title:'Пять ключей',goal:'В начале второго раунда сбегите через Холл всей командой.',hunter:'maniac',pos:['k2','k3','s2'],keys:5},
  garden:{title:'Тайный выход',goal:'В начале второго раунда сбегите через Сад с планом здания.',hunter:'butcher',pos:['s5','s4','z3'],keys:5,bag:['map','lantern']},
@@ -2201,7 +2229,12 @@ const trials={
 function evaluateTrial(game){
  const t=game.trial;
  if(!t||t.result)return;
- const win=t.id==='radio'?game.radio.complete:t.id==='aid'?game.players.get('hero-anna').hp===2:
+ const anna=game.players.get('hero-anna');
+ const win=t.id==='wall39'?game.barricades.size>0:
+   t.id==='axe39'?!game.barricades.size&&!anna.acted&&!anna.inventory.some(c=>c.kind==='axe'):
+   t.id==='tunnel39'?anna.position==='z2':
+   t.id==='pair39'?['ammo','revolver'].every(k=>game.players.get('hero-william').inventory.some(c=>c.kind===k)):
+   t.id==='radio'?game.radio.complete:t.id==='aid'?game.players.get('hero-anna').hp===2:
    game.winner==='survivors'&&(t.id==='gate'?/Холле/.test(game.endReason):/Саду/.test(game.endReason));
  if(win)t.result='won';
  else if(game.status==='ended'||game.round>1)t.result='lost';
@@ -2251,11 +2284,13 @@ function setupEdition(socket){
    delete game.simulation;
    if(!started?.ok)return fail(ack,'Не удалось начать испытание.');
    const d=labView(game);
+   if(spec.walls)d.walls=spec.walls;
    d.keys=spec.keys||0;d.progress=spec.gear||0;
    for(const p of d.pieces){
      const n=['hero-anna','hero-william','hero-marco'].indexOf(p.id);
      p.position=n<0?(spec.enemy||(!chapter&&data.id==='garden'?'k1':'z5')):spec.pos[n];
      if(n===0&&spec.bag)p.bag=spec.bag;
+     if(!chapter&&n===1&&data.id==='pair39')p.bag=['revolver'];
      if(n===0&&!chapter&&data.id==='aid')p.hp=1;
    }
    if(!applyLab(game,d))return fail(ack,'Ошибка начальных условий.');
@@ -2344,10 +2379,15 @@ function setupModes(socket) {
   });
 }
 
-function simulate({hunter='ghost',level=2,huntLevel=level,team,plans=false,difficulty=0,crossroads=false}={}) {
+function simulate({priority39,draw39,...opts}={}){
+  if(draw39&&!process.env.MANOR_SIM)throw Error('Offline only');
+  simDraw39=draw39;
+  try{return run39({priority39,...opts})}finally{simDraw39=undefined}
+}
+function run39({priority39,hunter='ghost',level=2,huntLevel=level,team,plans=false,difficulty=0,crossroads=false}={}) {
   const a=botSeat('survivor',level),k=botSeat('monster',huntLevel,hunter);
   const game=newGame('SIM0',a);
-  Object.assign(game,{simulation:true,study35:true,plans,difficulty,crossroads});
+  Object.assign(game,{simulation:true,priority39,study35:true,plans,difficulty,crossroads});
   game.users.set(k.id,k);
   if(team)game.teamCharacters=team;
   if(crossroads)for(let i=0;i<2;i++){const u=botSeat('survivor',level);game.users.set(u.id,u);}
@@ -2355,6 +2395,7 @@ function simulate({hunter='ghost',level=2,huntLevel=level,team,plans=false,diffi
   for(const u of game.users.values())u.ready=true;
   let r;
   startMatch(game,a,v=>r=v);
+  const deal39=priority39&&[game.searchDeck,game.equipmentDeck,game.killerDeck].map(deck=>deck.map(c=>c.kind).join(',')).join('|');
   let opportunity=false,checked=0;
   while(r?.ok&&game.status==='playing'&&game.round<=120&&(game.botSteps||0)<3000){
     if(game.phase==='monster'&&checked!==game.round){
@@ -2366,7 +2407,7 @@ function simulate({hunter='ghost',level=2,huntLevel=level,team,plans=false,diffi
     r=botStep(game);
   }
   const keysReady=crossroads?survivors(game).some(p=>p.keys>=3):game.keysFound>=5;
-  return {winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
+  return {deal39,winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
     finds:game.finds||[],opportunity,keysReady,radioReady:game.radio.complete,
     declined:game.finds?.some(f=>f.kind==='map'&&!f.kept),
     neverOffered:!game.finds?.some(f=>f.kind==='map'),

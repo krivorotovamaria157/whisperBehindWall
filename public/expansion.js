@@ -149,11 +149,15 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   async stats(){
    body.textContent='Загрузка…';
    try{
-    const [rows,items,{itemCatalog}]=await Promise.all(['/balance.json?v=6','/items35.json?v=3','/catalog.json'].map(url=>fetch(url).then(r=>r.json())));
+    const [rows,items,{itemCatalog}]=await Promise.all(['/balance.json?v=7','/items35.json?v=4','/catalog.json'].map(url=>fetch(url).then(r=>r.json())));
     if(tab!=='stats')return;
-    const label=k=>k.split(' / ').map(t=>content.killers[t]?.name||content.survivors[t]?.name.split(' ')[0]||t).join(' · ');
+    const label=k=>({keys39:"Сначала ключи",radio39:"Сначала рация"})[k]||k.split(' / ').map(t=>content.killers[t]?.name||content.survivors[t]?.name.split(' ')[0]||t).join(' · ');
     const all37=rows['Все'],num37=n=>n.toLocaleString('ru-RU');
     body.innerHTML='<p>'+num37(all37.n)+' завершённых партий на серверных правилах. Проверены 5 400 комбинаций. Повторов из-за лимита · '+all37.capped+'. В '+num37(all37.neverOffered)+' партиях план не предлагали, в '+num37(all37.declined)+' предлагали, но команда не взяла. Побеги через Сад · '+all37.garden+'. В — уровень выживших, У — уровень убийцы. В начале фазы убийцы условия выхода выполнялись в '+num37(all37.atGate)+' партиях. Без побега через двери завершились '+num37(all37.missedGate)+' из них. Строки героев показывают результаты команды с их участием. Истощение означает пропуск раздачи. Поражение после него могло иметь другую причину. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Холл','Сад','Передатчик','План предложен','Истощение','Поражения после него','Ключи собраны','Радио собрано','Без предложения плана','Предложен, не взят','Победа с ключами','Победа после ремонта','У выхода перед охотой','Без побега у двери','Повторы по лимиту','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.hall,g.garden,g.radio,g.offered,g.empty,g.lossAfterEmpty,g.keysReady,g.radioReady,g.neverOffered,g.declined,g.wonWithKeys,g.wonAfterRadio,g.atGate,g.missedGate,g.capped,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    if(all37.pairs39){
+      const p=all37.pairs39;
+      body.insertAdjacentHTML('afterbegin','<h3>Парное сравнение</h3><p>Одинаковые стартовые колоды. Победа команды только с приоритетом ключей · '+num37(p.keysOnly)+', только с рацией · '+num37(p.radioOnly)+', в обеих партиях · '+num37(p.both)+', ни в одной · '+num37(p.neither)+'. Совместный исход не считается победой команды.</p>');
+    }
     body.insertAdjacentHTML('beforeend','<h3>Экипировка</h3><p>Учтены отдельные предложения и взятия. Применения включают активные действия и защиту. Пассивные свойства не считаются. Победа команды после взятия не доказывает пользу карты.</p><div class="scroll"><table><tr><th>Карта</th><th>Показана</th><th>Взята</th><th>Применена</th><th>Взята в победной партии</th></tr>'+Object.entries(items).map(([id,v])=>'<tr><th>'+esc(itemCatalog[id]?.name||id)+'</th><td>'+v.shown+'</td><td>'+v.taken+'</td><td>'+v.used+'</td><td>'+v.won+'</td></tr>').join('')+'</table></div>');
    }catch{if(tab==='stats')body.textContent='Нет связи с отчётом.';}
   }

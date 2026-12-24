@@ -286,7 +286,14 @@ window.WhisperSound = (() => {
       if(!room.startsWith('z')){
         const delayLine=context.createDelay(.3),echo=context.createGain();
         delayLine.delayTime.value=['k1','k2','s2'].includes(room)?.108:.053;
-        echo.gain.value=room==='k5'?.035:.105; amp.connect(delayLine).connect(echo).connect(output);
+        const large=['k1','k2','s2'].includes(room);
+        const weapon=['axe','gunshot','steel','roar','blade','combat'].includes(effect);
+        if(large&&weapon){
+          const tail=context.createDelay(.4),late=context.createGain();
+          tail.delayTime.value=.218;late.gain.value=.066/(1+walls);
+          amp.connect(tail).connect(late).connect(output);
+        }
+        echo.gain.value=large&&weapon?.16:room==='k5'?.035:.105; amp.connect(delayLine).connect(echo).connect(output);
       }
       output=filter;
     }
@@ -294,7 +301,7 @@ window.WhisperSound = (() => {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
       duck.gain.cancelScheduledValues(now);
-      duck.gain.setTargetAtTime(.12, now, .025);
+      duck.gain.setTargetAtTime(['roar','combat','gunshot','wound'].includes(effect)?.105:.29, now, .045);
       duck.gain.setTargetAtTime(1, recoverAt, .85);
     }
 
@@ -360,7 +367,15 @@ window.WhisperSound = (() => {
       const sample=surfaces34.get(id.startsWith('z')&&id!=='z3'?'grass':['s3','s2','k1','k2'].includes(id)?'stone':'wood');
       if(sample&&localStorage.getItem('evening34-foley')!=='0'){
         const source=context.createBufferSource();
-        source.buffer=sample;source.connect(output);source.start(start);source.onended=()=>source.disconnect();
+        source.buffer=sample;
+        const wood=surfaces34.get('drawer');
+        if(wood&&sample===surfaces34.get('wood')&&['s1','k5'].includes(id)){
+          const creak=context.createBufferSource(),trim=context.createGain();
+          creak.buffer=wood;creak.playbackRate.value=.78;trim.gain.value=.092;
+          creak.connect(trim).connect(output);creak.start(start+.07);creak.onended=()=>{creak.disconnect();trim.disconnect()};
+        }
+        source.playbackRate.value=stride===5?.9:.965+Math.max(0,stride%5)*.021;
+        source.connect(output);source.start(start);source.onended=()=>source.disconnect();
         return;
       }
       if(id[0]==='z'&&id!=='z3'){
