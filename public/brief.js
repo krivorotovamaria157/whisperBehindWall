@@ -250,7 +250,7 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    const box=document.createElement('section');box.id='director38';
    $('#view25').after(box);
    box.innerHTML='<select id="track38" aria-label="Герой повтора">'+opts([['','Все герои'],...actors.map(a=>[a.id,a.name])],'')+'</select><button id="next38">Следующий ход героя</button><button id="gate38">Окно побега</button><button id="export38">Скачать повтор</button><small id="trace38"></small>';
-   window.film40(box,report,frames);window.summary41(box,report,frames,seek);
+   window.film40(box,report,frames);window.summary41(box,report,frames,seek);window.timeline42(report,seek,box);
    const track=$('#track38'),side=$('#side25'),slider=$('#replay-step');
    const jump=fn=>{
      const indices=frames.flatMap((f,i)=>fn(f,report.events[i])?[i+1]:[]);

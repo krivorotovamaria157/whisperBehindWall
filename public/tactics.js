@@ -133,7 +133,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    function art39(c){
      const key=({toolbox:'item-toolbox',fertilizer:'item-fertilizer',axe:'item-axe',herb:'item-herb',map:'manor-board'})[c.kind];
      const img=['adrenaline','barricade','sword','shortSword','lantern'].includes(c.kind)?window.etching26(c.kind):'<img alt="" src="/assets/'+(key?'official/'+key+'.webp':'items/'+esc(c.kind)+'.jpg')+'">';
-     return '<span class="art39"><canvas width="170" height="119" data-model39="'+esc(c.kind)+'"></canvas>'+img+'</span>';
+     return '<span class="art39"><canvas width="170" height="119" data-model39="'+esc(c.kind)+'"></canvas>'+(art42(c.kind)||img)+'</span>';
    }
    function source(p){return [...document.querySelectorAll('#inventory [data-give]:enabled')].find(n=>n.dataset.give===selectedItem&&n.dataset.recipient===p.id)}
    menu('Снаряжение команды','bag','<p>Выберите свою карту и получателя. Обмен доступен в одной комнате при наличии места.</p>'+

@@ -185,6 +185,7 @@ window.WhisperSound = (() => {
   function setPlace(id){
     place=id||'';
     const freq={k1:385,k2:475,k3:285,k4:260,k5:224,s1:680,s2:490,s3:625,s4:298,s5:790,z1:890,z2:448,z3:390,z4:1020,z5:740};
+    if(breeze)breeze.gain.setTargetAtTime(inGame&&enabled&&!document.hidden?airSlider.valueAsNumber*(place.startsWith('z')?.00145:.0009):0,context.currentTime,.72);
     if(airFilter)airFilter.frequency.setTargetAtTime(freq[place]||340,context.currentTime,.48);
   }
   const airSlider = document.querySelector('#mix-air');
@@ -205,7 +206,7 @@ window.WhisperSound = (() => {
       wind.connect(filter).connect(breeze).connect(master);
       wind.start(); sway.start();
     }
-    breeze.gain.setTargetAtTime(inGame && enabled && !document.hidden ? airSlider.valueAsNumber * .0012 : 0, context.currentTime, .35);
+    breeze.gain.setTargetAtTime(inGame && enabled && !document.hidden ? airSlider.valueAsNumber * (place.startsWith('z')?.00145:.0009) : 0, context.currentTime, .35);
   }
   airSlider.oninput = () => { localStorage.setItem('whisper-air', airSlider.value); refreshAir(); };
   document.addEventListener('visibilitychange',refreshAir);
@@ -376,12 +377,13 @@ window.WhisperSound = (() => {
         const source=context.createBufferSource();
         source.buffer=sample;
         const wood=surfaces34.get('drawer');
-        if(wood&&sample===surfaces34.get('wood')&&['s1','k5'].includes(id)){
+        if(wood&&sample===surfaces34.get('wood')&&['s1','k5','k3','s5','z3'].includes(id)){
           const creak=context.createBufferSource(),trim=context.createGain();
           creak.buffer=wood;creak.playbackRate.value=.78;trim.gain.value=.092;
           creak.connect(trim).connect(output);creak.start(start+.07);creak.onended=()=>{creak.disconnect();trim.disconnect()};
         }
-        source.playbackRate.value=stride===5?.9:.965+Math.max(0,stride%5)*.021;
+        const surface42={k1:1.04,k2:.97,k3:.93,k4:.99,k5:.92,s1:.86,s2:1.09,s3:1.02,s4:.96,s5:.89,z1:1,z2:.91,z3:.94,z4:1.06,z5:1.1};
+        source.playbackRate.value=(surface42[id]||1)*(stride===5?.9:.965+Math.max(0,stride%5)*.021);
         source.connect(output);source.start(start);source.onended=()=>source.disconnect();
         return;
       }

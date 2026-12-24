@@ -17,11 +17,11 @@ for(let level=1;level<=3;level++){
  cases.push({huntLevel,hunter,team,plans,difficulty,crossroads,level,flags});
 }
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
-const count=1000000, workers=6;
+const audit=process.argv.includes('--audit42'),count=audit?54000:1000000,workers=audit?4:6;
 const items={};
 if(isMainThread){
  Promise.all(Array.from({length:workers},(_,i)=>new Promise((resolve,reject)=>{
-  const w=new Worker(__filename,{workerData:i});
+  const w=new Worker(__filename,{workerData:i,argv:audit?['--audit42']:[]});
   w.once('message',resolve);w.once('error',reject);w.once('exit',()=>reject(Error('Missing report')));
  }))).then(results=>{
  for(const result of results){
@@ -54,7 +54,7 @@ for(let i=workerData;i<count/2;i+=workers){
  const {hunter,team,difficulty,level,flags}=opts;
  let pair,stopped=0;
  for(;;){
-   const seed=Math.imul(i+1,2654435761)+stopped;
+   const seed=Math.imul(i+1+(audit?1000000:0),2654435761)+stopped;
    pair=['keys','radio'].map(policy=>play39(opts,policy,seed));
    if(pair[0].deal39!==pair[1].deal39)throw Error('Unequal deals '+i);
    if(!pair.some(r=>r.error==='limit')||stopped>=50)break;
@@ -75,6 +75,7 @@ for(let i=workerData;i<count/2;i+=workers){
  }
  for(const key of ['Все',j?'radio39':'keys39',hunter,...team,team.join(' / '),'Навыки '+difficulty,'Боты '+level,'Охотник '+opts.huntLevel,'В'+level+' У'+opts.huntLevel,['Классика','Планы','На распутье','Оба варианта'][flags]]){
   const g=groups[key]??={n:0,hall:0,garden:0,radio:0,offered:0,empty:0,lossAfterEmpty:0,monster:0,survivors:0,shared:0,rounds:0,steps:0,map:0,escapes:0,stalled:0,plans:0,rewards:0};
+  if(audit&&!r.error&&r.winner==='monster'&&r.exhausted&&!r.keysReady&&!r.radioReady)g.blocked=(g.blocked||0)+1;
   g.n++;g.capped=(g.capped||0)+stopped;
   if(r.error){g.stalled++;continue;}
   g[r.winner]++;g.rounds+=r.round;g.steps+=r.steps;g.map+=Number(!!r.map);
@@ -98,6 +99,10 @@ console.log(total,groups['Все'],errors);
 if(Object.keys(errors).length)process.exitCode=1;
 else {
  groups['Все'].pairs39=groups.pairs;delete groups.pairs;
+ if(audit){
+   fs.writeFileSync('public/audit42.json',JSON.stringify({groups,items,longest},null,2)+'\n');
+   return;
+ }
  fs.writeFileSync('public/balance.json',JSON.stringify(groups,null,2)+'\n');
  fs.writeFileSync('public/items35.json',JSON.stringify(items,null,2)+'\n');
 }

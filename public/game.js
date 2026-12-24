@@ -1122,7 +1122,7 @@
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
-    return `<div data-object26="${esc(card.kind)}" data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.etching26(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
+    return `<div data-object26="${esc(card.kind)}" data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram||art42(card.kind) ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${art42(card.kind)||(pictogram ? window.etching26(card.kind) : '')}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
   function renderPending() {
     if (state.pendingSearch) {
@@ -1828,7 +1828,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);
+    window.update41(before,next,sound);next42(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2045,5 +2045,6 @@
   const brief38=window.installBrief38({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,actionNoise,toast,sound});
   const board39=window.installBoard39({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,toast});
   window.installChapter41();
+  const next42=window.installNight42({getState:()=>state,me,isMonster,movePath,roomById,socket,toast,esc});
   updateSoundButton(); renderConnections();
 })();

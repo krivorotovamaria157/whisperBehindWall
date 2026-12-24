@@ -9,6 +9,14 @@ module.exports=function briefing(socket,{locate,io,roomIds,neighbors,fail}){
    const now=Date.now();
    if(socket.data.briefAfter>now)return fail(ack,'Подождите немного.');
    socket.data.briefAfter=now+350;
+   if(d.intent){
+     const {sign,room}=d.intent;
+     if(!Number.isInteger(sign)||sign<0||sign>6||!roomIds.has(room))return fail(ack,'Проверьте отметку.');
+     for(const u of g.users.values())if(u.role==='survivor'&&u.connected)
+       io.to(u.id).emit('intent42',{match:g.matchId,round:g.round,room,sign,id:p.id,name:p.name});
+     ack?.({ok:true});
+     return;
+   }
    if(d.door){
      const {from,to}=d.door;
      if(!roomIds.has(from)||!roomIds.has(to)||!neighbors[from].includes(to))return fail(ack,'Нет такой двери.');

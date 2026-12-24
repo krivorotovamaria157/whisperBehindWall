@@ -155,7 +155,9 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
    board.dataset.pressure32=pressure;
    sound.proximity(pressure);
    const fear=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator?Math.min(3,me()?.fear||0):0;
-   breath.volume=Math.min(.28,(s?.pendingAttack?.045:.085)*Math.max(danger,fear*.75))*sound.effectsVolume/100;
+   const wound42=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator&&me()?.hp===1&&!me().escaped;
+   breath.playbackRate=wound42?({anna:1.13,marco:.98,william:1.06,sofia:1.1,johnson:.94}[me().character]||1):1;
+   breath.volume=Math.min(.28,(s?.pendingAttack?.045:.085)*Math.max(danger,fear*.75,wound42?.68:0))*sound.effectsVolume/100;
    if(document.hidden||!sound.enabled||!breath.volume)breath.pause();
    else if(breath.paused)breath.play().catch(()=>{});
  }

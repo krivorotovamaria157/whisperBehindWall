@@ -78,7 +78,7 @@ else window.installChapter41=()=>{
    make('small','',panel).textContent='Пропустить ×';
    timer=setTimeout(()=>panel.hidden=true,final?2900:2350);
  }
- const pin=make('button','pin41',$('#bar39'));pin.hidden=true;pin.textContent='◎';pin.title='Следить за активным героем в 3D';
+ const pin=make('button','pin41',$('#bar39'));board.follow41=false;pin.hidden=true;pin.textContent='◎';pin.title='Следить за активным героем в 3D';
  pin.onclick=()=>{board.follow41=!board.follow41;if(board.orbit39)board.orbit39.until41=0;sync()};
  function sync(){pin.setAttribute('aria-pressed',String(!!board.follow41));pin.title=board.follow41?'Закрепить камеру':'Следить за активным героем в 3D';pin.textContent=board.follow41?'Стоп':'Следить'}
  board.addEventListener('pointerdown',e=>{if(e.target.closest('#layer39,#in39,#out39,#reset39')){board.follow41=false;sync()}},true);
