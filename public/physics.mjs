@@ -55,7 +55,8 @@ window.throwDice=(slot,values,ms,hit)=>{
     });
     tray.append(cube);return cube;
   });
-  const begin=performance.now(),wait=ms*.25;
+  const clock=slot.closest('#scene')?.clock44||((n)=>n);
+  const begin=clock(performance.now()),wait=ms*.25;
   let start=begin+wait,duration=ms*.42,grab,launched=false;
   slot.classList.add('await-throw');
   slot.onpointerdown=e=>{
@@ -63,7 +64,7 @@ window.throwDice=(slot,values,ms,hit)=>{
     grab=[e.clientX,e.clientY];slot.setPointerCapture(e.pointerId);
   };
   slot.onpointerup=e=>{
-    if(!grab||launched||performance.now()>=start)return;
+    if(!grab||launched||clock(performance.now())>=start)return;
     const clamp=n=>Math.min(4,Math.max(-4,n/20));
     dice=simulate(values.length,{x:clamp(e.clientX-grab[0]),y:clamp(e.clientY-grab[1])});
     dice.forEach(({b},i)=>{
@@ -71,11 +72,12 @@ window.throwDice=(slot,values,ms,hit)=>{
       const top=facing.indexOf(Math.max(...facing));
       [...cubes[i].children].forEach((face,j)=>face.textContent=(values[i]+j-top+6)%3);
     });
-    start=performance.now();duration=ms*.65-(start-begin);slot.dataset.swipe='yes';
+    start=clock(performance.now());duration=ms*.65-(start-begin);slot.dataset.swipe='yes';
   };
   slot.onpointercancel=()=>grab=null;
   slot.classList.add('rolling');
   function tick(now){
+    now=clock(now);
     if(!slot.isConnected||slot.closest('[hidden]'))return;
     const t=Math.max(0,Math.min(1,(now-start)/duration));
     if(!launched&&t>0){slot.classList.remove('await-throw');launched=true;slot.onpointerup=slot.onpointerdown=null}

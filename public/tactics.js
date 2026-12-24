@@ -57,7 +57,7 @@ function pairs35(cards){
  return pairs;
 }
 if(typeof module==='object')module.exports={line35,walks35,warning35,news35,pairs35,opportunities35};
-if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc,roomById,canAct,pending,doAction,cardRestriction,character,sound})=>{
+if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonster,esc,roomById,canAct,pending,doAction,cardRestriction,character,sound})=>{
  const $=q=>document.querySelector(q),game=$('#game'),board=$('#manor-map');
  const append=(parent,tag,id,text='')=>{const el=document.createElement(tag);el.id=id;el.textContent=text;parent.append(el);return el};
  const pane=append(document.body,'dialog','tactics35'),wheel=append(document.body,'dialog','wheel35');
@@ -195,7 +195,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    menu('Настройки партии','options','<div class="mix35">'+levels.map(([id,label])=>{
      const v=$('#'+id).value;
      return '<label>'+label+'<input type="range" min="0" max="100" value="'+v+'" data-volume="'+id+'"><output>'+v+'%</output></label>';
-   }).join('')+'</div><p><button id="mute35">'+(sound.enabled?'Выключить звук':'Включить звук')+'</button><button id="music35">Фоновая музыка · '+($('#music-btn').getAttribute('aria-pressed')==='true'?'вкл':'выкл')+'</button></p>'+
+   }).join('')+'</div><p><button id="profiles44">Стиль игры</button><button id="mute35">'+(sound.enabled?'Выключить звук':'Включить звук')+'</button><button id="music35">Фоновая музыка · '+($('#music-btn').getAttribute('aria-pressed')==='true'?'вкл':'выкл')+'</button></p>'+
    '<div class="config36"><label>Камера<select id="camera36"><option value="auto">Автоматическая</option><option value="tactical">Тактическая · без приближения</option><option value="film">Кинематографическая · все ходы</option></select></label>'+
    '<label>Графика<select id="quality36">'+$('#quality22').innerHTML+'</select></label></div>'+
    '<label><input type="checkbox" id="advice36"> Подсказки по снаряжению</label><label><input type="checkbox" id="mix36"> Динамическая громкость музыки</label>'+
@@ -207,6 +207,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
      const src=$('#'+n.dataset.volume);src.value=n.value;src.dispatchEvent(new Event('input',{bubbles:true}));
      n.nextElementSibling.textContent=n.value+'%';
    };
+   $('#profiles44').onclick=()=>{hide();$('#style44').click()};
    $('#mute35').onclick=()=>{$('#sound-btn').click();preferences()};
    $('#music35').onclick=()=>{$('#music-btn').click();preferences()};
    $('#warn35').onchange=()=>$('#guard29').click();
@@ -231,22 +232,56 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    if(!hunter&&!canAct()&&!$('#actions [data-action=finish-free]:enabled')&&!$('#inventory [data-give]:enabled'))return false;
    for(const [key,text] of [['move','Идти'],['search',hunter?'Искать':'Обыск'],['repair','Ремонт'],['clear-fear','Снять страх'],['use-special','Предмет'],['secret-step','Проход'],['unbarricade','Баррикада'],['finish-free','Завершить']]){
      const n=$('#actions [data-action="'+key+'"]:enabled');
-     if(n)entries.push([text,()=>n.click()]);
+     if(n)entries.push([text,()=>n.click(),n]);
    }
    if(!hunter&&$('#inventory [data-give]:enabled'))entries.push(['Обмен',()=>open('bag')]);
    if(hunter||$('#actions [data-action=move]:enabled'))entries.push([hunter?'Охота':'Маршрут',()=>open()]);
+   if(!hunter){
+     entries.push(['Побег',()=>board.open44('goals')],['Рюкзак',()=>board.open44('bag')]);
+   }else{
+     for(const c of document.querySelectorAll('#killer-hand .killer-card:enabled')){
+       const card=getState().hand.find(i=>i.uid===c.dataset.card);
+       if(card)entries.push([card.name,()=>c.click(),c]);
+     }
+   }
    if(!entries.length)return false;
    wheel.replaceChildren();
    const rect=piece.getBoundingClientRect(),size=Math.min(348,innerWidth-8,innerHeight-8),r=size/2;
    wheel.style.cssText='width:'+size+'px;height:'+size+'px;left:'+Math.min(innerWidth-size-4,Math.max(4,rect.left+rect.width/2-r))+'px;top:'+Math.min(innerHeight-size-4,Math.max(4,rect.top+rect.height/2-r))+'px';
-   const center=append(wheel,'button','center35',h.characterName.split(' ')[0]+' ×');center.onclick=()=>wheel.close();
-   entries.forEach(([text,fn],i)=>{
-     const n=append(wheel,'button','',text),a=i*2*Math.PI/entries.length;
-     n.style.left=50+33*Math.sin(a)+'%';n.style.top=50-36*Math.cos(a)+'%';
-     n.onclick=()=>{wheel.close();fn()};
-   });
+   const center=append(wheel,'button','center35',h.characterName.split(' ')[0]+' ×');center.insertAdjacentHTML('afterbegin',photo40(h.character));center.setAttribute('aria-label',h.characterName+' · Закрыть меню');center.onclick=()=>wheel.close();
+   const count=size<320?4:6;
+   let page=0;
+   function arrange(){
+     wheel.querySelectorAll('button:not(#center35)').forEach(n=>n.remove());
+     const items=entries.slice(page*count,page*count+count);
+     if(entries.length>count)items.push(['Ещё '+(page+1)+'/'+Math.ceil(entries.length/count),()=>{
+       page=(page+1)%Math.ceil(entries.length/count);arrange();wheel.children[1].focus();
+     },null,true]);
+     items.forEach(([text,fn,source,next],i)=>{
+       const n=append(wheel,'button','',text),a=i*2*Math.PI/items.length;
+       n.style.left=50+34*Math.sin(a)+'%';n.style.top=50-37*Math.cos(a)+'%';
+       n.source25=source;
+       const glyph=source?.querySelector('svg');
+       if(glyph)n.prepend(glyph.cloneNode(true));
+       else n.insertAdjacentHTML('afterbegin',icon(({'Побег':'passage','Рюкзак':'tools','Обмен':'keep','Маршрут':'move'})[text]||(next?'move':'attack')));
+       if(source?.querySelector('.noise-warning')){n.insertAdjacentHTML('afterbegin','<b class="loud44" aria-label="Шум">▲</b>');n.title='Действие создаёт шум'}
+       n.onclick=()=>{if(!next)wheel.close();fn()};
+     });
+   }
+   arrange();
+   wheel.onkeydown=e=>{
+     if(!e.key.startsWith('Arrow'))return;
+     const list=[...wheel.querySelectorAll('button')],delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
+     list[(list.indexOf(document.activeElement)+delta+list.length)%list.length].focus();
+     e.preventDefault();e.stopPropagation();
+   };
    wheel.showModal();return true;
  }
+ board.circle44=piece=>{
+   const s=getState();
+   if(piece&&s?.status==='playing'&&!s.paused&&!s.spectator&&!pending()&&!s.pendingAttack&&!s.pendingSearch&&!s.awaitingAmulet&&!s.maniacBarricades&&['monster','survivors'].includes(s.phase))
+     return circle(piece);
+ };
  wheel.onclick=e=>{if(e.target===wheel)wheel.close()};
  board.addEventListener('click',e=>{
    const n=e.target.closest('.token[data-piece]'),s=getState();

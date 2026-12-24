@@ -290,9 +290,19 @@ export function makeStage(board,angle,onLost){
      ball(hinge,brass,-side*5,-.6,0,.49,.5,.49);return hinge;
    });
    const tray=group(cupboard,0,-2.4,6);
+   box(tray,0x71442d,0,-1.6,.57,10.3,.5,1.74);
+   box(tray,brass,0,-1.88,.59,2.1,.13,.95);
+   ball(tray,ink,0,-1.98,.65,.16,.12,.19);
+   for(const side of [-1,1]){
+     box(tray,oak,side*4.98,0,.62,.27,3,1.46);
+     box(cupboard,brass,side*6.66,-2.12,5,.24,.46,9);
+     for(const z of [-3,3])box(doors[side===1?1:0],brass,-side*3,-.36,z,4.82,.14,.12);
+   }
+   box(cupboard,oak,0,0,10.22,15.2,5.1,.62);
+   box(cupboard,brass,0,-2.44,9.78,14.4,.22,.21);
    box(tray,oak,0,0,0,10,3,.6);
    for(let j=0;j<3;j++)box(tray,j===1?ivory:brass,j*3-3,0,.72,2,2,.75).rotation.z=j*.32;
-   shelves23.set(r.id,{x,y,doors,open:0,tray});
+   shelves23.set(r.id,{x,y,doors,open:0,tray,cupboard});
  }
  const bulbs=Array.from({length:5},(_,i)=>ball(scene,new T.MeshBasicMaterial({color:0x493827}),41+i*3, -51,9,1,1,1));
  const aura=new T.PointLight(0xffa442,0,45,1.8);scene.add(aura);
@@ -462,8 +472,9 @@ export function makeStage(board,angle,onLost){
  });
  // Hall grandfather clock, corridor mirror and a roll-top desk.
  block(27,139,8,7,4,16,oak);block(27,141.2,12,5,.42,5,ivory);
- block(27,141.6,13,.4,.45,2,ink);block(28,141.6,12,2,.4,.45,ink);
- block(27,141.3,5,.3,.4,6,brass);block(27,141.4,2,2,.5,2,brass);
+ const minute44=group(scene,27,-141.6,12),hour44=group(scene,27,-141.85,12),weight44=group(scene,27,-141.3,8);
+ box(minute44,ink,0,0,.98,.25,.23,2.16);box(hour44,ink,0,0,.63,.39,.24,1.52);
+ box(weight44,brass,0,0,-3,.24,.4,6);ball(weight44,brass,0,-.12,-6,1,.28,1);
  block(147,114,7,12,1,14,brass);const glass43=new T.WebGLRenderTarget(128,154),mirrorEye43=new T.PerspectiveCamera(39,10/12,.3,99);
  mirrorEye43.up.set(0,0,1);
  const silver43=box(scene,new T.MeshBasicMaterial({map:glass43.texture,color:0xb5cfd7}),147,-114.6,7,10,.53,12);
@@ -634,7 +645,7 @@ export function makeStage(board,angle,onLost){
  }
  // Elliptical sections run from the hem to the shoulders in local bone space.
  function sections24(rows){
-   const positions=[],indices=[],n=16;
+   const positions=[],indices=[],n=24;
    for(const [j,[z,w,d,front=0]] of rows.entries())for(let i=0;i<n;i++){
      const a=i*Math.PI*2/n;
      positions.push(w*Math.cos(a),d*Math.sin(a)+front,z);
@@ -774,11 +785,14 @@ export function makeStage(board,angle,onLost){
  function tailor43(upper,lower,color,leg){
    if(!garments43.has(leg)){
      const length=leg?6.76:5.48,r=leg?1.19:1.04;
-     const geo=new T.CylinderGeometry(r*.82,r,length,12,14).translate(0,-length/2,0).rotateX(Math.PI/2);
+     const geo=new T.CylinderGeometry(r*.82,r,length,16,18).translate(0,-length/2,0).rotateX(Math.PI/2);
      const idx=[],weights=[],pos=geo.attributes.position;
      for(let i=0;i<pos.count;i++){
        const z=-pos.getZ(i),w=T.MathUtils.smoothstep(z,-lower.position.z-.94,-lower.position.z+.94);
-       const width=.88+.16*Math.sin(Math.PI*z/length)+.05*Math.cos(8*z)*Math.sin(Math.PI*w);
+       const u=z/length;
+       const swell=(center,spread)=>Math.exp(-((u-center)**2)/spread);
+       const width=(leg?.88+.19*swell(.2,.04)+.09*swell(.78,.009):.8+.15*swell(.24,.028)+.13*swell(.67,.017))
+         +.045*Math.cos(8*z)*Math.sin(Math.PI*w);
        pos.setXY(i,pos.getX(i)*width,pos.getY(i)*width);
        idx.push(0,1,0,0);weights.push(1-w,w,0,0);
      }
@@ -796,10 +810,13 @@ export function makeStage(board,angle,onLost){
      f.root.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.dispose()});
    }
  }
+ const neck44=sections24([[4.96,1.42,1.32],[5.87,1.07,1.04],[6.68,.94,.98,-.11],[7.54,1.22,1.24,-.23]]);
+ const boot44=sections24([[-4.34,1.06,1.91,-.79],[-4.09,1.08,1.93,-.79],[-3.61,1.01,1.82,-.76],[-3.24,.96,1.29,-.39],[-2.83,.93,1],[-1.95,1.06,1.08]]);
  function figure(id,weapon){
    const root=group(scene),body=joint(root,0,0,8),coat=suits[id]||oak;
    const phantom=id==='ghost',killer=phantom||id==='maniac'||id==='butcher';
-   const face=killer?0xd4c6ab:0xe6a16c;
+   const face=killer?0xd4c6ab:({anna:0xeab18b,william:0xc38d6c,johnson:0xb98062,marco:0xc48760,sofia:0xeab694})[id]||0xe6a16c;
+   if(!phantom)part(body,neck44,face,0,0,0,1,1,1);
    const limbs=[],hands37=[];
    if(phantom){
      part(body,cone,veil,0,0,-1,5,4,11);
@@ -808,12 +825,12 @@ export function makeStage(board,angle,onLost){
    for(const sign of [-1,1]){
      const thigh=joint(root,sign*1.35,0,8),calf=joint(thigh,0,0,-3.6);
      if(!phantom){
-       tailor43(thigh,calf,0x433330,true);box(calf,ink,0,-.55,-3.6,2.1,3,1.55);
+       tailor43(thigh,calf,0x433330,true);part(calf,boot44,ink,0,0,0,1,1,1);
      }
      const arm=joint(body,sign*3.1,0,5),elbow=joint(arm,0,0,-3.1);
      tailor43(arm,elbow,coat,false);
      ball(elbow,face,0,0,-2.8,.93,.92,.89);
-     if(!phantom)ball(arm,coat,0,0,-.33,1.18,1.17,1.32);
+     if(!phantom)ball(arm,coat,0,0,-.33,1.04,1.06,1.26);
      if(!phantom){
        const hand37=group(elbow);hands37.push(hand37);
        ball(hand37,face,-sign*.71,-.53,-2.83,.34,.35,.55);
@@ -825,8 +842,9 @@ export function makeStage(board,angle,onLost){
      }
      limbs.push({thigh,calf,arm,elbow,sign});
    }
-   const cut=({anna:.92,sofia:.97,marco:1.04,johnson:1.14,william:1.08,butcher:1.23,maniac:.95})[id]||1;
+   const cut=({anna:.82,sofia:.85,marco:.98,johnson:1.05,william:.92,butcher:1.23,maniac:.95})[id]||1;
    body.scale.x=cut;
+   if(!killer)body.scale.y=.87;
    if(!phantom){
      for(const l of limbs){
        ball(l.elbow,face,0,-.38,-3.11,.82,.41,.58);
@@ -835,7 +853,7 @@ export function makeStage(board,angle,onLost){
      }
      if(id==='william')for(const l of limbs)box(l.thigh,ivory,l.sign,0,-1.7,.32,.56,3.5);
      if(id==='anna'||id==='marco')part(body,cone,coat,0,0,-.8,3.1,2.25,3.4);
-     for(const s of [-1,1])ball(body,coat,2.35*s,0,5.2,1.4,1.83,1.55);
+     for(const s of [-1,1])ball(body,coat,2.29*s,0,5.05,1.24,1.57,1.39);
    }
    part(body,coat24,coat,0,0,0,1,1,1);part(body,cone,ink,0,0,.7,3.4,2.3,.8);
    const head=joint(body,0,-.2,8.4);
@@ -852,7 +870,7 @@ export function makeStage(board,angle,onLost){
    const hair=({anna:0x9c5028,sofia:0x4d2723,johnson:0xa79981,ghost:0x273650})[id]||ink;
    ball(head,hair,0,.43,1.1,2.53,2.22,1.95);
    if(['sofia','anna','ghost'].includes(id))ball(head,hair,0,1.56,-.56,2.42,1.4,3);
-   for(const s of [-1,1])ball(head,killer?0xa00000:ink,s*.93,-2,.15,.4,.29,.35);
+   for(const s of [-1,1])if(killer)ball(head,0xa00000,s*.93,-2,.15,.4,.29,.35);
    if(id==='sofia')for(const s of [-1,1])ball(head,hair,s*1.98,.16,-.52,.83,1.68,2.92);
    if(id==='marco'||id==='johnson'){box(body,oak,0,2.25,3,4,2,5);box(body,brass,0,3.28,3,1,.4,4)}
    if(id==='butcher'){box(body,0xd3ac84,0,-2,2,4.5,.4,7);box(body,0x83271e,.83,-2.26,1,1,.2,3)}
@@ -972,7 +990,7 @@ export function makeStage(board,angle,onLost){
      for(const side of [-1,1]){
        ball(detail,face,side*2.38,-.22,.04,.39,.45,.69);
        for(let j=0;j<3;j++)ball(detail,hair,side*(1.9-j*.42),-.55-j*.39,1.76+j*.21,.65,.76,.83);
-       box(detail,hair,side*.92,-2.36,.74,1.14,.21,.18).rotation.y=side*.16;
+       ball(detail,hair,side*.92,-2.31,.65,.6,.095,.092).rotation.y=side*.16;
        const wrist=group(limbs[side===1?1:0].elbow,0,0,-2.35);
        cuffs.push(wrist);box(wrist,ivory,0,0,.2,1.51,1.35,.39);
        box(wrist,brass,0,-.68,.22,.33,.2,.23);
@@ -1006,7 +1024,7 @@ export function makeStage(board,angle,onLost){
      if(id==='marco')box(body,oak,0,4.35,2.2,2.65,.5,1.4);
      if(id==='johnson')for(let j=0;j<4;j++)box(body,brass,-2.2+j*.64,-2.14,1,.43,.37,1.34);
    }else if(id==='maniac'){
-     for(const s of [-1,1])box(head,oak,s*2.15,0,.4,4,.63);
+     for(const s of [-1,1])box(head,oak,s*2.15,0,.4,.44,4,.63);
      box(hand,ivory,0,-5.7,.35,.29,2.5,.25);
    }else if(id==='butcher'){
      for(let j=0;j<4;j++)box(hand,ink,1.87,-1+j*.73,.3,.22,.28,1.6);
@@ -1046,7 +1064,14 @@ export function makeStage(board,angle,onLost){
      }
    }
    if(!killer){
-     head.scale.set(.71,.74,.83);
+     const width44=({johnson:.73,sofia:.64,anna:.66,william:.65,marco:.71})[id]||.68;
+     head.scale.set(width44,.71,.79);
+     // A curved hairline follows the dome rather than the eyebrow plane.
+     for(let j=0;j<13;j++){
+       const a=j*.245+.09;
+       const lock=ball(features,hair,2.02*Math.cos(a),1.96*Math.sin(a),.38,.46,.51,1.64+(id==='sofia'?.8:0));
+       lock.rotation.x=.14;lock.rotation.y=.16*Math.cos(a);
+     }
      for(const side of [-1,1]){
        for(let j=0;j<5;j++)ball(features,hair,side*(.35+j*.36),-1.6+j*.11,1.96-j*.11,.45,.52,.8).rotation.y=.8*side;
        ball(features,face,side*.4,-1.94,-1.43,.68,.34,.54);
@@ -1072,6 +1097,15 @@ export function makeStage(board,angle,onLost){
        ball(features,face,side*1.12,-1.7,-.66,.86,.35,.72);
        const lapel=box(body,id==='marco'?ivory:coat,side*.91,-1.96,5.25,1.05,.39,3.4);
        lapel.rotation.y=.38*side;
+       ball(features,face,side*.18,-2.5,-.55,.18,.16,.13);
+       ball(features,0x874737,side*.14,-2.61,-.61,.086,.055,.044);
+       ball(features,hair,side*.94,-2.42,.39,.39,.057,.046).rotation.y=-.12*side;
+       for(let j=0;j<3;j++){
+         const fold=ball(body,coat,side*1.14,-1.69,1.43+j*.34,1.14,.28,.13);
+         fold.rotation.y=side*(.29-j*.06);fold.rotation.z=side*.37;
+       }
+       const seam=ball(body,id==='marco'?brass:ivory,side*.58,-2.15,5.08,.063,.078,1.3);
+       seam.rotation.y=.38*side;
      }
      if(id==='johnson')for(let j=-3;j<=3;j++)ball(features,hair,j*.38,-1.84,-1.46,.44,.34,1.12-.13*Math.abs(j));
      if(id==='anna')for(let j=0;j<5;j++)ball(features,hair,1.4+j*.21,2.15,1-j*.93,.84,.83,.83);
@@ -1081,7 +1115,7 @@ export function makeStage(board,angle,onLost){
    if(!killer){
      const fabric=({anna:0x9b2720,marco:0xf0dcb0,sofia:0x647b70,johnson:0x41332d,william:0xad804c})[id];
      for(const side of [-1,1]){
-       box(features,hair,side*.94,-2.36,.62,1.05,.16,.15).rotation.y=side*(id==='sofia'?.2:-.12);
+       ball(features,hair,side*.94,-2.36,.62,.56,.105,.083).rotation.y=side*(id==='sofia'?.2:-.12);
        ball(features,face,side*2.28,-.12,-.16,.35,.48,.67);
        box(features,fabric,side*.79,-2.03,-2.69,1.62,.45,.75).rotation.y=side*.37;
        if(id==='sofia'||id==='anna')ball(features,brass,side*2.31,-.27,-.82,.17,.17,.32);
@@ -1174,11 +1208,47 @@ export function makeStage(board,angle,onLost){
  }
 
  // Reuse the board renderer and shared geometry. No hidden map positions enter this scene.
+ // Share the actual drawer geometry and pose. A separate scene excludes intervening walls.
+ const cabinet44=new T.Scene(),findLens44=new T.PerspectiveCamera(40,413/320,.24,65);
+ cabinet44.background=new T.Color(0x151919);
+ const gold44=new T.PointLight(0xffc475,260,32,1.8);
+ cabinet44.add(gold44,new T.HemisphereLight(0xffeee0,0x8b9fc2,1.48));
+ const drawer44=[...shelves23.values()][0].cupboard.clone();
+ drawer44.position.set(0,0,0);cabinet44.add(drawer44);
+ const door44=drawer44.children.filter(n=>n.isGroup);
+ const back44=new T.DirectionalLight(0x94c4d2,1.65);back44.position.set(6,5,8);cabinet44.add(back44);
+ box(cabinet44,oak,0,0,-.25,60,60,.5);
+ box(cabinet44,0x273b34,0,3,6,60,.4,32);
+ for(let i=-6;i<=6;i++)box(cabinet44,oak,i*3,2.64,6,.22,.42,26);
+ const glint44=group(cabinet44);
+ ball(glint44,0xffdb79,0,0,0,.17,.17,.17);
+ for(const sign of [-1,1])box(glint44,ivory,0,0,0,.055,.05,1.66).rotation.y=sign*.79;
+ findLens44.up.set(0,0,1);
+ function glimpse44(time){
+   const f=board.find44,shelf=shelves23.get(f?.id);
+   if(!f||!shelf||still()||fight||time>f.at+f.duration||!f.canvas.isConnected)return;
+   const t=Math.max(0,(time-f.at)/f.duration);
+   const lift=Math.sin(Math.PI*t);
+   shelf.doors.forEach((v,i)=>door44[i].rotation.copy(v.rotation));
+   door44[2].position.copy(shelf.tray.position);
+   glint44.position.set(0,door44[2].position.y,7.23+.6*lift);
+   glint44.rotation.y=t*4;
+   glint44.scale.setScalar(Math.max(0,1-Math.abs(t-.45)*5));
+   gold44.position.set(-5+7*t,-9,10+lift);
+   findLens44.position.set(6-t*9,-22+lift*6,12+lift*3);
+   findLens44.lookAt(0,-2.4-lift*2,5.8);
+   renderer.render(cabinet44,findLens44);
+   const out=f.canvas;
+   const crop=Math.min(canvas.height,canvas.width*230/380),w=crop*380/230;
+   out.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-crop)/2,w,crop,0,0,out.width,out.height);out.hidden=false;
+ }
  const ring=new T.Scene(),lens=new T.PerspectiveCamera(42,413/320,.2,160);
  ring.background=new T.Color(0x151515);lens.up.set(0,0,1);
  const rim=new T.DirectionalLight(0xffc28b,3),flare=new T.PointLight(0xff984a,0,38);
  rim.position.set(-15,-12,28);flare.position.set(0,0,12);
- ring.add(new T.HemisphereLight(0xffecd6,0x596c86,1.8),rim,flare);
+ const moon44=new T.DirectionalLight(0x9bc7fb,2.3);
+ moon44.position.set(4,14,16);
+ ring.add(new T.HemisphereLight(0xffecd6,0x596c86,1.24),rim,flare,moon44);
  box(ring,oak,0,0,-.8,80,74,1);
  for(let i=-3;i<=3;i++){
    box(ring,0x322523,i*11,14,14,10.9,1,29);
@@ -1228,15 +1298,28 @@ export function makeStage(board,angle,onLost){
  function showFight(time){
    if(!fight)return;
    if(!fight.started43&&fight.canvas.closest('#cut43')){fight.start=time;fight.started43=true}
-   const {canvas:out,h,k,start,duration,defended,weapon}=fight,t=Math.max(0,(time-start)/duration);
+   const {canvas:out,h,k,start,duration,defended,weapon}=fight,t=Math.max(0,((fight.clock44?.(time)??time)-start)/duration);
    if(t>1||still()||!out.isConnected||out.closest('[hidden]')){
      retire43(h,k);fight=null;return;
    }
+   const push=Math.sin(Math.PI*Math.min(1,t/.38));
+   const sting=Math.max(0,1-Math.abs(t-.65)*16);
+   rim.intensity=1.15+Math.min(1,t*5)*1.62+sting*1.4;
+   moon44.color.setHex(k.phantom?0x88e9ff:k.id==='butcher'?0x93b4de:0xff9a86);
    const swing=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.3)/.7)));
    const recoil=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.65)/.35)));
    k.root.position.set(12-7*swing+(defended?4*recoil:0),1,k.phantom?1.5+swing:0);
    h.root.position.set(-10+2*swing-(defended?0:4*recoil),0,0);
    k.root.rotation.z=-1.24;h.root.rotation.z=1.28;
+   h.limbs[1].calf.rotation.x=.32*push;
+   h.limbs[1].thigh.rotation.x=-.24*push;
+   k.limbs[1].thigh.rotation.x=.39*push;
+   k.limbs[1].calf.rotation.x=-.25*push;
+   if(weapon==='sword'||weapon==='axe'){
+     h.hand.rotation.z=(weapon==='axe'?-.56:.75)*(swing-recoil);
+     h.limbs[1].arm.rotation.y=(weapon==='axe'?-.55:.68)*swing;
+   }
+   h.eyes29.forEach(eye=>eye.scale.z=1-.91*sting);
    k.body.rotation.x=.4*swing-(defended?.85*recoil:0);
    h.body.rotation.x=defended?-.17*swing:-.66*recoil;
    k.limbs[1].arm.rotation.x=-.5-2.25*swing+1.45*recoil;
@@ -1277,7 +1360,7 @@ export function makeStage(board,angle,onLost){
      k.root.rotation.z+=.77*(1-reveal);
    }
    if(k.id==='maniac')k.root.position.x-=1.6*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.53)/.24)));
-   if(k.id==='butcher')k.body.rotation.z+=.17*swing*Math.sin(time*.026);
+   if(k.id==='butcher')k.body.rotation.z=.17*swing*Math.sin(time*.026);
    const hit=Math.max(0,Math.min(1,(t-.65)*4.4)),slo=1-Math.pow(1-hit,2);
    h.limbs[1].elbow.rotation.x=-.36-.61*swing;
    h.limbs[0].calf.rotation.x=recoil*.67;
@@ -1320,8 +1403,10 @@ export function makeStage(board,angle,onLost){
    lens.position.set(12*Math.sin((t-.5)*2.1)+drift40,-49+14*swing+recoil*2+attack40*(k.id==='butcher'?4:0),20-8*swing+Math.sin(21*hit)*(1-hit)+(k.phantom?6*attack40:0));
    ring.background.setHex(k.phantom?0x10232d:k.id==='butcher'?0x2d1611:0x19141e);
    contacts42[0].position.x=h.root.position.x;contacts42[1].position.x=k.root.position.x;
-   lens.zoom=1.01+.12*swing+.04*recoil+.22*wind43;lens.updateProjectionMatrix();
-   lens.lookAt(5*wind43-3*swing,0,9+1.6*swing);
+   lens.position.x+=4*push-4*recoil;
+   lens.position.z+=4*(1-swing)-2.4*push;
+   lens.zoom=1.01+.12*swing+.04*recoil+.22*wind43+.1*sting;lens.updateProjectionMatrix();
+   lens.lookAt(5*wind43-3*swing+(defended?4:-5)*recoil,0,9+1.6*swing);
    renderer.render(ring,lens);out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);
    out.classList.add('ready');
  }
@@ -1439,7 +1524,7 @@ export function makeStage(board,angle,onLost){
  }
  let walk40,pts40=[],start40=0;
  function previewPath40(time){
-   const route=board.walk40;
+   const route=board.route44||board.walk40;
    if(route!==walk40){
      walk40=route;start40=time;pts40=route?window.trace40(route):[];
      trail40.forEach((v,i)=>{v.visible=!!pts40[i];v.castShadow=false;if(v.visible)v.position.set(pts40[i][0],-pts40[i][1],1.3)});
@@ -1614,8 +1699,11 @@ export function makeStage(board,angle,onLost){
    shadow.position.x=131+(pass-31)*5;
    sun.intensity=2.3-storm*.48+flash*2.5+(breeze?.11*storm*Math.sin(now*1.7):0);
    sun.color.setHex(flash>.28?0xb7dcff:0xffdfac);
+   minute44.rotation.y=(state.round||0)*Math.PI/6;
+   hour44.rotation.y=(state.round||0)*Math.PI/72;
+   weight44.rotation.y=breeze?.29*Math.sin(now*3.14):0;
    fabric.forEach((v,i)=>{
-     v.rotation.x=.12+(breeze?Math.sin(now*1.62+i)*(.07+storm*.09)+flash*.21:0);
+     v.rotation.x=.12+(breeze?.055*Math.sin(now*.55+i*.15):0)+(breeze?Math.sin(now*1.62+i)*(.07+storm*.09)+flash*.21:0);
      v.rotation.y=breeze?.09*Math.sin(now*2.7+i):0;
      v.rotation.z=breeze?.08*Math.sin(now*1.75+i)+.16*flash:0;
      v.scale.x=1+(breeze?.055*Math.cos(now*2+i):0);
@@ -1723,7 +1811,7 @@ export function makeStage(board,angle,onLost){
      f.root.position.set(x,-y,f.phantom?2+1.3*Math.sin(now*3):walking?.6*Math.abs(Math.sin(beat)):0);
      f.body.rotation.x=(p.hp===1?.36:id==='maniac'?.28:.05)+(walking?.15:Math.sin(now*2)*.033);
      const idle={sofia:1.9,anna:2.1,johnson:1.1,william:1.6,marco:1.35,maniac:.76,butcher:1,ghost:.82}[id]||1;
-     f.head.rotation.z=Math.sin(now*idle+id.length)*.23+(p.fear||0)*.35*Math.sin(now*4);
+     f.head.rotation.z=Math.sin(now*idle+id.length)*.23+(p.fear||0)*.35*Math.sin(now*4)*(window.fear44??55)/100;
      f.head.rotation.x=walking?0:.1*Math.sin(now*idle)+(p.hp===1?.28:0);
      if(walking&&!isHunter){
        f.head.rotation.y=Math.cos(beat)*.058;
@@ -2046,7 +2134,28 @@ export function makeStage(board,angle,onLost){
        }
      }
      const vivid=!!now&&!lite&&!boardNode.classList.contains('still34');
-     if(vivid&&p.fear&&!isHunter&&!walking){
+     if(vivid&&!isHunter){
+       const stress=(p.fear||0)*(window.fear44??55)/55;
+       const breath=Math.sin(now*(2.5+stress*.47+(p.hp===1?.7:0))+id.length);
+       f.body.position.z+=breath*(.086+stress*.018);
+       f.head.rotation.y+=breath*.033;
+       for(const eye of f.eyes29)eye.position.y=-2.38-.03*breath;
+       if(walking){
+         const step=Math.sin(beat);
+         for(const l of f.limbs){
+           l.thigh.rotation.x+=.09*Math.max(0,step*l.sign);
+           l.elbow.rotation.x-=.14*(1+step*l.sign);
+         }
+         f.head.rotation.z-=.09*step;
+       }
+     }
+     if(vivid&&walking&&isHunter){
+       const step=Math.sin(beat);
+       if(id==='butcher'){f.body.position.z-=.44*Math.max(0,step);f.head.rotation.y+=.12*step}
+       if(id==='maniac'){f.body.rotation.z+=.14*step;f.head.rotation.z-=.12*step}
+       if(f.phantom)f.body.rotation.y+=.13*Math.sin(now*2);
+     }
+     if(vivid&&p.fear&&!isHunter&&!walking&&window.fear44!==0){
        f.head.rotation.z+=.19*Math.sin(now*13)*Math.min(1,p.fear/3);
        f.body.rotation.y+=.037*Math.sin(now*23)*p.fear;
        f.limbs[0].elbow.rotation.x-=.21*p.fear;
@@ -2174,7 +2283,7 @@ export function makeStage(board,angle,onLost){
    doorway.intensity=0;
    for(const d of leaves){
      if(gate===d.x+','+d.y){
-       d.hold=time+530;
+       d.hold=time+530;d.ajar44=time+6800;
        const [x,y]=(crossing.approach||'0,0').split(',').map(Number);
        d.side=Math.sign((y-d.y)*Math.cos(d.angle)-(x-d.x)*Math.sin(d.angle))||1;
      }
@@ -2185,7 +2294,7 @@ export function makeStage(board,angle,onLost){
       const broken=d.broken&&!state.barricades.includes(d.edge);
       d.crack.visible=broken||!!state.doorDamage?.[d.edge];
       const peeked=previewEdge===d.edge&&!state.paused&&!state.barricades.includes(d.edge)&&!still();
-      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:0;
+      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:!still()&&d.ajar44>time&&!state.barricades.includes(d.edge)?(d.side||1)*.34*(d.ajar44-time)/6800:0;
       const tilt=broken?.68:0;
       d.pivot.rotation.x+=(tilt-d.pivot.rotation.x)*(still()||lite?1:.16);
       d.pivot.position.z=broken?-.9:0;
@@ -2227,6 +2336,7 @@ export function makeStage(board,angle,onLost){
 
    show41(time);
    if(!board.orbit39){film34(time,lite);camera38(time)}else texture39();
+   if(!lite)glimpse44(time);
    showFight(time);
    if(!perspective39(time))renderer.render(scene,camera);
    if(interval>500||!sampleStart){sampleStart=time;rendered=0}
@@ -2242,7 +2352,7 @@ export function makeStage(board,angle,onLost){
  return (s,on)=>{
    if(state?.matchId!==s?.matchId){
      board.walk40=null;lastGear40=-1;
-     for(const d of leaves){d.broken=false;d.hold=0;d.velocity=d.pivot.rotation.z=d.pivot.rotation.x=0}
+     for(const d of leaves){d.broken=false;d.hold=d.ajar44=0;d.velocity=d.pivot.rotation.z=d.pivot.rotation.x=0}
      for(const b of rails){b.down=null;b.up=null;b.raise25=null}
      for(const f of actors.values())retire43(f);
      actors.clear();board.prop41=null;board.search42=null;incident=shake=shot34=null;

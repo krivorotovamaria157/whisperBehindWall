@@ -635,6 +635,7 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
     if(actor)actor.damageTaken=(actor.damageTaken||0)+damage;
     if(hunter&&source!=='panic')hunter.damageDealt=(hunter.damageDealt||0)+damage;
   }
+  if(game.study44)game.firstWound44??=game.round;
   target.hp = Math.max(0, target.hp - amount);
   markFloor(game,target.position,'blood');
   addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound',undefined,target.position);
@@ -872,6 +873,10 @@ function beginEquipment(game) {
   if (game.status !== 'playing') return;
   if (!game.equipmentDeck.length) {
     if(game.simulation)game.exhausted=true;
+    if(game.study44==='printed'&&!game.radio.complete){
+      game.expired44=true;
+      return endGame(game,'monster','Колода экипировки исчерпана до вызова помощи.');
+    }
     addLog(game, 'Колода экипировки пуста. В этом раунде раздача пропущена.', 'neutral', 'survivors');
     return finishDeal(game);
   }
@@ -2127,8 +2132,8 @@ function project(game,player,movement){
 }
 const {decide}=require('./bot');
 const botTimers=new WeakMap();
-function botSeat(role,level,character) {
-  const seat=makePlayer({id:'cpu-'+token().slice(0,10)},role==='monster'?'Бот · охотник':'Бот · команда',role);
+function botSeat(role,level,character,offlineId) {
+  const seat=makePlayer({id:'cpu-'+(offlineId||token().slice(0,10))},role==='monster'?'Бот · охотник':'Бот · команда',role);
   seat.bot=level;seat.ready=true;
   if(role==='monster')seat.character=character;
   return seat;
@@ -2411,16 +2416,18 @@ function setupModes(socket) {
 
 function simulate({priority39,draw39,...opts}={}){
   if(draw39&&!process.env.MANOR_SIM)throw Error('Offline only');
+  const previous=serial;
+  if(opts.study44)serial=0;
   simDraw39=draw39;
-  try{return run39({priority39,...opts})}finally{simDraw39=undefined}
+  try{return run39({priority39,...opts})}finally{simDraw39=undefined;if(opts.study44)serial=previous}
 }
-function run39({priority39,hunter='ghost',level=2,huntLevel=level,team,plans=false,difficulty=0,crossroads=false}={}) {
-  const a=botSeat('survivor',level),k=botSeat('monster',huntLevel,hunter);
+function run39({priority39,study44,hunter='ghost',level=2,huntLevel=level,team,plans=false,difficulty=0,crossroads=false}={}) {
+  const a=botSeat('survivor',level,null,study44&&'a'),k=botSeat('monster',huntLevel,hunter,study44&&'k');
   const game=newGame('SIM0',a);
-  Object.assign(game,{simulation:true,priority39,study35:true,plans,difficulty,crossroads});
+  Object.assign(game,{simulation:true,priority39,study44,study35:true,plans,difficulty,crossroads});
   game.users.set(k.id,k);
   if(team)game.teamCharacters=team;
-  if(crossroads)for(let i=0;i<2;i++){const u=botSeat('survivor',level);game.users.set(u.id,u);}
+  if(crossroads)for(let i=0;i<2;i++){const u=botSeat('survivor',level,null,study44&&'p'+i);game.users.set(u.id,u);}
   balanceHeroes(game);
   for(const u of game.users.values())u.ready=true;
   let r;
@@ -2434,10 +2441,18 @@ function run39({priority39,hunter='ghost',level=2,huntLevel=level,team,plans=fal
       opportunity||=crossroads?people.some(p=>p.keys>=3&&(p.position===entrance||p.position===secret&&p.inventory.some(c=>c.kind==='map'))):
         !!(game.keysFound>=5&&people.length&&(people.every(p=>p.position===entrance)||people.every(p=>p.position===secret)&&people.some(p=>p.inventory.some(c=>c.kind==='map'))));
     }
+    // With no deal left, escape and plan checks occur too late under the printed deadline.
+    // Upper-bound repair even with perfect cooperation. Never assume a bad bot move is forced.
+    if(study44==='printed'&&game.phase==='survivors'&&!game.equipmentDeck.length&&!game.radio.complete){
+      const team=alive(game);
+      const maximum=game.radio.repairedThisRound?0:(team.some(p=>p.character==='johnson')?3:2)
+        +Number(team.some(p=>p.skill==='mechanic'))+Number(game.reward==='signal');
+      if(game.radio.progress+maximum<5)game.forced44=true;
+    }
     r=botStep(game);
   }
   const keysReady=crossroads?survivors(game).some(p=>p.keys>=3):game.keysFound>=5;
-  return {deal39,winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
+  return {wound44:game.firstWound44,forced44:game.forced44,expired44:game.expired44,deal39,winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
     finds:game.finds||[],opportunity,keysReady,radioReady:game.radio.complete,
     declined:game.finds?.some(f=>f.kind==='map'&&!f.kept),
     neverOffered:!game.finds?.some(f=>f.kind==='map'),

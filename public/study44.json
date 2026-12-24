@@ -1,0 +1,896 @@
+{
+  "cases": 10800,
+  "stats": {
+    "pairs": {
+      "n": 1000000,
+      "excluded": 404,
+      "mismatch": 0,
+      "changed": 27268,
+      "extraWins": 14218,
+      "extraShared": 3373
+    },
+    "current": {
+      "n": 1000000,
+      "rounds": 11229176,
+      "survivors": 558210,
+      "forced": 0,
+      "expired": 0,
+      "monster": 341215,
+      "shared": 100575
+    },
+    "current/ghost": {
+      "n": 333334,
+      "rounds": 4048767,
+      "survivors": 230559,
+      "forced": 0,
+      "expired": 0,
+      "monster": 74859,
+      "shared": 27916
+    },
+    "current/team/sofia-william-marco": {
+      "n": 99999,
+      "rounds": 1102276,
+      "survivors": 55706,
+      "forced": 0,
+      "expired": 0,
+      "monster": 34245,
+      "shared": 10048
+    },
+    "current/radio": {
+      "n": 500000,
+      "rounds": 5067671,
+      "survivors": 268265,
+      "forced": 0,
+      "expired": 0,
+      "monster": 200167,
+      "shared": 31568
+    },
+    "current/hunt/1": {
+      "n": 333334,
+      "rounds": 4128699,
+      "survivors": 317743,
+      "forced": 0,
+      "expired": 0,
+      "monster": 14747,
+      "shared": 844
+    },
+    "current/hunt/ghost/1": {
+      "n": 111112,
+      "rounds": 1375278,
+      "survivors": 108480,
+      "forced": 0,
+      "expired": 0,
+      "monster": 2546,
+      "shared": 86
+    },
+    "current/wound/early": {
+      "n": 312096,
+      "rounds": 3022146,
+      "survivors": 85392,
+      "forced": 0,
+      "expired": 0,
+      "monster": 180349,
+      "shared": 46355
+    },
+    "current/wound/all": {
+      "n": 719625,
+      "rounds": 8111607,
+      "survivors": 277835,
+      "forced": 0,
+      "expired": 0,
+      "monster": 341215,
+      "shared": 100575
+    },
+    "current/map/none": {
+      "n": 354616,
+      "rounds": 3204602,
+      "survivors": 183739,
+      "forced": 0,
+      "expired": 0,
+      "monster": 150018,
+      "shared": 20859
+    },
+    "current/individual": {
+      "n": 499998,
+      "rounds": 6222622,
+      "survivors": 307146,
+      "forced": 0,
+      "expired": 0,
+      "monster": 92277,
+      "shared": 100575
+    },
+    "current/item/lantern": {
+      "shown": 645122,
+      "taken": 121905,
+      "used": 0,
+      "won": 64402
+    },
+    "current/item/herb": {
+      "shown": 2571597,
+      "taken": 1824065,
+      "used": 623301,
+      "won": 1109362
+    },
+    "current/item/toolbox": {
+      "shown": 2595933,
+      "taken": 2178012,
+      "used": 518396,
+      "won": 1334351
+    },
+    "current/item/whiskey": {
+      "shown": 2581635,
+      "taken": 834240,
+      "used": 0,
+      "won": 492071
+    },
+    "current/item/revolver": {
+      "shown": 1290961,
+      "taken": 696061,
+      "used": 0,
+      "won": 404765
+    },
+    "current/item/sedative": {
+      "shown": 1935184,
+      "taken": 612013,
+      "used": 234764,
+      "won": 341693
+    },
+    "current/item/fertilizer": {
+      "shown": 1287208,
+      "taken": 804809,
+      "used": 255503,
+      "won": 500240
+    },
+    "current/item/key": {
+      "shown": 4332933,
+      "taken": 4099249,
+      "used": 0,
+      "won": 2590074
+    },
+    "current/item/ammo": {
+      "shown": 1935628,
+      "taken": 1033524,
+      "used": 76572,
+      "won": 598708
+    },
+    "current/item/trap": {
+      "shown": 645204,
+      "taken": 122090,
+      "used": 0,
+      "won": 64646
+    },
+    "current/item/adrenaline": {
+      "shown": 1937366,
+      "taken": 365942,
+      "used": 0,
+      "won": 193182
+    },
+    "printed": {
+      "n": 1000000,
+      "rounds": 10948854,
+      "survivors": 543992,
+      "forced": 20629,
+      "expired": 27268,
+      "monster": 358806,
+      "shared": 97202
+    },
+    "printed/ghost": {
+      "n": 333334,
+      "rounds": 3945111,
+      "survivors": 224183,
+      "forced": 7755,
+      "expired": 11270,
+      "monster": 83068,
+      "shared": 26083
+    },
+    "printed/team/sofia-william-marco": {
+      "n": 99999,
+      "rounds": 1085505,
+      "survivors": 54600,
+      "forced": 1542,
+      "expired": 2079,
+      "monster": 35679,
+      "shared": 9720
+    },
+    "printed/radio": {
+      "n": 500000,
+      "rounds": 5063950,
+      "survivors": 268209,
+      "forced": 114,
+      "expired": 950,
+      "monster": 200596,
+      "shared": 31195
+    },
+    "printed/hunt/1": {
+      "n": 333334,
+      "rounds": 3912456,
+      "survivors": 307677,
+      "forced": 14774,
+      "expired": 16259,
+      "monster": 24852,
+      "shared": 805
+    },
+    "printed/hunt/ghost/1": {
+      "n": 111112,
+      "rounds": 1304225,
+      "survivors": 104474,
+      "forced": 4751,
+      "expired": 5262,
+      "monster": 6560,
+      "shared": 78
+    },
+    "printed/wound/early": {
+      "n": 312096,
+      "rounds": 2993354,
+      "survivors": 83734,
+      "forced": 2669,
+      "expired": 4491,
+      "monster": 183237,
+      "shared": 45125
+    },
+    "printed/wound/all": {
+      "n": 712308,
+      "rounds": 7756532,
+      "survivors": 267246,
+      "forced": 10494,
+      "expired": 16322,
+      "monster": 347860,
+      "shared": 97202
+    },
+    "printed/map/none": {
+      "n": 354616,
+      "rounds": 3204602,
+      "survivors": 183739,
+      "forced": 0,
+      "expired": 0,
+      "monster": 150018,
+      "shared": 20859
+    },
+    "printed/individual": {
+      "n": 499998,
+      "rounds": 6192521,
+      "survivors": 304323,
+      "forced": 2757,
+      "expired": 7640,
+      "monster": 98473,
+      "shared": 97202
+    },
+    "printed/item/lantern": {
+      "shown": 645122,
+      "taken": 121905,
+      "used": 0,
+      "won": 62836
+    },
+    "printed/item/herb": {
+      "shown": 2571533,
+      "taken": 1824004,
+      "used": 618360,
+      "won": 1076723
+    },
+    "printed/item/toolbox": {
+      "shown": 2595737,
+      "taken": 2177846,
+      "used": 515343,
+      "won": 1288647
+    },
+    "printed/item/whiskey": {
+      "shown": 2581537,
+      "taken": 834171,
+      "used": 0,
+      "won": 478050
+    },
+    "printed/item/revolver": {
+      "shown": 1290961,
+      "taken": 696061,
+      "used": 0,
+      "won": 393108
+    },
+    "printed/item/sedative": {
+      "shown": 1935184,
+      "taken": 612013,
+      "used": 234305,
+      "won": 333290
+    },
+    "printed/item/fertilizer": {
+      "shown": 1287120,
+      "taken": 804745,
+      "used": 253907,
+      "won": 485323
+    },
+    "printed/item/key": {
+      "shown": 4332566,
+      "taken": 4098882,
+      "used": 0,
+      "won": 2501796
+    },
+    "printed/item/ammo": {
+      "shown": 1935628,
+      "taken": 1033524,
+      "used": 75517,
+      "won": 581640
+    },
+    "printed/item/trap": {
+      "shown": 645204,
+      "taken": 122090,
+      "used": 0,
+      "won": 63046
+    },
+    "printed/item/adrenaline": {
+      "shown": 1937366,
+      "taken": 365942,
+      "used": 0,
+      "won": 188508
+    },
+    "current/butcher": {
+      "n": 333335,
+      "rounds": 3500010,
+      "monster": 136150,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 163476,
+      "shared": 33709
+    },
+    "current/team/sofia-anna-william": {
+      "n": 100001,
+      "rounds": 1072253,
+      "monster": 36315,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 53118,
+      "shared": 10568
+    },
+    "current/hunt/2": {
+      "n": 333333,
+      "rounds": 3549106,
+      "monster": 145009,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 141278,
+      "shared": 47046
+    },
+    "current/hunt/butcher/2": {
+      "n": 111111,
+      "rounds": 1059538,
+      "monster": 57808,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 37098,
+      "shared": 16205
+    },
+    "current/coop": {
+      "n": 500002,
+      "rounds": 5006554,
+      "monster": 248938,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 251064
+    },
+    "current/item/sword": {
+      "shown": 643350,
+      "taken": 463364,
+      "used": 216874,
+      "won": 276517
+    },
+    "current/item/amulet": {
+      "shown": 648442,
+      "taken": 450974,
+      "used": 25346,
+      "won": 262114
+    },
+    "printed/butcher": {
+      "n": 333335,
+      "rounds": 3412990,
+      "monster": 141137,
+      "forced": 6617,
+      "expired": 8820,
+      "survivors": 159749,
+      "shared": 32449
+    },
+    "printed/team/sofia-anna-william": {
+      "n": 100001,
+      "rounds": 1056111,
+      "monster": 37643,
+      "forced": 1545,
+      "expired": 1956,
+      "survivors": 52099,
+      "shared": 10259
+    },
+    "printed/hunt/2": {
+      "n": 333333,
+      "rounds": 3515917,
+      "monster": 148052,
+      "forced": 2915,
+      "expired": 4760,
+      "survivors": 139198,
+      "shared": 46083
+    },
+    "printed/hunt/butcher/2": {
+      "n": 111111,
+      "rounds": 1049512,
+      "monster": 58578,
+      "forced": 847,
+      "expired": 1399,
+      "survivors": 36661,
+      "shared": 15872
+    },
+    "printed/coop": {
+      "n": 500002,
+      "rounds": 4756333,
+      "monster": 260333,
+      "forced": 17872,
+      "expired": 19628,
+      "survivors": 239669
+    },
+    "printed/item/sword": {
+      "shown": 643350,
+      "taken": 463364,
+      "used": 214496,
+      "won": 267048
+    },
+    "printed/item/amulet": {
+      "shown": 648442,
+      "taken": 450974,
+      "used": 25344,
+      "won": 253753
+    },
+    "current/team/anna-william-johnson": {
+      "n": 99999,
+      "rounds": 1083194,
+      "monster": 34022,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 55843,
+      "shared": 10134
+    },
+    "current/hunt/3": {
+      "n": 333333,
+      "rounds": 3551371,
+      "monster": 181459,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 99189,
+      "shared": 52685
+    },
+    "current/hunt/ghost/3": {
+      "n": 111111,
+      "rounds": 1339104,
+      "monster": 43359,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 51125,
+      "shared": 16627
+    },
+    "current/item/flare": {
+      "shown": 645868,
+      "taken": 121267,
+      "used": 0,
+      "won": 64027
+    },
+    "current/item/axe": {
+      "shown": 2579337,
+      "taken": 1311117,
+      "used": 409686,
+      "won": 785100
+    },
+    "printed/team/anna-william-johnson": {
+      "n": 99999,
+      "rounds": 1066238,
+      "monster": 35364,
+      "forced": 1435,
+      "expired": 1961,
+      "survivors": 54751,
+      "shared": 9884
+    },
+    "printed/hunt/3": {
+      "n": 333333,
+      "rounds": 3520481,
+      "monster": 185902,
+      "forced": 2940,
+      "expired": 6249,
+      "survivors": 97117,
+      "shared": 50314
+    },
+    "printed/hunt/ghost/3": {
+      "n": 111111,
+      "rounds": 1325213,
+      "monster": 45737,
+      "forced": 1354,
+      "expired": 3237,
+      "survivors": 50072,
+      "shared": 15302
+    },
+    "printed/item/flare": {
+      "shown": 645868,
+      "taken": 121267,
+      "used": 0,
+      "won": 62558
+    },
+    "printed/item/axe": {
+      "shown": 2579264,
+      "taken": 1311057,
+      "used": 407707,
+      "won": 763439
+    },
+    "current/item/shortSword": {
+      "shown": 644682,
+      "taken": 252694,
+      "used": 87634,
+      "won": 144263
+    },
+    "printed/item/shortSword": {
+      "shown": 644682,
+      "taken": 252694,
+      "used": 87279,
+      "won": 140846
+    },
+    "current/maniac": {
+      "n": 333331,
+      "rounds": 3680399,
+      "monster": 130206,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 164175,
+      "shared": 38950
+    },
+    "current/hunt/maniac/3": {
+      "n": 111109,
+      "rounds": 1139598,
+      "monster": 66439,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 25683,
+      "shared": 18987
+    },
+    "current/wound/late": {
+      "n": 407529,
+      "rounds": 5089461,
+      "monster": 160866,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 192443,
+      "shared": 54220
+    },
+    "printed/maniac": {
+      "n": 333331,
+      "rounds": 3590753,
+      "monster": 134601,
+      "forced": 6257,
+      "expired": 7178,
+      "survivors": 160060,
+      "shared": 38670
+    },
+    "printed/hunt/maniac/3": {
+      "n": 111109,
+      "rounds": 1132125,
+      "monster": 67065,
+      "forced": 597,
+      "expired": 825,
+      "survivors": 25190,
+      "shared": 18854
+    },
+    "printed/wound/late": {
+      "n": 400212,
+      "rounds": 4763178,
+      "monster": 164623,
+      "forced": 7825,
+      "expired": 11831,
+      "survivors": 183512,
+      "shared": 52077
+    },
+    "current/team/anna-william-marco": {
+      "n": 100000,
+      "rounds": 1106163,
+      "survivors": 57250,
+      "forced": 0,
+      "expired": 0,
+      "monster": 32510,
+      "shared": 10240
+    },
+    "current/hunt/butcher/1": {
+      "n": 111111,
+      "rounds": 1367803,
+      "survivors": 103997,
+      "forced": 0,
+      "expired": 0,
+      "monster": 6681,
+      "shared": 433
+    },
+    "current/wound/never": {
+      "n": 280375,
+      "rounds": 3117569,
+      "survivors": 280375,
+      "forced": 0,
+      "expired": 0
+    },
+    "current/map/late": {
+      "n": 260359,
+      "rounds": 3347103,
+      "survivors": 155559,
+      "forced": 0,
+      "expired": 0,
+      "monster": 72188,
+      "shared": 32612
+    },
+    "current/item/map": {
+      "shown": 645384,
+      "taken": 434492,
+      "used": 0,
+      "won": 254077
+    },
+    "printed/team/anna-william-marco": {
+      "n": 100000,
+      "rounds": 1089861,
+      "survivors": 56157,
+      "forced": 1524,
+      "expired": 2061,
+      "monster": 33942,
+      "shared": 9901
+    },
+    "printed/hunt/butcher/1": {
+      "n": 111111,
+      "rounds": 1300335,
+      "survivors": 101233,
+      "forced": 4781,
+      "expired": 5234,
+      "monster": 9459,
+      "shared": 419
+    },
+    "printed/wound/never": {
+      "n": 287692,
+      "rounds": 3192322,
+      "survivors": 276746,
+      "forced": 10135,
+      "expired": 10946,
+      "monster": 10946
+    },
+    "printed/map/late": {
+      "n": 260359,
+      "rounds": 3221606,
+      "survivors": 148975,
+      "forced": 9916,
+      "expired": 12445,
+      "monster": 80047,
+      "shared": 31337
+    },
+    "printed/item/map": {
+      "shown": 645384,
+      "taken": 434492,
+      "used": 0,
+      "won": 244002
+    },
+    "current/hunt/maniac/2": {
+      "n": 111111,
+      "rounds": 1155183,
+      "monster": 58247,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 33226,
+      "shared": 19638
+    },
+    "current/map/missed": {
+      "n": 210892,
+      "rounds": 2668636,
+      "monster": 60348,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 120394,
+      "shared": 30150
+    },
+    "printed/hunt/maniac/2": {
+      "n": 111111,
+      "rounds": 1150732,
+      "monster": 58703,
+      "forced": 418,
+      "expired": 590,
+      "survivors": 32900,
+      "shared": 19508
+    },
+    "printed/map/missed": {
+      "n": 210892,
+      "rounds": 2616422,
+      "monster": 66117,
+      "forced": 5723,
+      "expired": 8739,
+      "survivors": 116251,
+      "shared": 28524
+    },
+    "current/hunt/ghost/2": {
+      "n": 111111,
+      "rounds": 1334385,
+      "survivors": 70954,
+      "forced": 0,
+      "expired": 0,
+      "monster": 28954,
+      "shared": 11203
+    },
+    "printed/hunt/ghost/2": {
+      "n": 111111,
+      "rounds": 1315673,
+      "survivors": 69637,
+      "forced": 1650,
+      "expired": 2771,
+      "monster": 30771,
+      "shared": 10703
+    },
+    "current/hunt/butcher/3": {
+      "n": 111113,
+      "rounds": 1072669,
+      "monster": 71661,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 22381,
+      "shared": 17071
+    },
+    "printed/hunt/butcher/3": {
+      "n": 111113,
+      "rounds": 1063143,
+      "monster": 73100,
+      "forced": 989,
+      "expired": 2187,
+      "survivors": 21855,
+      "shared": 16158
+    },
+    "current/team/william-marco-johnson": {
+      "n": 99999,
+      "rounds": 1130879,
+      "survivors": 57615,
+      "forced": 0,
+      "expired": 0,
+      "monster": 32578,
+      "shared": 9806
+    },
+    "printed/team/william-marco-johnson": {
+      "n": 99999,
+      "rounds": 1108359,
+      "survivors": 56393,
+      "forced": 1552,
+      "expired": 2281,
+      "monster": 34153,
+      "shared": 9453
+    },
+    "current/hunt/maniac/1": {
+      "n": 111111,
+      "rounds": 1385618,
+      "survivors": 105266,
+      "forced": 0,
+      "expired": 0,
+      "monster": 5520,
+      "shared": 325
+    },
+    "printed/hunt/maniac/1": {
+      "n": 111111,
+      "rounds": 1307896,
+      "survivors": 101970,
+      "forced": 5242,
+      "expired": 5763,
+      "monster": 8833,
+      "shared": 308
+    },
+    "current/team/sofia-anna-johnson": {
+      "n": 100001,
+      "rounds": 1138493,
+      "monster": 35930,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 54069,
+      "shared": 10002
+    },
+    "printed/team/sofia-anna-johnson": {
+      "n": 100001,
+      "rounds": 1097132,
+      "monster": 38129,
+      "forced": 2804,
+      "expired": 3600,
+      "survivors": 52215,
+      "shared": 9657
+    },
+    "current/map/early": {
+      "n": 174133,
+      "rounds": 2008835,
+      "survivors": 98518,
+      "forced": 0,
+      "expired": 0,
+      "monster": 58661,
+      "shared": 16954
+    },
+    "printed/map/early": {
+      "n": 174133,
+      "rounds": 1906224,
+      "survivors": 95027,
+      "forced": 4990,
+      "expired": 6084,
+      "monster": 62624,
+      "shared": 16482
+    },
+    "current/team/sofia-marco-johnson": {
+      "n": 100000,
+      "rounds": 1168930,
+      "shared": 9681,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 56739,
+      "monster": 33580
+    },
+    "printed/team/sofia-marco-johnson": {
+      "n": 100000,
+      "rounds": 1122702,
+      "shared": 9326,
+      "forced": 2903,
+      "expired": 3775,
+      "survivors": 54783,
+      "monster": 35891
+    },
+    "current/team/anna-marco-johnson": {
+      "n": 100001,
+      "rounds": 1178008,
+      "monster": 32625,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 57459,
+      "shared": 9917
+    },
+    "printed/team/anna-marco-johnson": {
+      "n": 100001,
+      "rounds": 1131417,
+      "monster": 35008,
+      "forced": 2990,
+      "expired": 3905,
+      "survivors": 55471,
+      "shared": 9522
+    },
+    "current/team/sofia-anna-marco": {
+      "n": 100000,
+      "rounds": 1167345,
+      "survivors": 55422,
+      "forced": 0,
+      "expired": 0,
+      "monster": 34271,
+      "shared": 10307
+    },
+    "printed/team/sofia-anna-marco": {
+      "n": 100000,
+      "rounds": 1126341,
+      "survivors": 53589,
+      "forced": 2986,
+      "expired": 3754,
+      "monster": 36548,
+      "shared": 9863
+    },
+    "current/team/sofia-william-johnson": {
+      "n": 100000,
+      "rounds": 1081635,
+      "survivors": 54989,
+      "forced": 0,
+      "expired": 0,
+      "shared": 9872,
+      "monster": 35139
+    },
+    "printed/team/sofia-william-johnson": {
+      "n": 100000,
+      "rounds": 1065188,
+      "survivors": 53934,
+      "forced": 1348,
+      "expired": 1896,
+      "shared": 9617,
+      "monster": 36449
+    },
+    "current/keys": {
+      "n": 500000,
+      "rounds": 6161505,
+      "monster": 141048,
+      "forced": 0,
+      "expired": 0,
+      "survivors": 289945,
+      "shared": 69007
+    },
+    "printed/keys": {
+      "n": 500000,
+      "rounds": 5884904,
+      "monster": 158210,
+      "forced": 20515,
+      "expired": 26318,
+      "survivors": 275783,
+      "shared": 66007
+    }
+  }
+}

@@ -195,6 +195,7 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
    if(n&&e.altKey){e.preventDefault();e.stopImmediatePropagation();inspect(n.dataset.room)}
  },true);
  board.inspect43=inspect;
+ board.open44=show;
  tool.onclick=()=>dock.hidden?show():close();
  lesson.onclick=()=>show('course');
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dock.hidden&&!document.querySelector('dialog[open]'))close()});
@@ -211,10 +212,11 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
    const tab=pref.tab,foe=hunt(),group=team(s);
    if(!roomById(room))room=today();
    const pos=today(),people=heroes(s);
-   const tabs=[['room','Осмотр'],['plan','Маршрут'],...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
+   const tabs=[['room','Осмотр'],['plan','Маршрут'],...(!foe&&!s.spectator?[['goals','Побег'],['bag','Рюкзак']]:[]),...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
    tracePath(tab==='plan'?plan43(s,h,pref[h.id]||'s1',movePath,foe,pref.quiet):null);
    let html='<header><b>'+(foe?title[s.killerCharacter]:'Особняк')+'</b>'+button('close','Закрыть ×')+'</header><nav>'+tabs.map(([k,n])=>button(k,n,k===tab)).join('')+'</nav>';
    const rooms=(key,id)=>'<select aria-label="Локация" data-choose="'+key+'">'+options(MANOR.rooms.map(r=>[r.id,name(r.id)]),id)+'</select>';
+   if(tabs.some(([id])=>id===tab))html+=board.pages44?.(tab,s,h,room)||'';
    if(tab==='room'){
      const target=roomById(room);
      const here=s.players.filter(p=>p.position===room&&p.hp!==0&&!p.escaped);
@@ -257,7 +259,7 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
      html+='<h3>'+esc(t.title)+'</h3><p>'+esc(t.goal)+'</p>';
      if(t.result)html+='<b>'+(t.result==='won'?'✓ Выполнено':'Попробуйте ещё раз')+'</b><p>'+button('again','Повторить')+(t.result==='won'&&lessonIds[lessonIds.indexOf(t.id)+1]&&lessonIds.includes(t.id)?button('next','Следующий урок'):'')+'</p>';
    }
-   html+='<footer>'+button('warn','Предупреждения',!!$('#guard29')?.checked)+'</footer>';
+   html+='<footer>'+button('style','Настройки')+button('warn','Предупреждения',!!$('#guard29')?.checked)+'</footer>';
    const scroll=dock.scrollTop;dock.innerHTML=html;dock.scrollTop=scroll;
  }
  dock.onchange=e=>{
@@ -272,6 +274,7 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
  dock.onclick=async e=>{
    const key=e.target.closest('button')?.dataset.op;if(!key)return;
    const s=getState(),h=me();
+   if(key==='style')return $('#style44').click();
    if(key==='close')return close();
    if(key==='home')return inspect(today());
    if(key==='zoom')return inspect(room);

@@ -140,7 +140,7 @@ if(typeof window!=='undefined'){
    if(on!==compact){compact=on;game.classList.toggle('cinema37',on);game.classList.toggle('fold33',on);game.classList.remove('solo33')}
  }
  function fear(){
-   const s=getState(),h=me(),level=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator&&h?.hp&&!h.escaped&&read('fear37',false)&&!still()?Math.min(3,h.fear||0):0;
+   const s=getState(),h=me(),level=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator&&h?.hp&&!h.escaped&&window.fear44!==0&&read('fear37',false)&&!still()?Math.min(3,h.fear||0):0;
    veil.hidden=!level;veil.dataset.level=level;veil.style.setProperty('--fear',level);
    if(level&&level>lastBeat&&!document.hidden&&sound.enabled)sound.play('heartbeat');
    lastBeat=level;

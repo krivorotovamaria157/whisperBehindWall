@@ -108,7 +108,7 @@ async function phase(page, text) {
   watch(survivor); watch(killer);
   const warnings29=[];
   survivor.on('dialog',async dialog=>{
-    if(dialog.type()==='confirm'&&/^(План здания уйдёт|Ключ не занимает|Вы потеряете последнее оружие|Это последние патроны)/.test(dialog.message())){
+    if(dialog.type()==='confirm'&&/^(План здания (?:уйдёт|нужен для выхода через Сад)|Ключ не занимает|Вы потеряете последнее оружие|Это последние патроны)/.test(dialog.message())){
       warnings29.push(dialog.message());
       await dialog.accept();
     }else if(/^(После применения|Амулет будет|Условия побега|Вы пропустите ключ)/.test(dialog.message()))await dialog.accept();
@@ -504,7 +504,17 @@ async function phase(page, text) {
   const alternate = { ...require('../public/content').cards.soul, kind: 'soul', uid: 'browser-alternate' };
   hunter.hand = [sense, vanish, payment, alternate];
   game.killerDeck = pool.filter(card => !hunter.hand.includes(card));
+  // Exercise the one-copy plan warning on every run, regardless of deck order.
+  const planIndex=game.equipmentDeck.findIndex(c=>c.kind==='map');
+  assert.ok(planIndex>=0);
+  game.equipmentDeck.unshift(...game.equipmentDeck.splice(planIndex,1));
   await supply(survivor, game, true); await phase(killer, 'Ход убийцы');
+  assert.ok(warnings29.some(text=>text.startsWith('План здания нужен для выхода через Сад')));
+  await survivor.click('#field43');
+  await survivor.click('#dock43 [data-op=goals]');
+  assert.match(await survivor.innerText('#dock43'),/План недоступен/);
+  assert.equal(await survivor.locator('#dock43 [data-op=track-z5]').count(),0);
+  await survivor.click('#dock43 [data-op=close]');
   assert.equal(await killer.locator('.map-room .killer-token[data-turn]').count(), 1);
   assert.match(await killer.locator('[data-kind="vanish"] .card-reason').first().textContent(), /После двух действий/);
   assert.equal(await killer.locator('[data-kind="sense"] .card-reason').count(), 0);
@@ -685,6 +695,12 @@ async function phase(page, text) {
   await killer.click('[data-action="end-turn"]');
   await phase(survivor, 'Ход выживших');
   await supply(survivor, game);
+  // Wait for the accepted discard on both clients before mutating this scenario.
+  await until(() => game.phase === 'monster','Последняя раздача не завершилась');
+  await phase(killer, 'Ход убийцы');
+  assert.equal(hunter.position,'k2');
+  assert.equal(await killer.locator('.map-room[data-room=k1]').getAttribute('aria-disabled'),'false',
+    JSON.stringify({phase:game.phase,actions:game.killerActions,discard:game.pendingHandDiscard,paused:game.paused,hand:hunter.hand.map(c=>c.kind),status:await killer.innerText('#action-status')}));
   for (const hero of heroes(game)) hero.position = hero === sofia ? 'k1' : 'k3';
   game.killerBonusStrength = 8; sofia.fear = 2;
   await killer.click('[data-room="k1"]'); await until(()=>hunter.position==='k1','Переход убийцы в k1'); await killer.click('[data-action="search"]');

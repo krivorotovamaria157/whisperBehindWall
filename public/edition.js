@@ -174,32 +174,56 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
       menu.lastElementChild.source25=$('#plan32');
       menu.lastElementChild.className='planLink32';
     }
-    button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
+    if(!isMonster()&&!s.spectator){
+     button('Рюкзак',()=>board.open44('bag'));
+     button('Побег',()=>board.open44('goals'));
+   }
+   button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
    button('Закрыть',hideMenu);
    menu.classList.remove('orbit25');
    const choices=Array.from(menu.querySelectorAll('button'));
-   if(anchor.matches('.token')&&choices.length>2&&choices.length<=10&&innerWidth>=500&&innerHeight>=450){
+   menu.classList.remove('small44');
+   if(anchor.matches('.token,[data-place]')&&choices.length>2&&innerWidth>=348&&innerHeight>=382){
      menu.classList.add('orbit25');
-     const ring=choices.slice(0,-2);
-     ring.forEach((b,i)=>{
+     const small=innerWidth<510||innerHeight<450;
+     menu.classList.toggle('small44',small);
+     const items=choices.slice(0,-2),size=small?5:7;
+     let offset=0;
+     const more=document.createElement('button');
+     if(items.length>size)menu.insertBefore(more,choices.at(-2));
+     const arrange=()=>{
+       items.forEach((b,i)=>b.hidden=i<offset||i>=offset+size);
+       const ring=items.slice(offset,offset+size);
+       if(more.isConnected){more.textContent='Ещё · '+(1+offset/size)+'/'+Math.ceil(items.length/size);ring.push(more)}
+       ring.forEach((b,i)=>{
+       b.classList.add("act18");
        const a=2*Math.PI*i/ring.length;
-       b.style.setProperty('--x',Math.round(Math.sin(a)*165)+'px');
-       b.style.setProperty('--y',Math.round(-Math.cos(a)*147)+'px');
-       b.title=b.source25.title||b.textContent;
-     });
+       b.style.setProperty('--x',Math.round(Math.sin(a)*(small?116:165))+'px');
+       b.style.setProperty('--y',Math.round(-Math.cos(a)*(small?123:147))+'px');
+       b.title=b.source25?.title||b.textContent;
+       });
+     };
+     more.onclick=()=>{offset=offset+size>=items.length?0:offset+size;arrange();items[offset].focus({preventScroll:true})};arrange();
      menu.hidden=false;
-     menu.style.left=Math.max(238,Math.min(innerWidth-238,box.left+box.width/2))+'px';
-     menu.style.top=Math.max(202,Math.min(innerHeight-202,box.top+box.height/2))+'px';
+     menu.style.left=Math.max(small?173:238,Math.min(innerWidth-(small?173:238),box.left+box.width/2))+'px';
+     menu.style.top=Math.max(small?182:202,Math.min(innerHeight-(small?182:202),box.top+box.height/2))+'px';
      choices[0].focus({preventScroll:true});return;
    }
    menu.hidden=false;menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,box.right+4))+'px';
    menu.style.top=Math.max(6,Math.min(innerHeight-menu.offsetHeight-6,box.top-22))+'px';
    menu.querySelector('button').focus({preventScroll:true});
  }
+ board.radial44=anchor=>{if(anchor&&!pending()&&!getState()?.spectator)contextMenu(anchor)};
  $('#act-here').onclick=e=>contextMenu(e.currentTarget);
  document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))hideMenu();},true);
  document.addEventListener('keydown',e=>{
    if(!menu.hidden||modal.open){
+     if(!menu.hidden&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.key)){
+       const list=[...menu.querySelectorAll('button:not([hidden])')];
+       const delta=e.shiftKey||['ArrowUp','ArrowLeft'].includes(e.key)?-1:1;
+       list[(list.indexOf(document.activeElement)+delta+list.length)%list.length]?.focus({preventScroll:true});
+       e.preventDefault();
+     }
      if(e.key==='Escape')hideMenu();
      e.stopImmediatePropagation();
    }
