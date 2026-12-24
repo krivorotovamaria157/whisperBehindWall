@@ -2183,10 +2183,11 @@ function setupEdition(socket){
       if(data.decline===true)(signal.declined??=[]).push(player.name);
       else signal.confirmed.push(player.name);
     }else{
-      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit','keys','ammo','quiet','block','request'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
+      if(!roomIds.has(data?.room)||!['go','help','danger','item','repair','meet','exit','keys','ammo','quiet','block','request','search','thanks','yes','wait'].includes(data?.intent))return fail(ack,'Выберите место и команду.');
       const requested=data.intent==='request'&&alive(game).filter(p=>p.controllerId!==player.id).flatMap(p=>p.inventory).find(c=>c.uid===data.item);
       if(data.intent==='request'&&!requested)return fail(ack,'Выберите предмет союзника.');
-      signal={item:requested?requested.name:undefined,id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+20000,confirmed:[]};
+      const reaction=['thanks','yes','wait'].includes(data.intent);
+      signal={item:requested?requested.name:undefined,id:token().slice(0,12),author:player.name,owner:player.id,room:data.room,intent:data.intent,until:now+(reaction?3500:20000),confirmed:[]};
       active.push(signal);
     }
     game.signals=active.slice(-6);

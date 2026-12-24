@@ -195,16 +195,26 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
  }
  analysis.onclick=()=>{
    const s=getState();if(s?.status!=='ended'||!s.report)return;
-   const {heat,danger,saved,leaders,key,notes}=review28(s.report);
-   const max=Math.max(1,...Object.values(heat));
+   const {danger,saved,leaders,key,notes}=review28(s.report);
    const peak=Math.max(0,...Object.values(danger));
    report.innerHTML='<button autofocus>Закрыть</button><h2>Следы партии</h2><p>Командный вклад · '+
      (leaders.length?leaders.map(v=>esc(v.name)).join(', ')+' — '+leaders[0].score:'нет очков')+
      '</p><small>По одному очку за лечение, ремонт, отражённую атаку и работу с баррикадой.</small><p>Защит на последнем здоровье · '+saved+
      '</p><p>Больше всего столкновений · '+(peak?Object.keys(danger).filter(id=>danger[id]===peak).map(id=>roomById(id).name).join(', ')+' ('+peak+')':'не было')+
-     '</p><div class="heat28">'+MANOR.rooms.map(r=>'<span style="left:'+r.x*100+'%;top:'+r.y*100+'%;background:rgba(181,54,24,'+(.18+.82*(heat[r.id]||0)/max)+')">'+r.code+' · '+(heat[r.id]||0)+'</span>').join('')+
-     '</div><small>Все входы в комнаты за партию, включая убийцу</small><h3>Ключевой эпизод</h3><p>'+esc(key?.text||s.endReason)+'</p>'+
+     '</p><div class="layer31"></div><div class="heat28"></div><small class="scale31"></small><h3>Ключевой эпизод</h3><p>'+esc(key?.text||s.endReason)+'</p>'+
+     (s.report.outcome?.missed?.length?'<h3>Пропущенные находки</h3>'+s.report.outcome.missed.map(m=>'<p>Раунд '+m.round+' · '+esc(m.name)+'</p>').join(''):'')+
      (notes.length?'<h3>Другие варианты решений</h3>'+notes.map(n=>'<p>'+esc(n)+'</p>').join(''):'');
+   const layers=report.querySelector('.layer31');
+   for(const [mode,label] of Object.entries({all:'Все',team:'Выжившие',killer:'Убийца',combat:'Столкновения'})){
+     const b=document.createElement('button');layers.append(b);b.textContent=label;b.dataset.reportLayer=mode;
+     b.onclick=()=>{
+       for(const btn of layers.children)btn.setAttribute('aria-pressed',String(btn===b));
+       const counts=reportLayer(s.report,mode),max=Math.max(1,...Object.values(counts));
+       report.querySelector('.heat28').innerHTML=MANOR.rooms.map(r=>'<span style="left:'+r.x*100+'%;top:'+r.y*100+'%;background:rgba('+(mode==='team'?'22,115,98,':'181,54,24,')+(.18+.82*(counts[r.id]||0)/max)+')">'+r.code+' · '+(counts[r.id]||0)+'</span>').join('');
+       report.querySelector('.scale31').textContent=(mode==='combat'?'Всего столкновений':'Входов в комнаты')+' · '+Object.values(counts).reduce((a,v)=>a+v,0);
+     };
+   }
+   layers.firstChild.click();
    report.querySelector('button').onclick=()=>report.close();report.showModal();
  };
  function clear(){

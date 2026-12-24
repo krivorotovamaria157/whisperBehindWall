@@ -253,6 +253,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  function source(e){return proxy.get(e.target.closest('.palmCard24'))||e.target.closest(cardSelector)}
  function cancel(){
    if(drag?.node.isConnected&&!still())drag.node.animate([{translate:'0 -8px'},{translate:'0 0'}],{duration:190});
+   dragHint.hidden=true;unmark();
    drag=null;all('.target24').forEach(n=>n.classList.remove('target24'));
  }
  function fan(){
@@ -309,14 +310,63 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }else if(['search','repair','clear-fear','secret-step','use-special'].includes(node.dataset.action))byRoom(actor.position,()=>node.click());
    return result;
  }
+ const dragHint=document.createElement('div');
+ dragHint.className='drag31';dragHint.hidden=true;document.body.append(dragHint);
+ function unmark(){all('.preview31,.over31').forEach(n=>n.classList.remove('preview31','over31'))}
+ function describeTargets(list){
+   const names=new Set();
+   for(const n of list.keys()){
+     if(n.dataset.room)names.add(room(n.dataset.room).code+' · '+room(n.dataset.room).name);
+     else{
+       const p=getState().players.find(h=>h.id===(n.dataset.hero||n.dataset.teamHero||n.dataset.piece));
+       if(p)names.add(p.characterName);
+     }
+   }
+   return [...names].join(', ');
+ }
+ function inspectTargets(node){
+   if(!node.closest('.inventory-object'))return '';
+   const list=drops(node),names=describeTargets(list);
+   if(names)return 'Цели для применения или передачи сейчас — '+names;
+   const obj=me()?.inventory?.find(c=>c.uid===node.dataset.pointerItem);
+   return obj?.action==='defense'?'Защита доступна при столкновении.':
+     obj?.action==='passive'?'Действует автоматически при выполнении условий.':'Сейчас нет доступных целей.';
+ }
+ function preview(e){
+   if(drag)return;
+   const n=source(e);if(!n||n.contains(e.relatedTarget))return;
+   unmark();drops(n).forEach((_,target)=>target.classList.add('preview31'));
+ }
+ for(const evt of ['pointerover','focusin'])game.addEventListener(evt,preview);
+ for(const evt of ['pointerout','focusout'])game.addEventListener(evt,e=>{
+   if(!drag&&source(e)&&!source(e).contains(e.relatedTarget))unmark();
+ });
  game.addEventListener('dragstart',e=>{
+   unmark();
    const node=source(e);if(!node)return;
    const list=drops(node);if(!list.size){e.preventDefault();return}
    drag={node,list,state:getState()};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Карта');
    list.forEach((_,n)=>n.classList.add('target24'));
+   dragHint.textContent='Перетащите на подсвеченную цель · '+new Set([...list.keys()].map(n=>n.dataset.room||n.dataset.hero||n.dataset.teamHero||n.dataset.piece)).size;
+   dragHint.hidden=false;
+   // Keep the board within reach when the hand starts below the fold.
+   if([...list.keys()].some(n=>n.dataset.room)){
+     const rect=board.getBoundingClientRect();
+     if(rect.top<0||rect.bottom>innerHeight)requestAnimationFrame(()=>{
+       if(drag?.node===node)board.scrollIntoView({block:'center',behavior:'instant'});
+     });
+   }
  });
  function target(e){let n=e.target;while(n&&drag){if(drag.list.has(n))return drag.list.get(n);n=n.parentElement}}
- game.addEventListener('dragover',e=>{if(target(e))e.preventDefault()});
+ game.addEventListener('dragover',e=>{
+   if(!drag)return;
+   const n=e.target.closest('.target24');
+   if(n===drag.over&&drag.over!==undefined){if(n)e.preventDefault();return}
+   drag.over?.classList.remove('over31');drag.over=n;
+   if(!n||!target(e)){dragHint.textContent='Отпустите вне цели для отмены';return}
+   e.preventDefault();n.classList.add('over31');
+   dragHint.textContent='Цель · '+describeTargets(new Map([[n,true]]));
+ });
  game.addEventListener('drop',e=>{
    if(!drag)return;if(e.defaultPrevented){cancel();return}e.preventDefault();
    const fn=target(e),ok=drag.node.isConnected&&drag.state===getState()&&!pending();cancel();if(ok&&fn){toggle(false);fn()}
@@ -469,6 +519,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    clearTimeout(frameTimer);clash.hidden=hint.hidden=true;
  }
  function update(old,s){
+   unmark();if(drag)cancel();
    reportBtn.hidden=!(s.status==='ended'&&s.report?.actors);
    if(s.status!=='playing'){
      clear();
@@ -499,5 +550,5 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }
    return conversation(old,s,events);
  }
- return {update,clear,roomClick};
+ return {update,clear,roomClick,inspectTargets};
 };

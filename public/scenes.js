@@ -1,5 +1,5 @@
 // Presentation only. All live details come from the viewer's own projection.
-window.installScenes = function ({ getState, esc, character, roomById, cardFace, walkFrames, sound }) {
+window.installScenes = function ({ inspectTargets, getState, esc, character, roomById, cardFace, walkFrames, sound }) {
   const $ = s => document.querySelector(s);
   const scene = $('#scene'), dialog = $('#inspection'), speed = $('#scene-speed');
   const times = { off: 0, fast: 1050, normal: 1950, film: 3400 };
@@ -158,8 +158,9 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       obj.kind === 'lantern' ? 'София с фонарём может пройти дополнительно. Проходы соединяют С1 ↔ З2 и С5 ↔ З5.' :
       obj.kind === 'toolbox' ? 'Джонсон устанавливает три шестерёнки вместо двух.' :
       obj.kind === 'map' && !s.crossroads ? 'Тайный выход расположен в Саду (З5).' : '';
+    const targets=inspectTargets(item);
     open(obj.name,cardFace(obj,'',!!owner) + '<p>' + esc(owner ? 'В рюкзаке · ' + owner.characterName : 'Получатель · ' + recipient?.characterName) +
-      '</p>' + (tip ? '<p class="pair-info">' + esc(tip) + '</p>' : ''));
+      '</p>' + (targets?'<p class="pair-info">'+esc(targets)+'</p>':'') + (tip ? '<p class="pair-info">' + esc(tip) + '</p>' : ''));
   });
 
   $('#report-open').onclick = () => window.showMatchReport(getState());

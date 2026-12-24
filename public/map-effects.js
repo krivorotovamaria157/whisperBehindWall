@@ -47,6 +47,18 @@ window.playMapEffects = function (before, next, cues, delays) {
   ];
   const burst = [{opacity:0,transform:'scale(.25)'},{opacity:1,offset:.24},{opacity:0,transform:'scale(1.35)'}];
   const sparks = '<path stroke="#ffe597" stroke-width="3" d="M12 -3l12 -13M14 2l18 -3M11 7l12 9M-6 10l-6 12M-11 0l-15 -4"/>';
+  function scatter(at,wait,metal){
+    if(!document.querySelector('#cinema18')?.checked)return;
+    for(let i=0;i<8;i++){
+      const dx=(i%2?1:-1)*(14+i*4),dy=10+i*3;
+      const chip=metal?'<path stroke="#ffda76" stroke-width="2" d="M0 0l6 1"/>':
+        '<path fill="#d79754" stroke="#432716" d="M-6 0L5 -2L2 2Z"/>';
+      effect(at,'fragment',chip,[{opacity:1,transform:'translate(0,0)'},
+        {opacity:1,transform:'translate('+dx/2+'px,-'+dy+'px) rotate('+i*50+'deg)',offset:.42},
+        {opacity:0,transform:'translate('+dx+'px,32px) rotate('+i*100+'deg)'}],460+i*25,wait,metal);
+    }
+    document.querySelector('#map-frame').animate([{translate:'0 0'},{translate:'-2px 1px'},{translate:'2px -1px'},{translate:'0 0'}],{duration:170,delay:wait});
+  }
   const saw = cues.has('roar');
   if (saw && killer) {
     const blade = effect(killer,'chainsaw',`
@@ -65,6 +77,7 @@ window.playMapEffects = function (before, next, cues, delays) {
         {opacity:0,transform:'translateY(-21px) rotate(-10deg) scale(.85)'}
       ],1280,delay('roar'),true);
     blade.querySelector('.chain').animate([{strokeDashoffset:0},{strokeDashoffset:-48}],{duration:320,iterations:4});
+    scatter(killer,delay('roar')+765,true);
     effect(killer,'sparks',sparks,burst,420,delay('roar')+765,true);
   }
 
@@ -97,6 +110,7 @@ window.playMapEffects = function (before, next, cues, delays) {
         {opacity:1,transform:'translate(-13px,6px) rotate(30deg)',offset:.45},
         {opacity:0,transform:'translate(-21px,0) rotate(5deg)'}
       ],670,delay('axe'));
+    scatter(door,impact,false);
     effect(door,'splinters',sparks,burst,460,impact);
     for (const sign of [-1,1]) {
       const start = 'rotate('+door[2]+'deg) translateX('+sign*12+'px) scaleX(.48)';

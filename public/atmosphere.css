@@ -1,0 +1,45 @@
+.air31{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12}
+.air31>span{position:absolute;translate:-50% -50%;pointer-events:none}
+.lamp31{width:24%;aspect-ratio:1;background:radial-gradient(closest-side,#ffcd691a,#ffc77633,transparent);animation:breathe31 3.8s ease-in-out infinite}
+.beam31{width:32%;background:radial-gradient(closest-side,#fff7aa11,#ffc56652,transparent)}
+.blackout31{width:29%;background:radial-gradient(closest-side,transparent 24%,#10070980 66%,transparent);animation:dim31 1s both}
+@keyframes dim31{0%{opacity:0}23%,49%{opacity:.42}35%,100%{opacity:1}}
+@keyframes breathe31{50%{opacity:.55;scale:.93}}
+.trace31{width:4%;aspect-ratio:1;animation:fade31 3.2s both;filter:drop-shadow(0 1px 2px #100)}
+.trace31.butcher,.hurt31{background:radial-gradient(ellipse at 30% 26%,#ac2920 0 11%,transparent 12%),radial-gradient(ellipse at 64% 65%,#8d1611 0 23%,transparent 24%),radial-gradient(circle at 85% 13%,#d54531 0 5%,transparent 6%)}
+.hurt31{width:10%;aspect-ratio:1;animation:fade31 1s both}
+.trace31.ghost{width:16%;background:radial-gradient(closest-side,#a5ecf1a8,transparent);filter:blur(4px)}
+.trace31.maniac{transform:skew(-22deg);background:repeating-linear-gradient(90deg,transparent 0 23%,#ffd1a5 24% 26%,#540c08 27% 32%)}
+@keyframes fade31{0%{opacity:0;scale:.5}18%,52%{opacity:1}100%{opacity:0;scale:1.55;translate:-42% -80%}}
+.chest31{width:clamp(35px,8%,78px);aspect-ratio:2;background:linear-gradient(#ffda79,#472110 24%,#965c32);border:2px solid #d5aa64;box-shadow:0 -10px 24px #ffc14c;animation:box31 .92s both}
+.chest31 i,.chest31 b{position:absolute;left:-4%;width:108%;height:65%;bottom:100%;border:2px solid #efc575;background:#754321;transform-origin:bottom;animation:lid31 .56s both}
+.chest31 b{left:28%;width:44%;height:130%;background:#ffe5af;animation:find31 .78s both}
+@keyframes box31{0%,100%{opacity:0}20%,70%{opacity:1}}
+@keyframes lid31{to{transform:perspective(70px) rotateX(-135deg)}}
+@keyframes find31{0%,34%{opacity:0}75%,100%{opacity:1;translate:0 -62%;rotate:12deg}}
+.signals31:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;padding-block:4px}
+.signals31 button,.restore31 button,.finale31 button,.layer31 button{padding:6px 10px;font-size:13px;border:1px solid #be995977;border-radius:6px;color:#ffe1a3;background:#132721;cursor:pointer}
+.signals31 button:hover,.signals31 button[aria-pressed=true],.layer31 button[aria-pressed=true]{background:#e8c486;color:#161912}
+.restore31:not([hidden]),.finale31:not([hidden]),.drag31:not([hidden]){position:fixed;left:50%;translate:-50% 0;top:10%;background:#101d19f7;color:#ffe5ae;border:1px solid #c19356;border-radius:10px;padding:12px 18px;z-index:9999;display:flex;gap:12px;align-items:center;width:max-content;max-width:94vw;box-shadow:0 12px 44px #000b}
+.drag31:not([hidden]){pointer-events:none;top:auto;bottom:8%;font-size:14px}
+.finale31:not([hidden]){top:18%;background:linear-gradient(110deg,#090a0d,#441414,#120e10);pointer-events:none;overflow:hidden}
+.finale31 button{pointer-events:auto}
+.sigil31{position:relative;width:66px;flex-shrink:0;height:64px}
+.sigil31 i{display:block;position:absolute;left:42%;height:100%;width:4px;background:linear-gradient(transparent,#ffe7bd,#cf3327);animation:cut31 .65s both;rotate:26deg}
+.sigil31 i:first-child{left:20%}.sigil31 i:last-child{left:64%;animation-delay:.11s}
+.sigil31.ghost i{width:40%;border-radius:50%;background:#a5faff;filter:blur(6px);animation:mist31 1.4s both}
+.sigil31.butcher i{height:28%;width:78%;left:10%;rotate:-35deg;top:34%;border-radius:12px;background:#a49c88;border:3px dashed #250908;animation:saw31 .13s 10 alternate}
+.sigil31.butcher i:not(:first-child){display:none}
+@keyframes saw31{to{translate:5px -5px;rotate:-25deg}}
+@keyframes cut31{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+@keyframes mist31{from{opacity:0;translate:0 50%}50%{opacity:.72}to{opacity:0;translate:-50% -50%}}
+.layer31{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#game .map-room.preview31 .room-edge polygon,#game .map-room.over31 .room-edge polygon{fill:#ffcb5933;stroke:#ffdc89;stroke-width:1.2}
+#game .map-room.over31 .room-edge polygon{fill:#93ffb25c;stroke:#b4ffbf}
+#game :is([data-piece],[data-hero],[data-team-hero]).preview31{outline:2px solid #ffd283;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+body:not(.economy,.still-manor):has(#cinema18:checked) .motion31 .token.wounded:not(.moving-piece){animation:pain31 2.4s ease-in-out infinite}
+body:not(.economy,.still-manor):has(#cinema18:checked) .motion31 .moving-piece.wounded{animation:limp31 .43s infinite}
+@keyframes pain31{50%{scale:1.035;filter:drop-shadow(0 0 3px #be362c)}}
+@keyframes limp31{50%{translate:0 -3px;rotate:-5deg}}
+}

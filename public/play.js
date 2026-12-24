@@ -24,7 +24,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
      if(id==='dock'){if(check.checked)$('.action-panel').append(log);else anchor.after(log)}
    };check.onchange();
  }
- const tools=$('#orders'), names={keys:'Ищем ключи',go:'Иду сюда',help:'Мне нужна помощь',danger:'Здесь опасно',item:'Нужен предмет',repair:'Я ремонтирую',meet:'Встречаемся здесь',exit:'Бежим к выходу'};
+ const tools=$('#orders'), names={search:'Ищи здесь',go:'Иду сюда',help:'Мне нужна помощь',danger:'Здесь опасно',item:'Нужен предмет',repair:'Я ремонтирую',meet:'Встречаемся здесь',exit:'Бежим к выходу'};
  tools.insertAdjacentHTML('afterend','<button id="signal" hidden>Сигнал</button><button id="draft" hidden>Следующий ход</button>');
  $('#map-frame').insertAdjacentHTML('beforebegin','<div id="signals" aria-live="polite"></div><div id="draft-card" hidden></div>');
  const menu=mk('dialog','atlas play-picker',document.body);
@@ -39,7 +39,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
  function ping(id,wheel=false){
    if($('#signal').hidden||!getState())return;
    const items=getState().players.filter(p=>p.role==='survivor'&&p.hp&&!p.escaped&&p.controllerId!==getState().controllerId).flatMap(p=>p.inventory.map(c=>'<option value="'+esc(c.uid)+'">'+esc(p.characterName+' · '+c.name)+'</option>'));
-   const extra={ammo:'Нужны патроны',quiet:'Не шумите',block:'Я поставлю баррикаду',request:'Передайте мне'};
+   const extra={keys:'Ищем ключи',ammo:'Нужны патроны',quiet:'Не шумите',block:'Я поставлю баррикаду',request:'Передайте мне'};
    const commands=wheel?Object.entries(names):Object.entries({...names,...extra}).filter(([k])=>k!=='request'||items.length);
    ask('Сообщить команде','<label>Где<select id="ping-place">'+rooms()+'</select></label><div class="commands">'+commands.map(([k,v])=>'<button data-ping="'+k+'">'+v+'</button>').join('')+'</div>'+(!wheel&&items.length?'<label>Предмет для запроса<select id="ping-item">'+items.join('')+'</select></label>':'')+'<small>'+(wheel?'Другие команды и запрос предмета — в меню «Сигнал». ':'')+'Видно только союзникам в течение 20 секунд.</small>');
    menu.classList.toggle('wheel17',wheel);
@@ -62,14 +62,17 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
  }
  socket.on('map-ping',d=>{
    const s=getState();if(!s||s.status!=='playing'||s.matchId!==d.matchId||isMonster()||s.crossroads)return;
+   const gesture=({thanks:'♡ Спасибо',yes:'✓ Согласен',wait:'Ⅱ Подожди'})[d.intent];
    let line=$('#signal-'+d.id);
    if(!line){
      line=mk('div','signal-line',$('#signals'));line.id='signal-'+d.id;
-     const dot=at(d.room,'signal-dot '+d.intent);dot.textContent=d.intent==='danger'?'!':'◎';
+     const dot=at(d.room,'signal-dot '+d.intent);dot.textContent=gesture?.[0]||({danger:'!',search:'⌕',go:'➜',help:'✚',repair:'⚙'})[d.intent]||'◎';
+      if(gesture&&!reduced())dot.animate([{scale:.4},{scale:1.28,offset:.6},{scale:1}],{duration:380});
      setTimeout(()=>{dot.remove();line.remove()},d.ttl);
      if(!d.own)sound.play('select');
    }
-   line.textContent=d.author+' · '+(names[d.intent]||({quiet:'Не шумите',ammo:'Нужны патроны',block:'Я поставлю баррикаду',request:'Передайте мне · '+d.item})[d.intent])+' · '+roomById(d.room).code+(d.confirmed.length?' · ✓ '+d.confirmed.join(', '):'');
+   if(gesture){line.textContent=d.author+' · '+gesture;return}
+   line.textContent=d.author+' · '+(names[d.intent]||({keys:'Ищем ключи',quiet:'Не шумите',ammo:'Нужны патроны',block:'Я поставлю баррикаду',request:'Передайте мне · '+d.item})[d.intent])+' · '+roomById(d.room).code+(d.confirmed.length?' · ✓ '+d.confirmed.join(', '):'');
    if(d.declined?.length)line.append(' · ✕ '+d.declined.join(', '));
    if(!d.own&&!d.confirmed.includes(s.controllerName)&&!d.declined?.includes(s.controllerName)){
      const b=mk('button','',line);b.textContent='Понял';b.onclick=async()=>{const r=await emit('map-ping',{reply:d.id});if(!r?.ok)toast(r.error)};
@@ -181,7 +184,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
      draft=null;turn=null;menu.close();$('#signals').replaceChildren();all('.signal-dot').forEach(n=>n.remove());document.title=title;
    }
    game.dataset.side=isMonster()?'hunter':'team';
-   $('#signal').hidden=!live||isMonster()||!!s.crossroads;
+   $('#signal').hidden=!live||s.spectator||isMonster()||!!s.crossroads;
    $('#draft').hidden=!live||isMonster()||!me()?.hp||!!me()?.escaped;
    showDraft();if(!live)all('.tactical').forEach(n=>n.remove());if(s.status==='lobby')return;
    journal(s);bag();refresh();
