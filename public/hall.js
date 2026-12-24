@@ -370,6 +370,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }
    return true;
  }
+ const replies28=[["Патронов не хватает","У меня есть запас","Прикройте меня","Держу проход","Слышите шаги","Тихо, я рядом"],["Нужны патроны","Я поделюсь","Мне нужна помощь","Я с тобой","Он совсем близко","Дыши ровнее"],["Чем заряжать будем","Патроны у меня","Сможешь прикрыть","Да, я здесь","Он уже рядом","Без паники"],["Мне нужны патроны","Могу дать патроны","Прикройте спину","Я прикрою","Он близко","Тише, без шума"],["У меня нет патронов","У меня есть патроны","Побудь со мной","Я тебя не брошу","Слышишь, он рядом","Не двигайся"]];
  function conversation(old,s,events){
    if(!old||old.status!=='playing'||old.matchId!==s.matchId||s.spectator||s.editor||document.hidden)return false;
    levels();
@@ -389,13 +390,16 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    const b=partners.find(h=>slot===0?h.inventory?.some(c=>!prior(h).inventory?.some(i=>i.uid===c.uid)):slot===2?prior(h).hp<h.hp:prior(a)?.position!==a.position);
    if(!b||previousLine===a.id+b.id+slot||!$('#talk24').valueAsNumber||!$('#talk22').checked&&!$('#captions22').checked)return false;
    previousLine=a.id+b.id+slot;lastLine=Date.now()+14000;
+   const has=(p,k)=>p.inventory.some(c=>c.kind===k);
+   const variation=slot!==4?null:has(a,'revolver')&&!has(a,'ammo')&&has(b,'ammo')?0:
+     s.killerPosition&&MANOR.neighbors[a.position]?.includes(s.killerPosition)?4:a.hp===1||a.fear?2:null;
    function say(h,j){
      const idx=cast.indexOf(h.character);if(idx<0)return;
-     line.textContent=h.characterName+' · «'+script[idx][j]+'»';line.hidden=!$('#captions22').checked;
+     line.textContent=h.characterName+' · «'+(variation===null?script[idx][j]:replies28[idx][variation+j-slot])+'»';line.hidden=!$('#captions22').checked;
      clearTimeout(lineTimer);
      const advance=()=>{clearTimeout(lineTimer);voice.onended=null;if(j===slot)say(b,j+1);else line.hidden=true};
      if(voice.volume&&$('#talk22').checked){
-       voice.src='/assets/voices/'+h.character+(j+16)+'.wav';
+       voice.src='/assets/voices/'+h.character+(variation===null?j+16:43+variation+j-slot)+'.wav';
        voice.onended=()=>{clearTimeout(lineTimer);lineTimer=setTimeout(advance,340)};
        voice.play().catch(()=>{});
      }

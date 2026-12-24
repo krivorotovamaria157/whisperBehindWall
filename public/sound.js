@@ -511,5 +511,8 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  function proximity(value){
+    if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
+  }
+  return { proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

@@ -124,7 +124,7 @@ const survivorSounds = {
 function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId, teamRoom) {
   if (game.report && game.report.seconds === undefined) {
     const event = { round: game.round, text, step: game.report.routes.length, cue:sound, audience };
-    if (sound === 'combat') event.combat = { ...game.lastCombat };
+    if (sound === 'combat') event.combat = { ...game.lastCombat, room:teamRoom, lastHeart:!!game.lastStand28 };
     game.report.events.push(event);
   }
   // A journal link may expose an allied action or a room already named in public.
@@ -799,6 +799,7 @@ function resolveAttack(game, callback, target, data = {}) {
   pending.targetIds.shift();
   if (pending.targetIds.length) focusHero(game, pending.targetIds[0]);
   result.defended = result.total >= currentStrength; result.strength = currentStrength;
+  game.lastStand28=target.hp===1;
   game.lastCombat = result; game.attackBonus = 0;
   addLog(game, result.defended ? `${target.name} отразил атаку: ${result.total} против ${currentStrength}.` : `${target.name} не отразил атаку: ${result.total} против ${currentStrength}.`, result.defended ? 'good' : 'danger', 'all', 'combat',undefined,target.position);
   if (result.defended) {
@@ -1619,6 +1620,22 @@ io.on('connection', socket => {
     startMatch(game,player,callback);
   });
   // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
+  socket.on('sketch28',(data,ack)=>{
+    const {game,player}=locate(socket);
+    if(!player||player.role!=='survivor'||game.status!=='playing'||game.crossroads||
+        !game.teamCharacters.includes(data?.hero)||!Array.isArray(data.path)||data.path.length>15||
+        data.path.some((r,i)=>!roomIds.has(r)||i&&!neighbors[data.path[i-1]].includes(r)&&!passageExits[data.path[i-1]]?.includes(r))||
+        !['move','search','repair','guard','cancel','request'].includes(data.task)||
+        (data.task==='request'&&!Object.hasOwn(itemCatalog,data.item))||
+        (!data.path.length&&!['request','cancel'].includes(data.task)))
+      return fail(ack,'Проверьте героя и маршрут.');
+    if(Date.now()<(socket.data.sketchAt||0))return fail(ack,'Подождите секунду.');
+    socket.data.sketchAt=Date.now()+850;
+    const message={round:game.round,sender:player.name,hero:data.hero,path:data.path,task:data.task,
+      item:data.task==='request'?itemCatalog[data.item].name:null};
+    for(const u of game.users.values())if(u.role==='survivor'&&u.connected)io.to(u.id).emit('sketch28',message);
+    if(typeof ack==='function')ack({ok:true});
+  });
   socket.on('crew-reminder',(id,ack)=>{
     const {game,player}=locate(socket);
     const target=game?.users.get(id);

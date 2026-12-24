@@ -216,7 +216,10 @@ export function makeStage(board,angle,onLost){
      box(hinge,0x895032,-side*3,0,0,6,.6,8.5);
      ball(hinge,brass,-side*5,-.6,0,.49,.5,.49);return hinge;
    });
-   shelves23.set(r.id,{x,y,doors,open:0});
+   const tray=group(cupboard,0,-2.4,6);
+   box(tray,oak,0,0,0,10,3,.6);
+   for(let j=0;j<3;j++)box(tray,j===1?ivory:brass,j*3-3,0,.72,2,2,.75).rotation.z=j*.32;
+   shelves23.set(r.id,{x,y,doors,open:0,tray});
  }
  const bulbs=Array.from({length:5},(_,i)=>ball(scene,new T.MeshBasicMaterial({color:0x493827}),41+i*3, -51,9,1,1,1));
  const aura=new T.PointLight(0xffa442,0,45,1.8);scene.add(aura);
@@ -348,6 +351,11 @@ export function makeStage(board,angle,onLost){
  const skull24=sections24([[-2.45,.42,.55,-.89],[-2,1.34,1.33,-.55],[-1.42,1.89,1.88,-.24],[-.42,2.25,2.18],[.5,2.34,2.16],[1.56,2.16,2],[2.43,1,1]]);
  const sleeve24=sections24([[-3.4,.84,.83],[-2.85,.94,.93],[-1.3,1.15,1.11],[-.5,1.26,1.25],[.5,1.15,1.1],[1,.47,.47]]);
  const damage24=new Map();
+ let incident,shake;
+ board.addEventListener('impact28',e=>{
+   incident={...e.detail,time:performance.now()};
+   if(incident.room)shake={room:incident.room,time:incident.time};
+ });
  const broken27=new Map(),chase=new T.PerspectiveCamera(48,413/320,.35,500);
  function scars24(){
    for(const g of broken27.values())g.visible=false;
@@ -606,9 +614,31 @@ export function makeStage(board,angle,onLost){
    }else if(id==='butcher'){
      for(const side of [-1,1])box(body,0x513428,side*1.61,-2.1,5,.79,.51,3.2).rotation.y=.3*side;
    }else for(const side of [-1,1])box(detail,brass,side*2.1,-1.42,.59,.4,.4,.51);
+   const trim=group(body),tails=[],fumes=[];
+   if(!phantom){
+     for(const {calf,sign} of limbs){
+       box(trim,coat,sign*1.35,1.56,3.8,.52,.45,5.6).rotation.y=-sign*.19;
+       box(trim,brass,sign*1.62,1.84,2,.74,.34,.69);
+       box(calf,0x211d1a,0,-.55,-4.32,2.18,3.11,.34);
+       for(let j=0;j<3;j++)box(calf,oak,0,-1.02,-2.1-.33*j,1.26,.24,.14).rotation.y=j%2?.18:-.18;
+       const tail=group(trim,sign*1.31,1.29,.35);
+       box(tail,coat,0,0,-1.42,2.5,.65,id==='johnson'?4.7:3.26);tails.push(tail);
+     }
+     if(!killer){
+       box(trim,id==='marco'?0x713028:oak,0,2.24,3,3.14,1.53,id==='marco'?5:3.2);
+       box(trim,0x482d20,0,3.06,3.85,3.26,.44,1.25);
+       box(trim,brass,0,3.39,3.36,.63,.24,.84);
+     }
+   }
+   if(killer){
+     for(let j=0;j<7;j++){
+       const puff=ball(phantom?root:hand,phantom?0x96edff:id==='butcher'?0xd6ac6c:steel,0,0,0,.36,.36,.36);
+       puff.castShadow=false;fumes.push(puff);
+     }
+   }
    const hammer25=group(hand);
    box(hammer25,oak,0,-2,0,.64,5,.64);box(hammer25,steel,0,-4,0,3.4,1.4,1.3);
-   return {curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   return {trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
  let slow=0,sampleStart=0,rendered=0;
@@ -670,7 +700,23 @@ export function makeStage(board,angle,onLost){
      l.pivot.visible=!lite;
    }
    const flicker=breeze?Math.sin(now*6.7)*.09+Math.sin(now*14)*.04:0;
-   const source25=chandeliers[0];
+   const lead=actors.get(state.actingHeroId||state.youId);
+   const source25=lead?chandeliers.reduce((best,c)=>Math.hypot(c.x-lead.x,c.y-lead.y)<Math.hypot(best.x-lead.x,best.y-lead.y)?c:best):chandeliers[0];
+   const danger=Number(board.dataset.danger28||0);
+   lamp25.color.setHex(danger===2?0xff653b:danger?0xff9951:0xffaa52);
+   light.intensity=lite?0:12000*(1+flicker*.52);
+   if(shake){
+     const dt=(time-shake.time)/1000;
+     const r=MANOR.rooms.find(v=>v.id===shake.room);
+     if(r){
+       const g=damage24.get(r.id);
+       const wave=still()||dt>1?0:Math.sin(dt*24)*Math.exp(-dt*4);
+       if(g)g.rotation.z=wave*.64;
+       const shelf=shelves23.get(r.id);
+       if(shelf)shelf.tray.parent.rotation.y=wave*.15;
+     }
+     if(dt>1)shake=null;
+   }
    lamp25.position.set(source25.spill.position.x,source25.spill.position.y,17);
    lamp25.intensity=lite?0:345*(1+flicker)*(1-flash*.5);
    sun.position.x=-90+(breeze?Math.sin(now*.33)*24+flash*83:0);
@@ -920,12 +966,45 @@ export function makeStage(board,angle,onLost){
          f.limbs[0].arm.rotation.x=-1.5;f.body.rotation.x=.39;
        }
      }
+     f.trim.visible=!lite;
+     f.tails.forEach((v,j)=>v.rotation.x=walking?.24+Math.sin(beat+j*Math.PI)*.21:.04*Math.sin(now*2+j));
+     if(walking&&!f.phantom){
+       const limp=p.hp===1?Math.max(0,Math.sin(beat)):.15;
+       f.root.position.z+=.48*Math.abs(Math.cos(beat))-.51*limp;
+       f.body.rotation.y+=Math.sin(beat)*.047+limp*.19;
+       f.head.rotation.y=-limp*.19;
+       if(id==='maniac'){f.limbs[1].arm.rotation.x=.46;f.hand.rotation.x=-1.1}
+       if(id==='butcher'){f.limbs[1].arm.rotation.x=-.48;f.hand.rotation.x=.67}
+     }
+     const age=(time-(incident?.time??-10000))/1000;
+     const fighting=age<1.6&&!still()&&(isHunter||key===incident.target);
+     const force=fighting?Math.sin(Math.PI*Math.min(1,age/.9)):0;
+     if(fighting){
+       if(isHunter){
+         f.limbs[1].arm.rotation.x-=force*(f.phantom?1.31:1.75);
+         f.body.rotation.x+=force*.33;
+         if(id==='butcher')f.hand.rotation.y=.16*Math.sin(now*48);
+       }else{
+         for(const l of f.limbs){l.arm.rotation.x-=force*1.14;l.elbow.rotation.x-=force*.91}
+         f.body.rotation.x-=force*(incident.hit?.75:.22);
+       }
+     }
+     if(id==='butcher'&&!fighting)f.hand.rotation.y=0;
+     f.fumes.forEach((o,j)=>{
+       o.visible=!still()&&!lite&&(striking||fighting||walking||f.phantom);
+       const t=(now*(f.phantom?.61:2.6)+j/7)%1;
+       if(f.phantom)o.position.set(4*Math.sin(j*4+now),4*Math.cos(j*4+now),t*10);
+       else if(id==='butcher')o.position.set(Math.sin(j*51)*t*2,-1+t*3,1+t*4);
+       else o.position.set(.1,-6+t*3,Math.sin(j)*.25);
+       o.scale.setScalar((1-t)*(f.phantom?1.85:id==='butcher'?.49:.27));
+     });
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        light.visible=true;light.position.set(x,-y,15);light.target.position.set(x+32*Math.sin(.28*Math.sin(now*.55)+f.yaw),-y-32*Math.cos(.28*Math.sin(now*.55)+f.yaw),0);
      }
    }
    for(const shelf of shelves23.values()){
      shelf.doors.forEach((hinge,i)=>hinge.rotation.z=(i?1:-1)*shelf.open*1.38);
+     shelf.tray.position.y=-1.35-shelf.open*4;
      shelf.open=0;
    }
    for(const b of rails){
@@ -990,11 +1069,22 @@ export function makeStage(board,angle,onLost){
      }
    }
    const inset=document.getElementById('follow27');
+   const duel=incident&&time-incident.time<1700&&!still()&&!lite&&actors.get(incident.target);
+   if(duel)tracking=duel;
    if(tracking&&inset?.dataset.on==='1'&&document.getElementById('scene-speed').value!=='off'){
      const {x,y,z}=tracking.root.position,a=tracking.yaw,k=tracking.root.scale.x;
      chase.up.set(0,0,1);
      chase.position.set(x-26*k*Math.sin(a),y+26*k*Math.cos(a),z+22*k);
      chase.lookAt(x+4*Math.sin(a),y-4*Math.cos(a),z+6*k);
+     if(duel){
+       const rival=actors.get('killer');
+       const other=rival?.root.position||duel.root.position;
+       const u=(time-incident.time)/1700,cx=(x+other.x)/2,cy=(y+other.y)/2;
+       const angle=Math.atan2(other.y-y,other.x-x)+Math.PI/2+.38*(u-.5);
+       const radius=(32+Math.hypot(other.x-x,other.y-y))*(1-.18*Math.sin(Math.PI*u));
+       chase.position.set(cx+radius*Math.cos(angle),cy+radius*Math.sin(angle),23);
+       chase.lookAt(cx,cy,7);
+     }
      renderer.render(scene,chase);
      const ctx=inset.getContext('2d');
      ctx.clearRect(0,0,inset.width,inset.height);
@@ -1017,7 +1107,7 @@ export function makeStage(board,angle,onLost){
    if(state?.matchId!==s?.matchId){
      for(const b of rails){b.down=null;b.up=null;b.raise25=null}
      for(const f of actors.values())scene.remove(f.root);
-     actors.clear();
+     actors.clear();incident=shake=null;
    }
    state=s;active=!!(s&&on);if(active)scars24();
    if(!active){cancelAnimationFrame(raf);raf=0;renderer.clear()}
