@@ -174,6 +174,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
     clearTimeout(timer); sent?.remove(); signalMark?.remove(); $('#team-message').hidden = true;
   }
   socket.on('team-signal', data => {
+    if(data.plan34||['med34','wall34','look34'].includes(data.kind))return;
     if (getState()?.status !== 'playing' || isMonster() || getState().crossroads) return;
     clearSignal();
     const pos = roomById(data.path.at(-1)), msg = $('#team-message');

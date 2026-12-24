@@ -1,0 +1,84 @@
+#game.screen33>#film34:not([hidden]),#film34:not([hidden]){display:block!important;position:fixed;top:12vh;right:2vw;z-index:49;margin:0;width:clamp(174px,20vw,310px);border:1px solid #d5ab71;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at top,#504033,#0f1716);box-shadow:0 12px 35px #000b;pointer-events:none;animation:open34 .25s ease-out}
+#game.screen33>#film34:not([hidden]){top:auto;bottom:calc(var(--b) + 10px);right:10px;width:min(22vw,260px)}
+#film34[hidden],#notice34[hidden],#epilogue34[hidden]{display:none!important}
+#film34 canvas{width:100%;display:block}
+#caption34{text-align:center;background:#141e1b;color:#f5dbad;padding:7px;font:600 13px system-ui}
+#notice34,#preview34 strong,.signal34 span{position:absolute;background:#152320f5;color:#ffdfa8;border:1px solid #caae75;border-radius:7px;padding:8px 13px;font:600 13px/1.3 system-ui;text-align:center;pointer-events:none;transform:translateX(-50%);box-shadow:0 5px 16px #0008}
+#notice34{position:fixed;top:11vh;left:50%;z-index:101;max-width:90vw}
+#evening34{box-sizing:border-box;background:linear-gradient(145deg,#293830,#0e1816);color:#e6dbc5;border:1px solid #bc9a65;width:min(510px,96vw);max-height:90dvh;overflow:auto;padding:18px;border-radius:13px;font:15px/1.45 system-ui;box-shadow:0 16px 70px #000a}
+#evening34::backdrop{background:#030908bf}
+#evening34 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#evening34 h2,#evening34 h3{margin:0;color:#ffde9e;font-family:Georgia}
+#evening34 label{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #ffffff19}
+#evening34 input{width:20px;height:20px;accent-color:#edc17a}
+#evening34 button,#evening34 select,#options34,#atlas34{font:600 13px system-ui;background:#1a2824;color:#f6deae;border:1px solid #92794d;border-radius:5px;padding:8px;margin:2px;min-height:32px}
+#evening34 button:hover,#evening34 button[aria-pressed=true],#atlas34:hover,#options34:hover{background:#e8c788;color:#221c13}
+#evening34:has(.plan34){width:min(720px,96vw)}
+#evening34:has(.columns34){width:min(1040px,96vw)}
+.columns34{display:grid;grid-template-columns:1.75fr 1fr;gap:16px;margin-top:12px}
+.columns34 article{max-height:54vh;overflow:auto;padding:10px;background:#0b100f8f;border-radius:6px;overflow-wrap:anywhere}
+.columns34 article p{margin:8px 0;font-size:13px}
+.plan34{position:relative;aspect-ratio:413/320;background:linear-gradient(#0b181849,#0b181849),url(/assets/official/manor-board.webp) center/100% 100%;align-self:start;overflow:hidden;border:1px solid #967646;border-radius:9px}
+#evening34 .plan34 button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:4px 6px;font-size:clamp(10px,1.3vw,14px);white-space:nowrap;min-height:25px}
+.plan34 svg,#preview34 svg,.signal34 svg,#preview34,.signal34{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#preview34,.signal34{z-index:42}
+#preview34:empty{display:none}
+.plan34 polyline,#preview34 polyline,.signal34 polyline{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+.signal34 polyline,#preview34 polyline{stroke:#fff4af;stroke-dasharray:6 3}
+.signal34 polyline{stroke:#79ffcd}
+#preview34 text{fill:white;font:bold 10px system-ui;stroke:#201c10;stroke-width:2.5;paint-order:stroke}
+#preview34 strong{bottom:4%;left:50%;width:max-content;max-width:92%}
+#preview34 b{position:absolute;transform:translate(-50%,-145%);border-radius:1em;padding:3px 8px;background:#223831;color:#ffda8b;font:bold 13px system-ui;border:1px solid}
+.signal34 span{max-width:35%;font-size:12px;overflow-wrap:anywhere;color:#acfbe2}
+#game .remind34{border-color:#f6c771!important}
+#game #inventory:has(.inventory-object) .inventory-items{padding:10px;border:2px solid #855b39;outline:1px dashed #d1a56999;outline-offset:-6px;background:radial-gradient(ellipse at top,#432e23,#211911 76%);border-radius:16px 16px 9px 9px;box-shadow:inset 0 5px 12px #0009}
+#game #inventory .comboPiece32{box-shadow:0 0 12px #82d8c33b;outline:1px solid #92d3b5;border-radius:7px}
+#game #inventory .comboPiece32:hover{background:#7ccca322}
+#game #inventory:has(.comboPiece32:hover) .comboPiece32{outline:2px solid #abefdb}
+#game .carried34{opacity:.55}
+#game [data-seat33].target24{outline:2px dashed #c3ecae}
+#game [data-seat33].over31{background:#376b4a!important}
+.discard34{position:fixed!important;pointer-events:none!important;z-index:89;overflow:hidden;border:1px solid #ecc686;border-radius:8px;background:#291e17;color:#ffe9c2}
+.balance34{height:6px;margin:7px 4px;position:relative;background:#693029;border-radius:4px}
+.balance34 i{display:block;height:100%;background:#a4deb6;transform-origin:left}
+.balance34 b{position:absolute;top:-3px;height:12px;border-left:2px solid #ffe7a4}
+#epilogue34{position:relative;isolation:isolate;overflow:hidden;display:grid;gap:4px;padding:13px 10px 13px 56px;margin:8px auto;background:linear-gradient(95deg,#223931,#334d48);color:#ffdfa8;border:1px solid #b7975a;border-radius:8px;text-align:left}
+#epilogue34 i{position:absolute;left:14px;top:calc(50% - 17px);font:28px Georgia}
+#epilogue34 small{color:#ebe0ca}
+#epilogue34.hunt{background:linear-gradient(100deg,#571d1e,#1c1817)}
+#epilogue34.garden{background:linear-gradient(100deg,#1c523a,#162c27)}
+#epilogue34.radio{background:linear-gradient(100deg,#234366,#142531)}
+#epilogue34.solo{background:linear-gradient(100deg,#4c304b,#201926)}
+#epilogue34:after,#epilogue34:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+@media(prefers-reduced-motion:no-preference){
+#game:not(.still34) :is(.action-btn,.inventory-object .item-card,.killer-card):hover:not(:disabled){rotate:1 0 0 var(--pitch34,0deg);transform-style:preserve-3d;translate:0 -3px}
+#game:not(.still34) :is(.action-btn,.inventory-object .item-card,.killer-card):hover:not(:disabled)>span{transform:perspective(360px) rotateY(var(--yaw34,0deg))}
+.balance34 i{animation:roll34 calc(var(--beat)*.78) both}
+#epilogue34.play34:after,#epilogue34.play34:before{background:#60442b;animation:split34 2.4s both}
+#epilogue34.play34:before{animation-direction:normal;scale:-1 1}
+#epilogue34.garden.play34:after,#epilogue34.garden.play34:before{background:repeating-linear-gradient(90deg,#467154,#467154 4px,transparent 4px,transparent 12px)}
+#epilogue34.radio.play34:after,#epilogue34.radio.play34:before{animation:beacon34 1.3s 3 both;background:repeating-radial-gradient(circle at 8% 50%,transparent 0 12px,#83dffc77 13px 15px)}
+#epilogue34.hunt.play34:after,#epilogue34.hunt.play34:before{animation:cut34 2.7s both;background:repeating-linear-gradient(115deg,transparent 0 25px,#b33a28 26px 31px)}
+#epilogue34.solo.play34 i,#epilogue34.plan.play34 i{animation:away34 2.8s both}
+}
+@keyframes open34{from{opacity:0;scale:.89}}
+@keyframes roll34{0%,62%{scale:0 1}80%{scale:.45 1}100%{scale:1}}
+@keyframes split34{from{clip-path:inset(0 50% 0 0)}to{clip-path:inset(0 100% 0 0)}}
+@keyframes beacon34{from{opacity:0;scale:.3}45%{opacity:1}to{scale:1.5;opacity:0}}
+@keyframes cut34{from{clip-path:inset(0 100% 0 0)}50%{clip-path:inset(0)}to{opacity:0}}
+@keyframes away34{from{translate:-35px 20px;opacity:0}to{translate:0;opacity:1}}
+@media(max-width:760px){.columns34{grid-template-columns:1fr}.columns34 article{max-height:none}#film34:not([hidden]){width:132px}#evening34{padding:10px}#evening34 .plan34 button{font-size:10px;padding:2px 3px}}
+
+#cast34{display:flex;gap:6px;justify-content:center;margin-top:8px}
+#cast34 img{width:45px;height:53px;object-fit:cover;object-position:top;border-radius:20px 20px 4px 4px;border:1px solid #d5b579}
+#epilogue34.hunt #cast34 img{width:76px;height:70px}
+#game .inventory-object{position:relative}
+#game #inventory:has(.inventory-object) .inventory-title:before{content:'Рюкзак';display:block;text-align:center;padding:6px 12px;border:1px solid #b68b57;background:linear-gradient(#725138,#36261e);margin:0 auto 7px;width:fit-content;border-radius:16px 16px 3px 3px;letter-spacing:.13em;color:#ffe1ad}
+@media(prefers-reduced-motion:no-preference){
+#epilogue34.play34 #cast34 img{animation:walk34 2.2s var(--delay) both}
+#epilogue34.play34.hunt #cast34 img{animation:loom34 2.6s both}
+#epilogue34.play34.radio #cast34 img{animation:rescue34 2.3s var(--delay) both}
+}
+@keyframes walk34{0%{opacity:0;translate:-65px 20px;scale:.63}55%{translate:3px -4px}100%{opacity:1}}
+@keyframes loom34{0%{opacity:0;scale:1.75;filter:brightness(.2)}65%{filter:brightness(1.6)}}
+@keyframes rescue34{0%{opacity:0}40%{filter:brightness(1.8) sepia(1)}}

@@ -44,7 +44,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     // Keep unrevealed skills grouped in the hunter projection.
     const steps=['Кубики '+diceSum,gear&&((c.skill==null?'Бонус':'Предмет')+' +'+gear),c.skill&&'Навык +'+c.skill,c.shelter&&'Укрытие +'+c.shelter,c.trapBonus&&'Капкан +'+c.trapBonus];
     const breakdown = [c.skill && 'Навык +' + c.skill, c.shelter && 'Укрытие +' + c.shelter,
-      c.trapBonus && 'Капкан +' + c.trapBonus, ...(c.used || [])].filter(Boolean);
+      c.trapBonus && 'Капкан +' + c.trapBonus, ...(c.used || []).map(x=>/патрон/i.test(x)?x+' · израсходованы':x)].filter(Boolean);
     const weapon = c.used?.some(name => /Револьвер/.test(name)) ? 'shot' :
       c.used?.some(name => /меч|топор/i.test(name)) ? 'steel' : '';
     const dice = c.dice.map((v,i) => '<b style="--i:' + i + '">' + v + '</b>').join('');
@@ -54,6 +54,12 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       '</div><div class="sum19">'+steps.filter(Boolean).map((text,i)=>'<span style="--i:'+i+'">'+esc(text)+'</span>').join('')+'</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
     if(target&&!scene.hidden&&scene.classList.contains('duel')){
+      const track=document.createElement('div');track.className='balance34';
+      const bar=document.createElement('i'),threshold=document.createElement('b');
+      const scale=Math.max(1,c.total,c.strength);
+      bar.style.width=100*c.total/scale+'%';threshold.style.left=100*c.strength/scale+'%';
+      track.title='Защита '+c.total+' · атака '+c.strength;
+      track.append(bar,threshold);scene.querySelector('.sum19').after(track);
       const canvas=document.createElement('canvas');canvas.className='arena33';canvas.width=516;canvas.height=400;
       canvas.setAttribute('aria-hidden','true');$('#scene-body').prepend(canvas);
       $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,hero:target.character,killer:killer(s).character,

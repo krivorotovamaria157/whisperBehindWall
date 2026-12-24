@@ -1516,6 +1516,16 @@ test('Маршруты и статистика появляются только
   assert.equal(end.report.events.at(-1).text,end.endReason);
 });
 
+test('Маршрут и просьба о помощи видны только союзникам',async()=>{
+ const m=await match(2),[a,b]=m.survivors,leaks=[];
+ m.killer.on('team-signal',v=>leaks.push(v));
+ const signal=new Promise(resolve=>b.once('team-signal',resolve));
+ const msg={kind:'med34',plan34:true,path:['k2']};
+ assert.ok((await emit(a,'team-signal',{...msg,text:'private'})).ok);
+ assert.deepEqual(await signal,{...msg,sender:m.game.users.get(a.id).name});
+ assert.equal((await emit(m.killer,'team-signal',msg)).ok,false);
+ assert.equal(leaks.length,0);
+});
 test('Планирование не тратит ход, не пересылает произвольный текст и не раскрывается убийце', async () => {
   const m=await match(2), [a,b]=m.survivors;
   const seen=[], leaks=[];

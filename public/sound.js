@@ -3,6 +3,7 @@ window.WhisperSound = (() => {
   'use strict';
   let enabled = localStorage.getItem('whisper-sound') !== 'off';
   let context, master, noise;
+  const surfaces34=new Map();
   const voices = new Set();
 
   let musicEnabled = localStorage.getItem('whisper-music') !== 'off';
@@ -12,7 +13,7 @@ window.WhisperSound = (() => {
   let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
   let musicLevel, effectsLevel, tensionBus;
   function combatMix(active){
-    if(tensionBus&&context)tensionBus.gain.setTargetAtTime(active?.47:1,context.currentTime,active?.13:.63);
+    if(tensionBus&&context)tensionBus.gain.setTargetAtTime(active?.31:1,context.currentTime,active?.09:.74);
   }
   const savedEffects = Number(localStorage.getItem('whisper-effects-volume') ?? 100);
   let effectsVolume = Number.isFinite(savedEffects) ? Math.min(100, Math.max(0, savedEffects)) : 100;
@@ -222,6 +223,10 @@ window.WhisperSound = (() => {
       }
       master = context.createGain();
       effectsLevel = context.createGain();
+      for(const type of ['wood','stone','grass']){
+        fetch('/assets/step34-'+type+'.wav').then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b))
+          .then(b=>surfaces34.set(type,b)).catch(()=>{});
+      }
       effectsLevel.gain.value = effectsVolume / 100;
       effectsLevel.connect(master);
       const limiter = context.createDynamicsCompressor();
@@ -336,6 +341,12 @@ window.WhisperSound = (() => {
     }
     if(effect.startsWith('floor-')){
       const id=effect.slice(6);
+      const sample=surfaces34.get(id.startsWith('z')&&id!=='z3'?'grass':['s3','s2','k1','k2'].includes(id)?'stone':'wood');
+      if(sample&&localStorage.getItem('evening34-foley')!=='0'){
+        const source=context.createBufferSource();
+        source.buffer=sample;source.connect(output);source.start(start);source.onended=()=>source.disconnect();
+        return;
+      }
       if(id[0]==='z'&&id!=='z3'){
         voice('noise',2450,420,.27,.078,0,.03);
         voice('noise',1050,320,.24,.046,.16,.05);

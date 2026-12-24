@@ -133,6 +133,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }
  }
  socket.on('team-signal',d=>{
+   if(d.plan34)return;
    const s=getState();if(!s||s.status!=='playing'||s.crossroads||isMonster()||s.spectator||!room(d?.path?.at(-1)))return;
    if(d.kind==='cancel')signals.delete(d.sender);
    else if(notes[d.kind])signals.set(d.sender,{kind:d.kind,id:d.path.at(-1)});
@@ -289,7 +290,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      const parent=node.closest('.inventory-object');
      for(const n of parent.querySelectorAll('[data-give]:enabled')){
        const id=CSS.escape(n.dataset.recipient);
-       add('[data-team-hero="'+id+'"],.map-room [data-piece="'+id+'"],[data-hero="'+id+'"]',()=>n.click());
+       add('[data-team-hero="'+id+'"],.map-room [data-piece="'+id+'"],[data-hero="'+id+'"],[data-seat33="'+id+'"]',()=>n.click());
      }
      const use=parent.querySelector('[data-item]:enabled');
      if(use){
@@ -299,7 +300,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
        }else if(item?.kind==='bandage'){
           for(const h of s.players.filter(h=>h.role==='survivor'&&h.hp===1&&h.position===actor.position&&!h.escaped)){
             const id=CSS.escape(h.id);
-            add('[data-team-hero="'+id+'"],.map-room [data-piece="'+id+'"],[data-hero="'+id+'"]',()=>doAction('use-item',{itemId:item.uid,targetId:h.id}));
+            add('[data-team-hero="'+id+'"],.map-room [data-piece="'+id+'"],[data-hero="'+id+'"],[data-seat33="'+id+'"]',()=>doAction('use-item',{itemId:item.uid,targetId:h.id}));
           }
           byRoom(actor.position,()=>use.click());
         }else byRoom(actor.position,()=>use.click());

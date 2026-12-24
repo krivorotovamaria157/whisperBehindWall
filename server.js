@@ -186,6 +186,7 @@ function makeNoise(game, roomId, actor, reason) {
   if (actor) record(game, actor, 'noise');
   // Keep the cause off public noise tokens. Even a repeated sound can give a hero away.
   if(!game.simulation&&actor){
+    if(game.report)(game.report.sounds??=[]).push({round:game.round,roomId,actor:actor.id,reason});
     const history=game.teamNoise??=[];
     history.unshift({round:game.round,roomId,actor:actor.id,reason,repeat:game.noises.some(n=>n.roomId===roomId)});
     history.length=Math.min(32,history.length);
@@ -1678,13 +1679,13 @@ io.on('connection', socket => {
     const { game, player } = locate(socket);
     const path = data?.path;
     if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
-        (data?.kind==='door'&&path?.length!==2) || !['door','go','help','danger','ammo','repair','noise','item','meet','reserve','remove','cancel'].includes(data?.kind) ||
+        (data?.kind==='door'&&path?.length!==2) || !['door','go','help','danger','ammo','repair','noise','item','meet','reserve','remove','med34','wall34','look34','cancel'].includes(data?.kind) ||
         !Array.isArray(path) || path.length < 1 || path.length > (data.kind==='go'?15:6) ||
         path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id) && !(data.kind==='go' && passageExits[path[i-1]]?.includes(id)))))
       return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
     if (Date.now() < (socket.data.nextSignal || 0)) return fail(ack, 'Подождите секунду.');
     socket.data.nextSignal = Date.now() + 1000;
-    const message = { sender: player.name, kind: data.kind, path };
+    const message = { sender: player.name, kind: data.kind, path, ...(data.plan34===true?{plan34:true}:{}) };
     for (const user of game.users.values()) {
       if (user.connected && user.role === 'survivor') io.to(user.id).emit('team-signal', message);
     }
@@ -1765,6 +1766,8 @@ function decisionNote(game,h,d){
    const missed=game.supplyChoices.find((c,i)=>i!==Number(d.choice)&&c.kind==='map');
    if(missed)return note('item','При раздаче можно было взять план здания для Сада'+(h.inventory.length>=maxSlots(h)?', заменив предмет в полном рюкзаке.':'.'));
  }
+ if(d.type==='resolve-search'&&!d.keep&&h.pendingSearch?.kind==='map')
+   return note('item','План здания можно было оставить для побега через Сад. Для выхода также нужны ключи.');
  if(d.type==='resolve-search'&&!d.keep&&h.pendingSearch?.kind==='key')
    return note('item','Ключ можно было взять без замены предмета. Он не занимает место.');
  if(d.type==='resolve-attack'){
@@ -1862,10 +1865,12 @@ function performAction(game,player,data,callback){
           const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
           const entry = {round, audience:actor.role==='monster'?'monster':'survivors', step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
           if (data.type==='choose-supply') {
+            entry.loot=true;entry.actor=receiver.id;entry.room=receiver.position;
             entry.discarded=offeredCards.filter(c=>c!==choice).map(c=>c.name);
             entry.offeredMap=offeredCards.some(c=>c.kind==='map');
           }
           if (data.type==='resolve-search' && found) {
+            entry.loot=true;entry.actor=actor.id;entry.room=actor.position;
             entry.found=found.kind;
             if (!data.keep) entry.discarded=[found.name];
           }
@@ -2066,7 +2071,7 @@ function project(game,player,movement){
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));
       outcome.mapOwners=survivors(game).filter(p=>p.inventory.some(c=>c.kind==='map')).map(characterName);
-      view.report = { actors, routes, seconds, events, outcome, fork:branches.finish(game) };
+      view.report = { actors, routes, seconds, events, sounds:game.report.sounds||[], outcome, fork:branches.finish(game) };
     }
     return view;
 }
