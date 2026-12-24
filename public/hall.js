@@ -409,6 +409,8 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  });
  const responses=[["Вот что завалялось","Крепкая штука","Это ещё послужит","В дело пойдёт","Не успел я","Помянем потом","Одним меньше","Держимся за своих","Выстоял","Крепко стою","Не пробил","Удар выдержал","Связка полная","Пятый на месте","Ключи собраны","Все пять здесь","Выход близко","Ещё немного работы","На финишной прямой","Дотянем до двери","Остался рывок"],["Смотрите, целое","Как вовремя","Возьму с собой","Полезная находка","Я опоздал","Уже не помочь","Не уберёг","Как же так","Я в порядке","Только царапина","Меня не задело","Можно выдохнуть","Пятый ключ у нас","Собрали комплект","Пять, всё верно","Больше не ищем ключи","Почти у цели","Дышите ровно","Ещё один шаг","Выберемся вместе","Не отставайте"],["Ух ты, беру","Гляньте сюда","Вот так повезло","Это мне пригодится","Только не это","Мы теряем своих","Какой кошмар","Нас всё меньше","Ушёл от удара","Мимо меня","Ха, обошлось","Вот это поворот","Пять, я проверил","Вот и последний","Все ключи в сборе","Есть пятый","Уже почти там","Давайте быстрее","Рванём к выходу","Налегке до двери","Ещё чуть-чуть"],["Есть зацепка","Беру улику","Нашла кое-что","Это оставим","Мы потеряли бойца","Слишком поздно","Запомним это место","Сомкните ряды","Удар отбит","Защита сработала","Я на ногах","Всё под контролем","Комплект собран","Ключей ровно пять","Последний найден","Связка готова","До выхода немного","Близко, осторожно","Не теряем темп","По плану, вперёд","Почти выбрались"],["Что тут у нас","Ой, нашла","Спрячу пока","Заберу на удачу","Это моя вина","Я не верю","Нам будет вас не хватать","Здесь стало тише","Я цела","Меня пронесло","Отбилась","Даже не верится","У нас все пять","Последний ключик","Пятый, слышите","Все ключи наши","Почти на воле","Я уже вижу выход","Только бы успеть","Скоро домой","Мы так близко"]];
  const rotation=new Map();
+ const short37={"anna":["Ключ!","Мне больно…","Он здесь!","Помощь близко!"],"sofia":["Ключ у меня.","Меня задело.","Назад!","Я слышу сирену."],"william":["Есть ключ!","Я ранен!","Бежим!","За нами едут!"],"marco":["Вот и ключ.","Нужна повязка.","Осторожно!","Нас услышали!"],"johnson":["Нашёл ключ.","Зацепило…","Берегись!","Уже близко."]};
+ const more37=[["Есть находка!","Заберу это.","Механизм ожил.","Ещё шестерёнка!","Нужны патроны.","Спасибо за помощь.","Проход закрыт.","Путь свободен.","Тайный ход!","Уже лучше.","К выходу!","Осталась одна!"],["Что-то есть.","Пригодится.","Почти готово.","Есть контакт!","Патроны есть?","Спасибо, друг.","Доски на месте.","Можно пройти.","Сюда, скорее.","Полегчало.","Пора уходить.","Ещё одна нужна."],["Ого!","Беру с собой.","Заработало!","Так, крутим.","Нужны патроны!","Спасибо тебе!","Закрыто!","Готово, идём!","Тут проход!","Я в порядке.","Бежим к двери!","Ещё одну!"],["Смотри-ка.","Оставлю себе.","Сигнал пошёл.","Всё по плану.","Дайте патроны.","Спасибо.","Здесь не пройдут.","Проход открыт.","За мной.","Стало легче.","На выход!","Осталась одна."],["Нашла!","Это мне нужно.","Нас услышат!","Вроде держится.","Где патроны?","Ты меня спас!","Я закрыла.","Теперь пройдём.","Тайная дверь!","Уже не болит.","К двери, живо!","Последняя осталась!"]];
  function react(old,s,events){
    if(old.editor||isMonster()||s.crossroads||s.pendingAttack||s.status!=='playing'||!$('#talk24').valueAsNumber||
      !$('#talk22').checked&&!$('#captions22').checked)return false;
@@ -419,18 +421,29 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    const keys=s.keysFound>=s.keysRequired&&old.keysFound<s.keysRequired;
    const close=s.radio?.progress>=4&&old.radio?.progress<4||s.radio?.countdown===1&&old.radio?.countdown!==1;
    const find=old.pendingSearch&&!s.pendingSearch&&alive.find(p=>p.inventory.some(c=>c.uid===old.pendingSearch.uid));
-   if(!lost&&!defended&&!keys&&!close&&(!find||lastLine>Date.now()))return false;
-   const h=(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||find||alive.find(p=>p.id===old.youId)||alive[0];
+   if(lastLine>Date.now()||document.hidden||s.spectator)return false;
+   const gain=alive.find(p=>p.inventory?.some(c=>['map','ammo'].includes(c.kind)&&!before(p)?.inventory?.some(a=>a.uid===c.uid)));
+   const key=s.keysFound>old.keysFound,radio=s.radio?.complete&&!old.radio?.complete;
+   if(!lost&&!defended&&!keys&&!close&&!find&&!gain&&!key&&!radio)return false;
+   const h=(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||gain||find||alive.find(p=>p.id===old.youId)||alive[0];
    const i=cast.indexOf(h?.character);if(i<0)return false;
    const start=lost?4:defended?8:keys?12:close?16:0;
    const k=i+'-'+start,slot=rotation.get(k)??Math.floor(Math.random()*(start===16?5:4));
    rotation.set(k,(slot+1)%(start===16?5:4));
    clearTimeout(lineTimer);voice.onended=null;voice.pause();lastLine=Date.now()+5500;
-   line.textContent=h.characterName+' · «'+responses[i][start+slot]+'»';
+   let clip=22+start+slot,caption=responses[i][start+slot];
+   const event=lost||defended||keys?'':radio?'signal':s.radio?.countdown===1&&close?'last':key?'key':gain?'gear':'';
+   if(event){
+     const choices={key:[0,4],gear:[5,4,22,25],signal:[3,7],last:[3,38,42]}[event];
+     const tag=h.character+event,j=rotation.get(tag)||0;
+     clip=choices[j];rotation.set(tag,(j+1)%choices.length);
+     caption=clip<4?short37[h.character][clip]:clip<16?more37[i][clip-4]:responses[i][clip-22];
+   }
+   line.textContent=h.characterName+' · «'+caption+'»';
    line.hidden=!$('#captions22').checked;
    lineTimer=setTimeout(()=>line.hidden=true,3200);
    if(voice.volume&&$('#talk22').checked){
-     voice.src='/assets/voices/'+h.character+(22+start+slot)+'.wav';
+     voice.src='/assets/voices/'+h.character+clip+'.wav';
      voice.play().catch(()=>{});
    }
    return true;

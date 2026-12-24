@@ -626,6 +626,13 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
     focusHero(game, target.id);
     return;
   }
+  if(game.report){
+    const actor=game.report.actors.find(a=>a.id===target.id);
+    const hunter=game.report.actors.find(a=>a.id==='killer');
+    const damage=Math.min(target.hp,amount);
+    if(actor)actor.damageTaken=(actor.damageTaken||0)+damage;
+    if(hunter&&source!=='panic')hunter.damageDealt=(hunter.damageDealt||0)+damage;
+  }
   target.hp = Math.max(0, target.hp - amount);
   markFloor(game,target.position,'blood');
   addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound',undefined,target.position);
@@ -1888,7 +1895,7 @@ function performAction(game,player,data,callback){
           }
         }
       }
-      if(result?.ok&&used36&&game.report?.events[event36])game.report.events[event36].spent36=used36;
+      if(result?.ok&&used36&&game.report?.events[event36])Object.assign(game.report.events[event36],{spent36:used36,user37:actor.id});
       if(result?.ok&&review&&game.report?.events[review.step])game.report.events[review.step].review=review;
       if (typeof reply === 'function') reply(result);
     };

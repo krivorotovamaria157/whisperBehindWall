@@ -109,7 +109,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
     '<article><h3>'+steps+' / '+max+' шагов</h3><ol>'+route.map((id,i)=>'<li>'+roomById(id).name+(i===3&&!s.flare?' ▲':'')+'</li>').join('')+'</ol>'+
     '<p class="status35">'+(summary.noise?'▲ Шум · '+roomById(end).code:'Без шума')+'</p>'+
     (blocked.length?'<p>Закрытые двери · '+blocked.map(id=>roomById(id).code).join(', ')+'</p>':'')+
-    summary.warnings.map(x=>'<p>'+esc(x)+'</p>').join('')+
+    window.threat37(s,h,route)+summary.warnings.map(x=>'<p>'+esc(x)+'</p>').join('')+
     (choices.length?'<h3>Другие пути</h3>'+choices.map((p,i)=>'<button data-alt="'+i+'">'+names(p)+'</button>').join(''):'')+
     '<p>'+(enabled?'Выберите соседнюю комнату. Нажмите на пройденную, чтобы вернуться.':'Только просмотр. Для движения нужен свободный основной ход.')+'</p>'+
     '<button id="undo35" '+(!steps?'disabled':'')+'>Назад</button><button id="go35" '+(!enabled||!steps&&!will?'disabled':'')+'>'+(steps?'Идти':'Остаться')+'</button></article></section>');
@@ -154,9 +154,11 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
     (adjacent.length?'<p>Движение и поиск · '+adjacent.map(id=>roomById(id).code).join(', ')+'</p>':'')+
     '<p>Нажмите на комнату, чтобы отметить личную догадку.</p><strong>Версия · '+(pin?roomById(pin).name:'—')+'</strong>'+
     '<h3>Слышимый шум</h3>'+(history.slice(-7).reverse().map(v=>'<p>Р'+v.round+' · '+roomById(v.id).name+'</p>').join('')||'Пока тихо')+'</article></section>'+
+    window.compare37(s,moves,cardRestriction)+
     '<h3>Карты · цена в сбросах</h3>'+moves.map(c=>'<p>'+esc(c.name)+' · '+(c.cost||0)+' · '+esc(cardRestriction(c)||'Проверьте цель')+'</p>').join('')+
     '<h3>Сочетания по цене и фазам</h3><p>Для полного хода без столкновения. Учитывайте требования карт к целям.</p>'+
     ([...new Set(combos.map(([a,b])=>esc(a.name)+' → '+esc(b.name)+' · сброс '+((a.cost||0)+(b.cost||0))))].map(t=>'<p>'+t+'</p>').join('')||'Нет пары с доступной оплатой'));
+   window.waves37(pane,history,moves);
    pane.querySelectorAll('[data-room35]').forEach(n=>n.onclick=()=>{pin=pin===n.dataset.room35?'':n.dataset.room35;hunt()});
  }
 
@@ -172,6 +174,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    '<label><input id="warn35" type="checkbox" '+($('#guard29').checked?'checked':'')+'> Предупреждать о потере предметов и возможности побега</label>'+
    '<label><input id="clips35" type="checkbox" '+(localStorage.getItem('clips35')!=='0'?'checked':'')+'> Показывать важные события</label>'+
    '<p><button id="camera35">Камера и командные отметки</button><button id="layout35">'+(game.classList.contains('screen33')?'Все панели':'Весь экран')+'</button><button id="leave35">Покинуть игру</button></p>');
+   window.options37(pane);
    for(const n of pane.querySelectorAll('[data-volume]'))n.oninput=()=>{
      const src=$('#'+n.dataset.volume);src.value=n.value;src.dispatchEvent(new Event('input',{bubbles:true}));
      n.nextElementSibling.textContent=n.value+'%';

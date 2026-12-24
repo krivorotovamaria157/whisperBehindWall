@@ -16,7 +16,7 @@ for(let level=1;level<=3;level++){
  cases.push({hunter,team,plans,difficulty,crossroads,level,flags});
 }
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
-const count=100000, workers=5;
+const count=200000, workers=5;
 const items={};
 if(isMainThread){
  Promise.all(Array.from({length:workers},(_,i)=>new Promise((resolve,reject)=>{
@@ -45,7 +45,7 @@ for(let i=workerData;i<count;i+=workers){
  let r=simulate(opts),stopped=0;
  // Replay the same configuration for each capped attempt, retaining its count separately.
  while(r.error==='limit'&&stopped<50){stopped++;r=simulate(opts)}
- if(i%1000===0)console.log(i+1,'games',errors);
+ if(i%10000===0)console.log(i+1,'games',errors);
  longest=Math.max(longest,r.round);
  total++;
  if(r.error){console.log('unfinished scenario',opts,r.round,r.steps,r.error);errors[r.error]=(errors[r.error]||0)+1;}

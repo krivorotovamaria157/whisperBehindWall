@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -541,7 +541,7 @@
 
   // The garden has three open borders, separate from the barricadable doors.
   const gardenCrossings = { 'z1|z2':[160,284], 'z2|z3':[257,283], 'z3|z5':[365,213] };
-  function walkFrames(route, start, end, sx, sy) {
+  function walkFrames(route, start, end, sx, sy, obstacles) {
     const points = [start];
     const frames = [];
     let elapsed = 0;
@@ -557,7 +557,15 @@
       const stop = i === route.length - 1 ? end : [room.x * 413, room.y * 320];
       const last = points[points.length - 1];
       for (const [from,to] of [[last,gate],[gate,stop]]) {
-        elapsed += Math.max(170, Math.min(420, Math.hypot(to[0]-from[0], to[1]-from[1])*5));
+        const bend=obstacles&&window.bend37(from,to,obstacles);
+        if(bend){
+          const ms=Math.min(440,Math.max(200,Math.hypot(to[0]-from[0],to[1]-from[1])*5+60));
+          for(const t of [.25,.5,.75]){
+            const q=[0,1].map(j=>(1-t)**2*from[j]+2*(1-t)*t*bend[j]+t*t*to[j]);
+            elapsed+=ms/4;frame(q);points.push(q);
+          }
+          elapsed+=ms/4;
+        }else elapsed += Math.max(170, Math.min(420, Math.hypot(to[0]-from[0], to[1]-from[1])*5));
         frame(to);
         points.push(to.slice(0,2));
         if (to === gate) { frames.at(-1).gate=points.length-1; elapsed += 65; frame(to); }
@@ -683,7 +691,8 @@
       if (Math.hypot(dx,dy) < 1) continue;
       const route = movement?.piece === id ? movement.route : null;
       const walking = route && route[0] === from.room && route[route.length-1] === destination
-        ? walkFrames(route, from.point, end, sx, sy) : null;
+        ? walkFrames(route, from.point, end, sx, sy,id==='killer'&&state.killerCharacter==='ghost'?null:
+          [...previous].filter(([key])=>key!==id).map(([,p])=>p.point)) : null;
       const copy = piece.cloneNode(true);
       copy.classList.add('moving-piece');
       copy.dataset.destination = destination;
@@ -1085,7 +1094,7 @@
       const kind=me()?.inventory?.find(c=>c.uid===type.split(':')[1])?.kind;
       tile=({ammo:12,revolver:12,axe:4,lantern:8,herb:5,toolbox:2,barricade:3})[kind]??tile;
     }
-    const artwork='<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
+    const artwork=window.etch37(action)||'<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
     if(!isMonster()&&['move','search','repair','clear-fear','use-special','unbarricade'].includes(action)){
       if(options.disabled&&me()?.acted)detail='Основное действие потрачено';
       else if(options.disabled&&action==='repair'&&state.radio.complete)detail='Передатчик уже работает';
@@ -1810,7 +1819,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2016,5 +2025,6 @@
   const evening=window.installEvening({getState:()=>state,me,esc,isMonster,socket,roomById,movePath,reachableRooms,toast,sound});
   const tactics=window.installTactics({getState:()=>state,me,isMonster,esc,roomById,canAct,pending:()=>pendingAction,doAction,cardRestriction,character,sound});
   const detail36=window.installDetail36({getState:()=>state,me,isMonster,roomById,drops:hall.drops,sound,esc,character,closeup:evening.closeup});
+  const immersive=window.installImmersive({getState:()=>state,me,isMonster,esc,roomById,sound,reachableRooms});
   updateSoundButton(); renderConnections();
 })();

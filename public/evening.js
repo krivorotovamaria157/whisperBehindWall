@@ -232,6 +232,7 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
  function end(s){
    replay.hidden=!s.report;
    const k=ending34(s);
+   window.finale37?.(k,s);
    const [label,icon]={hunt:[s.killerName+' остаётся в особняке','☠'],radio:['Сигнал принят · спасение','◉'],garden:['Потайной выход открыт','⚿'],door:['Двери Холла открыты','⚿'],solo:['На распутье · судьбы героев','↗'],plan:['Эвакуация','✦'],leave:['Партия прервана','']}[k];
    epilogue.hidden=k==='leave';epilogue.className=k;
    epilogue.innerHTML='<i>'+icon+'</i><strong>'+esc(label)+'</strong><small>'+esc(s.players.filter(p=>p.role==='survivor').map(p=>p.characterName.split(' ')[0]+' · '+(p.escaped?'сбежал':p.hp?roomById(p.position)?.code||'жив':'погиб')).join(' / '))+'</small>';

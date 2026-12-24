@@ -87,7 +87,7 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    if(!on){stage?.(null,false);return}
    try{
      if(!stage){
-       loading??=import('/stage.mjs?v=20').then(m=>m.makeStage(board,angle,fallback));
+       loading??=import('/stage.mjs?v=21').then(m=>m.makeStage(board,angle,fallback));
        stage=await loading;
      }
      stage(getState(),stageOn());
