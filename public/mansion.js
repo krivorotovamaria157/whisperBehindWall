@@ -84,11 +84,20 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const r=s.radio;
    open('Передатчик · Гостиная', '<div id="engine22" class="'+(r.complete?'running':'')+'">'+
      Array.from({length:5},(_,i)=>gear(i,i<r.progress)).join('')+'</div><p>'+(r.complete?'Сигнал принят · раундов до спасения '+r.countdown:'Установлено '+r.progress+' / 5 · '+(r.repairedThisRound?'В этом раунде ремонт уже выполнен':'Один ремонт за раунд'))+'</p><div id="wire22"></div>');
+   const parts=['Источник питания','Контур','Усилитель','Антенна','Передача'];
+   $('#engine22').insertAdjacentHTML('afterend','<section id="receiver40"><div aria-hidden="true">'+Array.from({length:42},(_,i)=>'<i style="--amp:'+Math.round(4+Math.abs(Math.sin(i*1.41))*Math.max(3,r.progress*5))+'px;--delay:-'+(i%8)*.1+'s"></i>').join('')+'</div><ol>'+parts.map((n,i)=>'<li class="'+(i<r.progress?'wired':'')+'">'+(i<r.progress?'✓ ':'○ ')+n+'</li>').join('')+'</ol><output></output></section>');
+   const status40=$('#receiver40 output');
+   status40.textContent=r.complete?'Сигнал принят · до помощи '+r.countdown+' р.':'Следующий этап · '+parts[r.progress];
    for(const node of document.querySelectorAll('#actions [data-action="repair"]:enabled,#inventory [data-item]:enabled')){
      const c=me()?.inventory?.find(c=>c.uid===node.dataset.item);
      if(c?.kind!=='toolbox'&&node.dataset.action!=='repair')continue;
      const b=document.createElement('button');
      b.textContent=(c?'Ящик с инструментами':'Починить')+' · +'+(repair19(s,me(),!!c)-r.progress)+' ⚙'+(s.flare?'':' · ▲ Шум');
+     b.onfocus=b.onmouseenter=()=>{
+       const count=repair19(s,me(),!!c);
+       $('#receiver40').querySelectorAll('li').forEach((el,i)=>el.classList.toggle('predicted',i>=r.progress&&i<count));
+       status40.textContent='После ремонта · '+count+'/5'+(count===5?' · сигнал уйдёт сразу':'');
+     };
      b.onclick=()=>{dlg.close();if(node.isConnected&&!node.disabled)node.click()};
      $('#wire22').append(b);
    }
@@ -267,6 +276,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    for(const h of s.players.filter(h=>h.role==='survivor'&&h.position)){
      const prior=old.players.find(p=>p.id===h.id);if(!prior)continue;
      if(h.hp>prior.hp)item(h.id,'wrap');
+     if(prior.inventory?.some(c=>c.kind==='bandage'&&!h.inventory?.some(i=>i.uid===c.uid))&&s.players.some(v=>v.hp>old.players.find(b=>b.id===v.id)?.hp))item(h.id,'medic');
      if(events.some(e=>e.sound==='adrenaline'&&e.actorId===h.id)||prior.inventory?.some(c=>c.kind==='adrenaline'&&!h.inventory?.some(v=>v.uid===c.uid))&&!events.some(e=>e.sound==='exchange')&&prior.position!==h.position){item(h.id,'heart');sound.play('heartbeat')}
      if(prior.position!==h.position&&events.some(e=>e.sound==='secret-step'))item(h.id,'lamp');
    }

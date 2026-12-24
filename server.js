@@ -962,7 +962,7 @@ function useSurvivorItem(game, player, data, callback) {
     game.flare = true; game.noises = [];
   } else if (card.kind === 'whiskey') {
     if (!(neighbors[player.position] || []).includes(data.roomId)) return fail(callback, 'Выберите соседнюю локацию для шума.');
-    makeNoise(game, data.roomId, player, 'Бутылка виски');
+    makeNoise(game, data.roomId, player, 'Бутылка виски');markFloor(game,data.roomId,'glass');
   } else if (card.kind === 'barricade') {
     const result = placeBarricade(game, player.position, data.roomId, 'survivors', [...(data.relocateEdges || [])]); if (!result.ok) return fail(callback, result.error);
   } else if (card.kind === 'trap') {
@@ -1117,7 +1117,7 @@ function handleSurvivorAction(game, player, data, callback) {
     if (!target || target.id === player.id || target.position !== player.position) return fail(callback, 'Обмен возможен только с жертвой в той же локации.');
     if (!card) return fail(callback, 'Предмет не найден.');
     if (target.inventory.length >= maxSlots(target)) return fail(callback, 'Инвентарь получателя полон.');
-    removeItem(player, card.uid); target.inventory.push(card);
+    removeItem(player, card.uid); target.inventory.push(card);record(game,player,'gifts');
     if (typeof callback === 'function') callback({ ok: true, message: `${card.name} передан: ${target.name}.` });
     return;
   }

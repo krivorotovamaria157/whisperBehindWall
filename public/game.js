@@ -790,7 +790,7 @@
   const routeList = $('#route-list');
   let guideTarget;
   function clearMoveGuide() {
-    guideTarget = null; house.clear();
+    guideTarget = null; $('#manor-map').walk40=null; house.clear();
     $('.move-guide')?.remove();
   }
   function guideMove(event) {
@@ -804,7 +804,7 @@
     if (!routeList.querySelector('[data-move-to="' + id + '"]')) return;
     guideTarget = target;
     const path=movePath(currentPosition(), id, 3, isMonster());
-    drawPath(path,'move-guide');house.preview(path);
+    drawPath(path,'move-guide');house.preview(path);$('#manor-map').walk40=path;
   }
   for (const parent of [routeList, $('#map-rooms')]) {
     for (const type of ['pointermove','pointerout','focusin','focusout']) parent.addEventListener(type, guideMove);

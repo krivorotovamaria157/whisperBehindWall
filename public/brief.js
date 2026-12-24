@@ -79,6 +79,16 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    }
  };
  const issue=(s,h)=>({id:h.id,path:[h.position],type:'move'});
+ window.mapPlan40=id=>{
+   const s=getState();if(!coop(s))return;
+   const roster=heroes(s).filter(h=>!h.acted);
+   const choices=roster.map(h=>({h,path:movePath(h.position,id,h.character==='william'?3:2)})).filter(a=>a.path.length);
+   const selected=choices.find(a=>!s.controlledIds.includes(a.h.id))||choices[0];
+   if(!selected)return toast('Никто из свободных героев не достанет до этой комнаты за ход.');
+   const {h,path}=selected;
+   const type=path.length>1?'move':id==='s1'&&!s.radio.complete?'repair':roomById(id).search?'search':'give';
+   rows=[{id:h.id,path,type}];reaction=id;plan();
+ };
  function plan(){
    const s=getState();if(!coop(s))return;
    const roster=heroes(s),free=roster.filter(h=>!h.acted);
@@ -91,7 +101,7 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
     rows.map((r,i)=>{
      const h=roster.find(a=>a.id===r.id);if(!h)return '';
      const choices=MANOR.rooms.map(a=>[a.id,movePath(h.position,a.id,h.character==='william'?3:2)]).filter(([,p])=>p.length);
-     return '<section data-row="'+i+'"><strong>'+esc(who(r.id))+'</strong> <button data-up '+(i?'':'disabled')+'>↑</button><button data-down '+(i===rows.length-1?'disabled':'')+'>↓</button><button data-remove>Убрать</button><div><select aria-label="Действие" data-verb>'+opts(Object.entries(verbs38),r.type)+'</select>'+
+     return '<section data-row="'+i+'"><select aria-label="Исполнитель" data-actor40>'+opts(free.filter(a=>a.id===r.id||!rows.some(x=>x.id===a.id)).map(a=>[a.id,who(a.id)]),r.id)+'</select> <button data-up '+(i?'':'disabled')+'>↑</button><button data-down '+(i===rows.length-1?'disabled':'')+'>↓</button><button data-remove>Убрать</button><div><select aria-label="Действие" data-verb>'+opts(Object.entries(verbs38),r.type)+'</select>'+
        (r.type==='move'?'<select aria-label="Назначение" data-dest>'+opts(choices.map(([id,path])=>[id,roomById(id).name+' · '+path.map(code).join(' → ')]),r.path.at(-1))+'</select>':r.type==='give'?'<select aria-label="Предмет" data-item38>'+opts([['','Предмет'],...h.inventory.map(c=>[c.uid,c.name])],r.item)+'</select><select aria-label="Получатель" data-to>'+opts([['','Кому'],...names.filter(([id])=>id!==h.id)],r.to)+'</select>':'')+'</div><small>'+messages[i]+'</small></section>';
     }).join('')+free.filter(h=>!rows.some(r=>r.id===h.id)).map(h=>'<button data-add="'+h.id+'">+ '+esc(h.characterName)+'</button>').join('')+
     '<p><button id="send38" '+(!rows.length?'disabled':'')+'>Предложить команде</button> <output id="status38"></output></p><hr><select id="place38" aria-label="Отметка">'+opts(MANOR.rooms.map(r=>[r.id,r.code+' · '+r.name]),reaction)+'</select>'+[['danger','Опасно'],['go','Иду сюда'],['help','Нужна помощь']].map(([k,v])=>'<button data-react="'+k+'">'+v+'</button>').join(''),'plan');
@@ -104,6 +114,11 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
        if(!rows.length){modal.close();return}plan();
      };
      el.onchange=({target:n})=>{
+       if(n.hasAttribute('data-actor40')){
+         const actor=free.find(a=>a.id===n.value);
+         const path=movePath(actor.position,r.path.at(-1),actor.character==='william'?3:2);
+         rows[i]=path.length>1?{id:actor.id,path,type:'move'}:issue(s,actor);
+       }
        if(n.hasAttribute('data-verb'))rows[i]={...issue(s,h),type:n.value};
        if(n.hasAttribute('data-dest'))r.path=movePath(h.position,n.value,h.character==='william'?3:2);
        if(n.hasAttribute('data-item38'))r.item=n.value;
@@ -223,6 +238,7 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    const box=document.createElement('section');box.id='director38';
    $('#view25').after(box);
    box.innerHTML='<select id="track38" aria-label="Герой повтора">'+opts([['','Все герои'],...actors.map(a=>[a.id,a.name])],'')+'</select><button id="next38">Следующий ход героя</button><button id="gate38">Окно побега</button><button id="export38">Скачать повтор</button><small id="trace38"></small>';
+   window.film40(box,report,frames);
    const track=$('#track38'),side=$('#side25'),slider=$('#replay-step');
    const jump=fn=>{
      const indices=frames.flatMap((f,i)=>fn(f,report.events[i])?[i+1]:[]);
@@ -272,7 +288,11 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    if(role==='ghost'){seq[0].filter='blur(12px)';seq[1].filter='blur(0)';seq[3].filter='blur(10px)'}
    if(role==='maniac'){seq[1].transform='rotate(-10deg) scale(1.13)';seq[2].transform='rotate(3deg)'}
    if(role==='butcher'){seq[1].transform='translateY(15px) scale(1.08,.96)';seq[2].transform='translateY(0)'}
-   if(reverse){seq.reverse();seq[1].offset=.28;seq[2].offset=.56}
+   pile.classList.toggle('discard40',reverse);
+   if(reverse){
+     seq.reverse();seq[1].offset=.28;seq[2].offset=.56;
+     seq[3]={transform:'translate('+Math.round(innerWidth*.33)+'px,'+Math.round(innerHeight*.43)+'px) rotate(24deg) rotateY(165deg) scale(.38)',opacity:0};
+   }
    pile.animate(seq,{duration:1100,fill:'both'});cleanup=setTimeout(()=>pile.hidden=true,1120);
  }
  function flat(){if(held){held.style.removeProperty('rotate');held.style.removeProperty('--light38');held=null}}
@@ -293,7 +313,9 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    else if(modal.open&&mode==='rules')rules();
    syncView();mood(s);
    if(old?.status!=='playing'||old.matchId!==s.matchId||s.paused||still())return;
-   if(s.pendingSearch&&s.pendingSearch.uid!==old.pendingSearch?.uid)ticket(s.pendingSearch.name,'search');
+   const used40=!isMonster()&&!s.crossroads&&old.players.flatMap(p=>p.inventory||[]).find(c=>!s.players.some(p=>p.inventory?.some(v=>v.uid===c.uid)));
+   if(used40&&!s.pendingSearch&&!s.lastCombat?.used?.includes(used40.name))ticket(used40.name,'gear',true);
+   else if(s.pendingSearch&&s.pendingSearch.uid!==old.pendingSearch?.uid)ticket(s.pendingSearch.name,'search');
    else if(s.supplyChoices?.length&&!old.supplyChoices?.length&&!isMonster())ticket('Экипировка × '+s.supplyChoices.length,'gear');
    else if(isMonster()){
      const added=s.hand?.find(c=>!old.hand?.some(a=>a.uid===c.uid)),discard=old.hand?.find(c=>!s.hand?.some(a=>a.uid===c.uid));

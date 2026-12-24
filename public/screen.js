@@ -125,14 +125,14 @@ if(typeof window!=='undefined')window.installScreen33=({getState,me,isMonster,es
     const hunter=isMonster(),p=me(),g=goals33(s,p,hunter);
     const marks=(n,max,cls)=>Array.from({length:max},(_,i)=>'<i class="'+cls+(i<n?' lit':'')+'"></i>').join('');
     const html='<span>Р'+s.round+'</span><span title="Ключи">Ключи '+(g.keys??'?')+'/'+g.key+marks(g.keys,g.key,'lock33')+'</span>'+
-      '<span title="Передатчик">⚙ '+(g.gears??'?')+'/5'+marks(g.gears,5,'gear33')+'</span><span title="Сила убийцы">⚔ '+s.killerStrength+'</span>';
+      '<span title="Передатчик" '+(hunter?'':'role="button" tabindex="0" data-open40')+'>⚙ '+(g.gears??'?')+'/5'+marks(g.gears,5,'gear33')+'</span><span title="Сила убийцы">⚔ '+s.killerStrength+'</span>';
     if(html!==lastKey){meter.innerHTML=html;lastKey=html}
     title.textContent=$('#phase-title').textContent;
     seats.innerHTML='<h3>Особняк</h3>'+s.players.slice().sort((a,b)=>Number(a.role==='monster')-Number(b.role==='monster')).map(h=>{
       const killer=h.role==='monster',own=h.controllerId===s.controllerId||h.id===s.youId;
       const label=killer?s.phase==='monster'?'На охоте':'Ожидание':h.escaped?'Сбежал':!h.hp?'Погиб':hunter?'':h.freeDone?'Завершил ход':h.acted?'Доп. действие':'Основное действие';
       return '<button data-seat33="'+esc(h.id)+'" aria-pressed="'+(s.youId===h.id)+'" class="'+(killer?'hunter33':'')+'">'+
-        '<img src="/assets/official/'+esc(character(h)?.portrait||'survivor')+'.webp" alt=""><b>'+esc(h.characterName.split(' ')[0])+'</b>'+
+        window.photo40(h.character)+'<b>'+esc(h.characterName.split(' ')[0])+'</b>'+
         '<small>'+esc(h.position?roomById(h.position).code:'Скрыт')+(own?' · Вы':'')+'</small>'+
         (killer?'':'<em>'+'♥'.repeat(h.hp)+'♡'.repeat(2-h.hp)+' <small>Страх '+h.fear+'</small></em>')+
         '<small>'+label+'</small>'+(!killer&&h.inventory?.length?'<small>'+esc(h.inventory.map(c=>c.name).join(' · '))+'</small>':'')+'</button>';

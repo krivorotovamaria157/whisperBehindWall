@@ -1,0 +1,37 @@
+#game.screen33 #seats33 button{grid-template-columns:42% minmax(0,1fr);gap:3px 7px;padding:7px;overflow:hidden;position:relative;background:linear-gradient(115deg,#27332e,#14201e);border-color:#68877c70}
+#game.screen33 #seats33 .hunter33{background:linear-gradient(110deg,#492626,#26191a);border-color:#a35b4c85}
+#game.screen33 #seats33 button[aria-pressed=true]{background:linear-gradient(110deg,#503d23,#27261d);border-color:#efc474;box-shadow:inset 3px 0 #f1c170,0 1px 12px #0005}
+#seats33 .photo40{display:block;width:100%;aspect-ratio:1;grid-row:1/4;background-image:url('/assets/portraits40.png');background-size:400% 200%;border-radius:6px;box-shadow:0 2px 6px #0009,inset 0 0 0 1px #edcf964f}
+#game.screen33 #seats33 button>b{font:600 clamp(14px,1.08vw,19px) Georgia;overflow-wrap:anywhere;letter-spacing:0}
+#game.screen33 #seats33 button>small:nth-child(n+5){grid-column:1/-1;color:#d4cbba;line-height:1.26}
+#game.screen33 #seats33 button[data-health36="0"] .photo40{filter:grayscale(1);opacity:.55}
+#game.screen33 #seats33 button:hover .photo40{box-shadow:0 0 0 1px #f7daa3,0 3px 8px #000b}
+#movie40,#profile40{border:1px solid #977546;background:linear-gradient(135deg,#20322e,#101918 55%);color:#e9dfc7;border-radius:12px;padding:18px;max-height:92dvh;overflow:auto;width:min(94vw,920px);box-sizing:border-box}
+#profile40{width:min(94vw,490px)}
+#movie40::backdrop,#profile40::backdrop{background:#010a0bd9}
+:is(#movie40,#profile40) :is(header,footer,p){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+:is(#movie40,#profile40) header b{font:24px Georgia;color:#ffdea3}
+#movie40 canvas{width:100%;display:block;max-height:65vh;object-fit:contain}
+#movie40 a,#profile40 strong{color:#f3c878}
+#profile40 p{border-bottom:1px solid #e1cc9730;padding:5px 0}
+#profile40 select{width:100%}
+:is(#movie40,#profile40) small{display:block;opacity:.8;line-height:1.5}
+#goal33 [data-open40]{cursor:pointer;border-bottom:1px dotted #e6bd77}
+#goal33 [data-open40]:hover{color:#fff3ce}
+#receiver40{padding:10px;border:1px solid #c0aa6a80;border-radius:8px;background:#0d1919}
+#receiver40 div{display:flex;height:35px;align-items:center;justify-content:center;gap:3px}
+#receiver40 i{background:#9cd8b4;height:var(--amp);width:3px;box-shadow:0 0 6px #9cd8b459}
+#receiver40 ol{padding:0;display:flex;flex-wrap:wrap;list-style:none;gap:6px;color:#a8a899;font-size:13px}
+#receiver40 li{border:1px solid currentColor;border-radius:4px;padding:4px}
+#receiver40 li.wired{color:#96e9bd}#receiver40 li.predicted{color:#ffdc8a}
+#receiver40 output{color:#f5dc9a}
+@keyframes signal40{to{transform:scaleY(.28);opacity:.48}}
+@media(prefers-reduced-motion:no-preference){body:not(.still-manor,.economy) #receiver40 i{animation:signal40 .62s var(--delay) ease-in-out alternate infinite}}
+#scene .beats39[data-hunter=ghost]{color:#ccf9ff;border-color:#94c9cc}
+#scene .beats39[data-hunter=butcher]{color:#ffd2af;border-color:#d0774b}
+#scene .beats39[data-hunter=maniac]{color:#f8dfeb;border-color:#ae6365}
+#pile38 :is(#face38,#back38){box-shadow:0 18px 26px #0008,0 2px 0 #d9b786,0 4px 0 #59452e,0 6px 0 #997047}
+#pile38.discard40 #face38:after{content:'СБРОС';position:absolute;bottom:9px;right:9px;transform:rotate(-12deg);font:700 11px system-ui;color:#dc9980;border:1px solid;padding:2px 5px}
+#bar39 #plan40[aria-pressed=true]{background:#e6c076;color:#10231f}
+#manor-map.plan40 #layer39.orbit polygon,#manor-map.plan40 .map-room{cursor:crosshair!important}
+@media(max-height:740px){#game.screen33 #seats33 button{gap:2px 6px;padding:4px}#game.screen33 #seats33 button small{font-size:11px}}

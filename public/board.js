@@ -31,7 +31,7 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
  board.append(svg,panel);panel.hidden=true;
  const cells=Array.from(svg.querySelectorAll('g'),(el,i)=>({el,r:rooms[i],shape:el.firstChild,label:el.lastChild}));
  const options=[['','Слои'],['move','Ход'],['danger','Угроза'],['search','Обыск'],['gate','Выходы'],['sound','Шумы'],['plan','Планы'],['barrier','Обход'],['pins','Следы']];
- panel.innerHTML='<button id="open39" title="Повернуть всё поле в 3D">3D</button><button id="in39" hidden aria-label="Приблизить">+</button><button id="out39" hidden aria-label="Отдалить">−</button><button id="reset39" hidden title="Вернуть обзор всего поля">↺</button><select aria-label="Слой карты">'+options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')+'</select><button id="learn39" title="Практика и наблюдение" aria-label="Практика и наблюдение">◎</button><output hidden></output>';
+ panel.innerHTML='<button id="open39" title="Повернуть всё поле в 3D">3D</button><button id="in39" hidden aria-label="Приблизить">+</button><button id="out39" hidden aria-label="Отдалить">−</button><button id="reset39" hidden title="Вернуть обзор всего поля">↺</button><select aria-label="Слой карты">'+options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')+'</select><button id="plan40" hidden aria-pressed="false" title="Предложить союзнику ход в выбранную комнату">План</button><button id="learn39" title="Практика и наблюдение" aria-label="Практика и наблюдение">◎</button><output hidden></output>';
  const layer=panel.querySelector('select'),note=panel.querySelector('output');
  const marks=new Map(),noise=new Map(),checks=new Map(),seen=new Set();
  let enable39=false;
@@ -146,24 +146,34 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    const target=node.dataset.place;
    if(!isMonster()&&(!layer.value||layer.value==='move')&&getState().phase==='survivors'&&
      document.querySelector('#route-list [data-move-to="'+target+'"]')){
-     hoverRoute=movePath(start,target,me().character==='william'?3:2);refresh();
+     hoverRoute=movePath(start,target,me().character==='william'?3:2);board.walk40=hoverRoute;refresh();
    }
  };
  svg.onpointerout=e=>{
+   board.walk40=null;
    if(follow)return;
    if(hoverRoute.length){hoverRoute=[];refresh()}
  };
+ const planBtn=$('#plan40');
+ function planning(on){
+   board.classList.toggle('plan40',on);planBtn.setAttribute('aria-pressed',String(on));
+   if(on){layer.value='';refresh();speak('Выберите комнату. Затем укажите героя и действие в черновике.')}
+ }
+ planBtn.onclick=()=>planning(!board.classList.contains('plan40'));
+ function offer(id){planning(false);window.mapPlan40(id)}
  function pin(id){
    if(marks.has(id))marks.delete(id);else marks.set(id,getState().round);
    refresh();
  }
  board.addEventListener('click',e=>{
    const id=e.target.closest('.map-room')?.dataset.room;
+   if(id&&board.classList.contains('plan40')){e.preventDefault();e.stopPropagation();return offer(id)}
    if(id&&e.isTrusted&&layer.value==='pins'){e.preventDefault();e.stopPropagation();pin(id)}
  },true);
  svg.onpointerup=e=>{
    const d=drag;drag=null;if(!d?.id||d.move||Date.now()-lastClick<250)return;
    lastClick=Date.now();
+   if(board.classList.contains('plan40'))return offer(d.id);
    if(layer.value==='pins')return pin(d.id);
    const btn=board.querySelector('.map-room[data-room="'+d.id+'"]');
    if(btn?.classList.contains('reachable'))btn.click();
@@ -247,6 +257,8 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    if(s.status!=='playing')return clear();
    if(identity!==s.matchId){clear();identity=s.matchId}
    panel.hidden=false;
+   planBtn.hidden=!!(isMonster()||s.spectator||s.crossroads||s.editor||s.paused||s.phase!=='survivors');
+   planning(false);board.walk40=null;
    for(const n of s.noises||[])if(!seen.has(n.id)){noise.set(n.roomId,s.round);seen.add(n.id)}
    refresh();
  }

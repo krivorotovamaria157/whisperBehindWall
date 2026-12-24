@@ -394,7 +394,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  function levels(){
    const base=sound.enabled&&!document.hidden?1:0;
    voice.volume=base*$('#talk24').value/100;const s=getState();
-   hunter.volume=base*sound.effectsVolume/100*(s?.pendingAttack?.19:.25);
+   hunter.volume=base*sound.effectsVolume/100*(s?.pendingAttack?.19:({ghost:.26,butcher:.22,maniac:.24})[s?.killerCharacter]||.25);
    hunter.playbackRate=({ghost:.88,butcher:1.04,maniac:.95})[s?.killerCharacter]||1;
    if(!base||!$('#talk22').checked||!voice.volume)voice.pause();
    if(!base||!$('#hunter24').checked)hunter.pause();
@@ -416,6 +416,8 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      !$('#talk22').checked&&!$('#captions22').checked)return false;
    const before=h=>old.players.find(p=>p.id===h.id);
    const alive=s.players.filter(p=>p.role==='survivor'&&p.hp&&!p.escaped);
+   const injured=alive.find(p=>p.hp<before(p)?.hp);
+   const alarm=alive.find(p=>s.killerPosition&&p.position===s.killerPosition&&before(p)?.position!==old.killerPosition);
    const lost=s.players.some(p=>p.role==='survivor'&&!p.hp&&before(p)?.hp);
    const defended=events.some(e=>e.sound==='combat')&&s.lastCombat?.defended;
    const keys=s.keysFound>=s.keysRequired&&old.keysFound<s.keysRequired;
@@ -424,17 +426,17 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    if(lastLine>Date.now()||document.hidden||s.spectator)return false;
    const gain=alive.find(p=>p.inventory?.some(c=>['map','ammo'].includes(c.kind)&&!before(p)?.inventory?.some(a=>a.uid===c.uid)));
    const key=s.keysFound>old.keysFound,radio=s.radio?.complete&&!old.radio?.complete;
-   if(!lost&&!defended&&!keys&&!close&&!find&&!gain&&!key&&!radio)return false;
-   const h=(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||gain||find||alive.find(p=>p.id===old.youId)||alive[0];
+   if(!lost&&!defended&&!keys&&!close&&!find&&!gain&&!key&&!radio&&!injured&&!alarm)return false;
+   const h=injured||alarm||(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||gain||find||alive.find(p=>p.id===old.youId)||alive[0];
    const i=cast.indexOf(h?.character);if(i<0)return false;
    const start=lost?4:defended?8:keys?12:close?16:0;
    const k=i+'-'+start,slot=rotation.get(k)??Math.floor(Math.random()*(start===16?5:4));
    rotation.set(k,(slot+1)%(start===16?5:4));
    clearTimeout(lineTimer);voice.onended=null;voice.pause();lastLine=Date.now()+5500;
    let clip=22+start+slot,caption=responses[i][start+slot];
-   const event=lost||defended||keys?'':radio?'signal':s.radio?.countdown===1&&close?'last':key?'key':gain?'gear':'';
+   const event=injured?'hurt':alarm?'alarm':lost||defended||keys?'':radio?'signal':s.radio?.countdown===1&&close?'last':key?'key':gain?'gear':'';
    if(event){
-     const choices={key:[0,4],gear:[5,4,22,25],signal:[3,7],last:[3,38,42]}[event];
+     const choices={hurt:[1],alarm:[2],key:[0,4],gear:[5,4,22,25],signal:[3,7],last:[3,38,42]}[event];
      const tag=h.character+event,j=rotation.get(tag)||0;
      clip=choices[j];rotation.set(tag,(j+1)%choices.length);
      caption=clip<4?short37[h.character][clip]:clip<16?more37[i][clip-4]:responses[i][clip-22];
@@ -546,6 +548,12 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    if(s.status!=='playing'){
      clear();
      if(s.status==='ended'&&!s.spectator&&s.report?.actors){
+       if(old?.status==='playing'&&s.winner==='survivors'&&!isMonster()&&!s.crossroads&&!document.hidden&&s.radio.complete&&s.radio.countdown<=0){
+         const rescued=s.players.find(p=>p.role==='survivor'&&p.hp&&s.controlledIds.includes(p.id));
+         if(rescued){levels();if(voice.volume&&$('#talk22').checked){
+           voice.src='/assets/voices/'+rescued.character+'3.wav';voice.play().catch(()=>{});
+         }}
+       }
        rememberBadges({...s,profile:s.controllerName,mine:isMonster()?['killer']:s.controlledIds});
        if(old?.status==='playing'&&s.lastCombat&&s.log.some(e=>e.sound==='combat'&&!old.log.some(v=>v.id===e.id))){
          combat(s,[{sound:'combat'}]);
