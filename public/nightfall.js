@@ -220,19 +220,20 @@ else window.installNight42=({getState,me,isMonster,movePath,roomById,socket,toas
 };
 
 if(typeof window!=='undefined'){
- const trigger42=document.createElement('button');trigger42.id='study42';trigger42.textContent='Баланс · 54 000 партий';
+ const trigger42=document.createElement('button');trigger42.id='study42';trigger42.textContent='Баланс · 1 млн партий';
  document.querySelector('#archive').after(trigger42);
  const dialog42=document.createElement('dialog');dialog42.id='audit42';document.body.append(dialog42);
  trigger42.onclick=async()=>{
    dialog42.showModal();dialog42.textContent='Загружаем результаты…';
    try{
-     const {groups:g,items,longest}=await (await fetch('/audit42.json')).json();
-     const titles={ghost:'Призрак',butcher:'Мясник',maniac:'Маньяк',keys39:'Сначала ключи',radio39:'Сначала ремонт'};
+     const [now,prev,base]=await Promise.all(['/million43.json','/audit42.json','/balance.json'].map(url=>fetch(url).then(r=>r.json())));
+     const {groups:g,items,longest}=now;
+     const titles={'Классика':'Без планов и распутья','Оба варианта':'Планы и распутье',ghost:'Призрак',butcher:'Мясник',maniac:'Маньяк',keys39:'Сначала ключи',radio39:'Сначала ремонт'};
      const names=WHISPER_CONTENT.survivors;
      const title=k=>titles[k]||names[k]?.name||k.split(' / ').map(t=>names[t]?.name.split(' ')[0]||t).join(' · ');
-     const sections={'Стратегии':['keys39','radio39'],'Убийцы':['ghost','butcher','maniac'],'Выжившие':Object.keys(names),'Составы':Object.keys(g).filter(k=>k.includes(' / ')),'Варианты':['Классика','Планы','На распутье','Оба варианта'],'Сложность':Object.keys(g).filter(k=>/^Навыки|^В\d/.test(k)),'Предметы':Object.keys(items)};
+     const sections={'Обзор':['Все'],'Стратегии':['keys39','radio39'],'Убийцы':['ghost','butcher','maniac'],'Выжившие':Object.keys(names),'Составы':Object.keys(g).filter(k=>k.includes(' / ')),'Варианты':['Классика','Планы','На распутье','Оба варианта'],'Сложность':Object.keys(g).filter(k=>/^Навыки|^В\d/.test(k)),'Предметы':Object.keys(items)};
      const all=g['Все'];
-     dialog42.innerHTML='<button data-x>Закрыть ×</button><h2>Баланс особняка</h2><p>54 000 партий ботов · 27 000 пар с одинаковой раздачей · 5 400 сочетаний настроек</p><nav></nav><section></section><footer>Среднее число раундов — '+(all.rounds/all.n).toFixed(2)+', максимум — '+longest+'. Исключено пар по лимиту ходов — '+all.capped/2+'. Показатели составов отражают исход команды. Они не доказывают преимущество героя или предмета. Вариант «На распутье» допускает несколько выходов в одной партии.</footer>';
+     dialog42.innerHTML='<button data-x>Закрыть ×</button><h2>Баланс особняка</h2><p>1 000 000 новых партий ботов · 500 000 пар с одинаковой раздачей · 5 400 сочетаний настроек</p><nav></nav><section></section><footer>Среднее число раундов — '+(all.rounds/all.n).toFixed(2)+', максимум — '+longest+'. Исключено пар по лимиту ходов — '+all.capped/2+'. В группах вариантов объединены все уровни навыков. Показатели составов отражают исход команды. Они не доказывают преимущество героя или предмета. Вариант «На распутье» допускает несколько выходов в одной партии.</footer>';
      dialog42.querySelector('[data-x]').onclick=()=>dialog42.close();
      const labels={axe:'Топор',map:'План здания',toolbox:'Ящик с инструментами',adrenaline:'Адреналин',whiskey:'Виски',trap:'Капкан',herb:'Лекарственное растение',key:'Ключ',ammo:'Патроны',sword:'Меч',amulet:'Амулет',shortSword:'Короткий меч',revolver:'Револьвер',sedative:'Транквилизатор',fertilizer:'Удобрение',lantern:'Фонарь',flare:'Петарда'};
      const output=dialog42.querySelector('section');
@@ -250,9 +251,19 @@ if(typeof window!=='undefined'){
            n.onclick=()=>{
              const key=keys[n.dataset.row42],r=gear?items[key]:g[key];
              for(const other of output.querySelectorAll('button'))other.setAttribute('aria-pressed',String(n===other));
+             const earlier=gear?prev.items[key]:prev.groups[key];
+             const compare43=gear?{'Взяли в выборке 54 тыс.':rate42(earlier.taken,earlier.shown)}:{
+               'Победы выживших · предыдущий миллион':rate42(base[key]?.survivors,base[key]?.n),
+               'Победы выживших · 54 тыс.':rate42(earlier.survivors,earlier.n),
+               'Разница с предыдущим миллионом':base[key]?.n?((r.survivors/r.n-base[key].survivors/base[key].n)*100).toFixed(2)+' п. п.':'—',
+               'Колода экипировки исчерпана':rate42(r.empty,r.n),
+               'План здания не предлагался':rate42(r.neverOffered,r.n),
+               'Отказались от плана':rate42(r.declined,r.n),
+               ...(key==='Все'?{'В паре победили только с приоритетом ключей':r.pairs39.keysOnly,'Только с приоритетом ремонта':r.pairs39.radioOnly,'С обеими стратегиями':r.pairs39.both,'Ни с одной':r.pairs39.neither}:{})
+             };
              const rows=gear?{'Предложено':r.shown,'Взяли':rate42(r.taken,r.shown),'Использовали из взятых':rate42(r.used,r.taken),'Победа команды при выборе':rate42(r.won,r.taken)}:{
                'Партий':r.n,'Победа выживших':rate42(r.survivors,r.n),'Победа убийцы':rate42(r.monster,r.n),'Совместная':rate42(r.shared,r.n),'Среднее число раундов':(r.rounds/r.n).toFixed(2),'Побег через Холл':rate42(r.hall,r.n),'Побег через Сад':rate42(r.garden,r.n),'Дождались спасения':rate42(r.radio,r.n),'План здания предложен':rate42(r.offered,r.n),'Взяли план':rate42(r.map,r.n),'Убийца выиграл после исчерпания колоды без комплекта ключей и ремонта':rate42(r.blocked||0,r.n)};
-             a.innerHTML='<h3>'+(gear?labels[key]||key:title(key))+'</h3>'+Object.entries(rows).map(([k,v])=>'<p>'+k+'<b>'+v+'</b></p>').join('')+'<small>'+(gear?'Полосы показывают долю взятых карт. Для постоянных предметов расход может не фиксироваться.':'Полосы показывают победы выживших. Последний показатель отмечает тяжёлые ситуации, без доказательства неизбежного поражения.')+'</small>';
+             a.innerHTML='<h3>'+(gear?labels[key]||key:title(key))+'</h3>'+Object.entries({...rows,...compare43}).map(([k,v])=>'<p>'+k+'<b>'+v+'</b></p>').join('')+'<small>'+(gear?'Полосы показывают долю взятых карт. Для постоянных предметов расход может не фиксироваться.':'Полосы показывают победы выживших. Последний показатель отмечает тяжёлые ситуации, без доказательства неизбежного поражения.')+'</small>';
            };
          }
          output.querySelector('button').click()

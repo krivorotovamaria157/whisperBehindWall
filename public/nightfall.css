@@ -1,4 +1,4 @@
-.object42{display:inline-block;width:100%;height:100%;aspect-ratio:1;background:url('/assets/objects42.png') no-repeat;background-size:602% 302%;border-radius:5px;vertical-align:middle}
+.object42{display:inline-block;width:100%;height:100%;aspect-ratio:1;background:url('/assets/objects42.webp') no-repeat;background-size:602% 302%;border-radius:5px;vertical-align:middle}
 .item-card .item-art:has(.object42){padding:0!important;overflow:hidden;background:none!important;display:grid;place-items:center}
 .item-art .object42{width:100%;height:auto;max-height:100%}
 .art39 .object42{position:absolute;inset:0 auto 0 15%;width:70%}
@@ -12,7 +12,7 @@
 .mark42,#find42{position:absolute;z-index:12;translate:-50% -50%;padding:5px 8px;max-width:31%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 11px system-ui}
 #find42:not([hidden]){display:grid;justify-items:center;gap:6px;max-width:40%;white-space:normal;text-align:center;animation:open42 1.7s both}
 #find42 :is(i,.photo40),.log-item .photo40{display:block;width:60px;height:60px;aspect-ratio:1}
-#find42 .photo40,.log-item .photo40{background-image:url(/assets/portraits40.png);background-size:400% 200%;border-radius:5px}
+#find42 .photo40,.log-item .photo40{background-image:url(/assets/portraits40.webp);background-size:400% 200%;border-radius:5px}
 #log-items .log-item .photo40{width:25px;height:25px;flex-shrink:0}
 #log-items .log-item:has(.photo40){display:flex;align-items:center;gap:6px}
 #log-items .log-item[hidden]{display:none}
@@ -49,11 +49,11 @@
 }
 @keyframes open42{0%{scale:.45;opacity:0;rotate:-6deg}24%,78%{scale:1;opacity:1}100%{translate:-50% -90%;opacity:0}}
 #castle-art>.castle-art{opacity:0}
-#castle-art{background:center/cover url(/assets/manor42.png)}
+#castle-art{background:center/cover url(/assets/manor42.webp)}
 #castle-art canvas{pointer-events:none}
 .wide41{isolation:isolate}
 .shot41 .wide41{height:auto;aspect-ratio:3/2;width:min(88vw,88vh,720px);background:#101715;animation:none}
-.shot41 .wide41:before{content:'';position:absolute;inset:0;background:url('/assets/end42.png') 0 0/302% 302%;z-index:-1}
+.shot41 .wide41:before{content:'';position:absolute;inset:0;background:url('/assets/end42.webp') 0 0/302% 302%;z-index:-1}
 .shot41[data-cut=garden] .wide41:before{background-position:50% 0}
 .shot41[data-cut=radio] .wide41:before{background-position:100% 0}
 .shot41:is([data-cut=plan],[data-cut=solo]) .wide41:before{background-position:0 50%}
@@ -65,7 +65,7 @@
 .shot41 .wide41>.photo40,.shot41 .alone41,.shot41 .run41{height:27%;top:70%}
 .shot41 .wide41>.photo40:nth-child(2){right:3%}
 @keyframes fade42{0%,55%{opacity:.9}100%{opacity:0}}
-.object42.side42{background-image:url('/assets/end42.png');background-size:302% 302%}
+.object42.side42{background-image:url('/assets/end42.webp');background-size:302% 302%}
 .log-item .object42{width:26px;height:26px;flex-shrink:0}
 #game .pass42{box-shadow:inset 0 0 0 2px #77f6cd,inset 0 0 21px #67ecbc66}
 #layer39 .pass42 polygon{stroke:#78efcd;stroke-width:2}

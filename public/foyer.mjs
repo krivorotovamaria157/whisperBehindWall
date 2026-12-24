@@ -6,7 +6,7 @@ function manor42(){
  const view=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
  view.domElement.setAttribute('aria-hidden','true');
  const house=new T.Group();scene.add(house);
- const texture=new T.TextureLoader().load('/assets/manor42.png',resume);
+ const texture=new T.TextureLoader().load('/assets/manor42.webp',resume);
  texture.colorSpace=T.SRGBColorSpace;
  const facade=new T.Mesh(new T.PlaneGeometry(38,16.53),new T.MeshBasicMaterial({map:texture}));
  house.add(facade);

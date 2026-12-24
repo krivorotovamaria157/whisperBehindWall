@@ -40,7 +40,7 @@ function way40(route,manor){
 if(typeof module!=='undefined')module.exports={profile40,cuts40,way40};
 else {
  const $=q=>document.querySelector(q);
- const art=new Image();art.src='/assets/portraits40.png';
+ const art=new Image();art.src='/assets/portraits40.webp';
  const portrait=(ctx,id,x,y,size)=>{
    const i=cast40.indexOf(id);if(i<0||!art.naturalWidth)return;
    const w=art.naturalWidth/4,h=art.naturalHeight/2;

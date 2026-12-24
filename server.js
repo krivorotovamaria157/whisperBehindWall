@@ -849,6 +849,10 @@ function beginMonsterPhase(game) {
   game.ghostSearchOffer = false; game.wildRepeatAvailable = false; game.lastCombat = null;
   const killer = monster(game);
   if (game.flare) game.noises = [{ id: token().slice(0, 8), roomId: killer.position, flare: true }];
+  // Archive only the tokens disclosed at handoff, after flare masking and deduplication.
+  if(!game.simulation){
+    game.disclosed43=[...(game.disclosed43||[]),...game.noises.map(n=>({round:game.round,roomId:n.roomId,flare:!!n.flare}))].slice(-180);
+  }
   if (game.killerHidden) {
     game.killerHidden = false; game.revealedThisTurn = true; game.lastKnownKillerPosition = killer.position;
     addLog(game, `Убийца раскрылся: ${roomName(killer.position)}.`, 'danger', 'all', 'reveal');
@@ -1209,7 +1213,10 @@ function playKillerCard(game, killer, card, data, callback) {
     clearBarrier(game, killer, edgeId(killer.position, data.roomId)); movePiece(game, killer, route); game.lastKnownKillerPosition = data.roomId;
   } else if (card.kind === 'sense') {
     const rooms = manorRooms.filter(room => room.zone === data.zone).map(room => room.id); senseRooms(game, rooms);
-  } else if (card.kind === 'methodical') senseRooms(game, [data.roomId, data.secondRoomId]);
+  } else if (card.kind === 'methodical') {
+    senseRooms(game, [data.roomId, data.secondRoomId]);
+    if(game.trial?.id==='trace43')game.trial.pair43=edgeId(data.roomId,data.secondRoomId)==='k1|k2';
+  }
   else if (card.kind === 'fearTrail') {
     const found = alive(game).filter(p => p.fear >= 1);
     game.instinct = found.length ? found.map(p => `${p.name}: ${roomName(p.position)}`).join('; ') : 'Ни у одной жертвы нет страха.';
@@ -1781,7 +1788,7 @@ function startMatch(game,player,callback,confirmHost = false){
       game.players.set(hero.id, hero);
       owner.heroIds.push(hero.id); if (!owner.activeHeroId) owner.activeHeroId = hero.id;
     });
-    game.matchId=token();
+    game.matchId=token();game.disclosed43=[];
     startReport(game);
     setupVariants(game, killer);
     addLog(game, `${killerCatalog[killer.character].name} вышел на охоту. Выжившие: ${survivors(game).map(p => characterName(p)).join(', ')}.`, 'danger');
@@ -2077,6 +2084,7 @@ function project(game,player,movement){
       killerPosition: game.status === 'ended' || isMonster || !game.killerHidden ? killer?.position ?? null : null,
       lastKnownKillerPosition: game.lastKnownKillerPosition,
       ...(!isMonster&&game.status==='playing'?{teamNoise:game.teamNoise||[]}:{}),
+      ...(isMonster?{disclosed43:game.disclosed43||[]}:{}),
       noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
       flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
       supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],
@@ -2217,6 +2225,12 @@ function evaluateChapter(game){
  else if(game.status==='ended')t.result='lost';
 }
 const trials={
+ walk43:{title:'Первый шаг',goal:'Выберите Анну, перемещение и Галерею К2.',hunter:'maniac',pos:['k1','k1','k1']},
+ find43:{title:'Следы в Галерее',goal:'Анной обыщите К2 и оставьте найденную карту.',hunter:'ghost',pos:['k2','k1','k1']},
+ guard43:{title:'Лицом к лицу',goal:'Защититесь мечом Анны. Задание учитывает выбор, а не удачу на кубиках.',hunter:'ghost',pos:['k2','k1','s1'],enemy:'k2',bag:['sword']},
+ saw43:{title:'Мясник · рёв',goal:'Сыграйте «Рёв бензопилы». Оплатите двумя другими картами и выберите К2, откуда донёсся шум.',hunter:'butcher',hunt:['roar','block','sense'],pos:['k2','s3','z3'],enemy:'k1'},
+ flight43:{title:'Призрак · полёт',goal:'Сыграйте «Мимолётный ужас» через К2 в Библиотеку К5. Напугайте Анну на пути.',hunter:'ghost',hunt:['fleeting','sense'],pos:['k2','s3','z3'],enemy:'k1'},
+ trace43:{title:'Маньяк · чутьё',goal:'Сыграйте «Методичный поиск». Оплатите его другой картой и проверьте пару К1 и К2.',hunter:'maniac',hunt:['methodical','sense'],pos:['k2','s3','z3'],enemy:'k1'},
  wall39:{title:'Взаперти',goal:'Анной перекройте любой проход у Холла.',hunter:'maniac',pos:['k1','s1','k2'],bag:['barricade']},
  axe39:{title:'Прорубить путь',goal:'Анной снимите доски топором, сохранив основное действие.',hunter:'butcher',pos:['k1','s1','k2'],bag:['axe'],walls:['k1|k2']},
  tunnel39:{title:'Сквозь стену',goal:'Примените фонарь Анны для перехода из С1 в З2.',hunter:'ghost',pos:['s1','s4','k2'],bag:['lantern']},
@@ -2230,7 +2244,13 @@ function evaluateTrial(game){
  const t=game.trial;
  if(!t||t.result)return;
  const anna=game.players.get('hero-anna');
- const win=t.id==='wall39'?game.barricades.size>0:
+ const win=t.id==='walk43'?anna.position==='k2':
+   t.id==='find43'?anna.inventory.some(c=>c.kind==='axe'):
+   t.id==='guard43'?game.lastCombat?.used.some(n=>/меч/i.test(n)):
+   t.id==='saw43'?anna.hp===1&&monster(game).position==='k2':
+   t.id==='flight43'?anna.fear>0&&monster(game).position==='k5'&&game.powerPlayed:
+   t.id==='trace43'?t.pair43:
+   t.id==='wall39'?game.barricades.size>0:
    t.id==='axe39'?!game.barricades.size&&!anna.acted&&!anna.inventory.some(c=>c.kind==='axe'):
    t.id==='tunnel39'?anna.position==='z2':
    t.id==='pair39'?['ammo','revolver'].every(k=>game.players.get('hero-william').inventory.some(c=>c.kind===k)):
@@ -2274,8 +2294,9 @@ function setupEdition(socket){
  socket.on('create-trial',(data,ack)=>{
    const chapter=Number.isInteger(data?.chapter)&&chapters[data.chapter];
    if(socket.data.gameCode||socket.data.watching||(!chapter&&(typeof data?.id!=='string'||!Object.hasOwn(trials,data.id))))return fail(ack,'Выберите испытание вне комнаты.');
-   const spec=chapter||trials[data.id],player=makePlayer(socket,data.name||'Практика','survivor'),game=newGame(code(),player);
-   const rival=botSeat('monster',spec.level||2,spec.hunter);
+   const spec=chapter||trials[data.id],player=makePlayer(socket,data.name||'Практика',spec.hunt?'monster':'survivor'),game=newGame(code(),player);
+   if(spec.hunt)player.character=spec.hunter;
+   const rival=botSeat(spec.hunt?'survivor':'monster',spec.level||2,spec.hunter);
    game.lab=true;game.users.set(rival.id,rival);
    balanceHeroes(game);player.ready=rival.ready=true;
    // Do not publish a transient editor or schedule a turn during construction.
@@ -2289,6 +2310,8 @@ function setupEdition(socket){
    for(const p of d.pieces){
      const n=['hero-anna','hero-william','hero-marco'].indexOf(p.id);
      p.position=n<0?(spec.enemy||(!chapter&&data.id==='garden'?'k1':'z5')):spec.pos[n];
+     if(n<0&&spec.hunt)p.bag=spec.hunt;
+     if(!chapter&&data.id==='radio'&&n===0)p.position='s1';
      if(n===0&&spec.bag)p.bag=spec.bag;
      if(!chapter&&n===1&&data.id==='pair39')p.bag=['revolver'];
      if(n===0&&!chapter&&data.id==='aid')p.hp=1;
@@ -2301,7 +2324,14 @@ function setupEdition(socket){
        game.searchDeck=game.searchDeck.filter(c=>c.kind!=='key'||remove--<=0);
        game.searchDeck.sort((a,b)=>Number(b.kind==='key')-Number(a.kind==='key'));
      }
-   }else game.trial={id:data.id,title:spec.title,goal:spec.goal};
+   }else {
+     game.trial={id:data.id,title:spec.title,goal:spec.goal};
+     if(data.id==='find43')game.searchDeck.sort((a,b)=>Number(b.kind==='axe')-Number(a.kind==='axe'));
+     if(spec.hunt||data.id==='guard43'){
+       makeNoise(game,'k2');beginMonsterPhase(game);
+       if(data.id==='guard43')beginAttack(game);
+     }
+   }
    games.set(game.code,game);socket.join(game.code);socket.data.gameCode=game.code;
    ack?.({ok:true,code:game.code,token:player.session});broadcast(game);
  });

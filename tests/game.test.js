@@ -231,6 +231,68 @@ async function toMonster(match) {
   await finishTeam(match);
   await skipEquipment(match);
 }
+for(const [id,roomId] of [['saw43','k2'],['flight43','k5'],['trace43','k1']])test('Workshop43 '+id,async()=>{
+ const p=client(),created=await emit(p,'create-trial',{id});
+ assert.ok(created.ok,created.error);
+ const s=await waitFor(p,s=>s?.trial?.id===id);
+ assert.equal(s.phase,'monster');assert.ok(s.hand.length);
+ assert.deepEqual(s.disclosed43,[{roomId:'k2',round:1,flare:false}]);
+ assert.ok(s.players.filter(h=>h.role==='survivor').every(h=>!h.position&&!h.inventory));
+ const [card,...cost]=s.hand;
+ const result=await emit(p,'game-action',{type:'play-card',cardId:card.uid,roomId,secondRoomId:'k2',paymentIds:cost.slice(0,card.cost).map(c=>c.uid)});
+ assert.ok(result.ok,result.error);
+ await waitFor(p,s=>s?.trial?.result==='won');
+});
+for(const id of ['walk43','find43','guard43'])test('Workshop43 '+id,async()=>{
+ const p=client(),created=await emit(p,'create-trial',{id});
+ assert.ok(created.ok,created.error);
+ const s=await waitFor(p,s=>s?.trial?.id===id);
+ assert.equal(s.disclosed43,undefined);
+ const a=games.get(created.code).players.get('hero-anna');
+ const result=await emit(p,'game-action',id==='walk43'?{type:'move',roomId:'k2'}:id==='find43'?{type:'search'}:{type:'resolve-attack',defenseItemId:a.inventory[0].uid});
+ assert.ok(result.ok,result.error);
+ if(id==='find43')assert.ok((await emit(p,'game-action',{type:'resolve-search',keep:true})).ok);
+ await waitFor(p,s=>s?.trial?.result==='won');
+});
+test('Workshop43 repeat search and disclosure masking',async()=>{
+ const m=await match(),g=m.game,h=g.players.get('hero-anna');
+ h.position='k2';g.equipmentDeck=[];
+ assert.equal(g.searchDeck.filter(c=>c.kind==='map').length,0);
+ for(let round=1;round<=2;round++){
+   assert.equal(h.position,'k2');
+   await act(m,h,{type:'search'},true);
+   assert.equal((await emit(m.survivor,'game-action',{type:'search'})).ok,false);
+   g.noises=[{roomId:'k2',id:'noise'}];g.flare=round===2;
+   await finishTeam(m);const s=await waitFor(m.killer,x=>x.phase==='monster'&&x.round===round);
+   assert.deepEqual(s.disclosed43.at(-1),{round,roomId:round===1?'k2':'z5',flare:round===2});
+   assert.equal(s.disclosed43.length,round);
+   await endMonster(m);
+ }
+ assert.equal(g.searchDeck.length,9);
+});
+
+test('Workshop43 equal defence stops the attack against the whole group',async t=>{
+ const m=await match(1,{killer:'maniac'});
+ await toMonster(m);
+ const game=m.game,hunter=players(game,'monster')[0];
+ hunter.position='k1';
+ const start=game.killerDeck.length;
+ const attack=await emit(m.killer,'game-action',{type:'search'});
+ assert.ok(attack.ok,attack.error);
+ assert.equal(game.pendingAttack.targetIds.length,3);
+ const random=require('node:crypto'),original=random.randomInt;
+ const dice=t.mock.method(random,'randomInt',n=>n===3?1:original(n));
+ const result=await emit(m.survivor,'game-action',{type:'resolve-attack'});
+ dice.mock.restore();
+ assert.ok(result.ok,result.error);
+ assert.equal(game.lastCombat.total,game.lastCombat.strength);
+ assert.ok(game.lastCombat.defended);
+ assert.equal(game.pendingAttack,null);
+ assert.equal(game.killerDeck.length,start-2);
+ assert.equal(game.phase,'escape');
+ assert.ok(players(game,'survivor').every(h=>h.hp===2&&h.escapeAvailable));
+});
+
 async function nextRound(match) { await skipEquipment(match); await endMonster(match); }
 
 test('Three rounds with two survivor devices, repair, equipment and handoff', async () => {

@@ -1,7 +1,7 @@
 #game.screen33 #seats33 button{grid-template-columns:42% minmax(0,1fr);gap:3px 7px;padding:7px;overflow:hidden;position:relative;background:linear-gradient(115deg,#27332e,#14201e);border-color:#68877c70}
 #game.screen33 #seats33 .hunter33{background:linear-gradient(110deg,#492626,#26191a);border-color:#a35b4c85}
 #game.screen33 #seats33 button[aria-pressed=true]{background:linear-gradient(110deg,#503d23,#27261d);border-color:#efc474;box-shadow:inset 3px 0 #f1c170,0 1px 12px #0005}
-#seats33 .photo40{display:block;width:100%;aspect-ratio:1;grid-row:1/4;background-image:url('/assets/portraits40.png');background-size:400% 200%;border-radius:6px;box-shadow:0 2px 6px #0009,inset 0 0 0 1px #edcf964f}
+#seats33 .photo40{display:block;width:100%;aspect-ratio:1;grid-row:1/4;background-image:url('/assets/portraits40.webp');background-size:400% 200%;border-radius:6px;box-shadow:0 2px 6px #0009,inset 0 0 0 1px #edcf964f}
 #game.screen33 #seats33 button>b{font:600 clamp(14px,1.08vw,19px) Georgia;overflow-wrap:anywhere;letter-spacing:0}
 #game.screen33 #seats33 button>small:nth-child(n+5){grid-column:1/-1;color:#d4cbba;line-height:1.26}
 #game.screen33 #seats33 button[data-health36="0"] .photo40{filter:grayscale(1);opacity:.55}

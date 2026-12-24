@@ -1,0 +1,48 @@
+#dock43,#hint43,#cut43{box-sizing:border-box;position:fixed;z-index:1400;background:linear-gradient(137deg,#223430fa,#0a1516fa);border:1px solid #c79953;border-radius:12px;box-shadow:0 12px 36px #000b;color:#f8eaca;font:14px/1.45 system-ui;padding:13px;overflow:auto;overscroll-behavior:contain}
+#dock43{right:12px;top:74px;width:min(314px,94vw);max-height:calc(100dvh - 270px)}
+#dock43 header{display:flex;justify-content:space-between;align-items:center;font:20px Georgia;color:#fad791}
+#dock43 nav,#dock43 footer{padding:7px 0;margin:6px 0;border-block:1px solid #dbb07840}
+#dock43 footer{border:0;margin:0;padding:6px 0 0}
+#dock43 button,#dock43 select{font:600 13px/1.25 system-ui;background:#12211f;border:1px solid #ac925e88;padding:8px;color:#ffe1a6;min-height:34px;border-radius:6px;margin:2px;max-width:100%;cursor:pointer}
+#dock43 select{display:block;width:calc(100% - 4px);margin-bottom:6px}
+#dock43 :is(button:focus-visible,button:hover,button[aria-pressed=true]),#bar39 :is(#field43[aria-pressed=true],#course43){background:#e5c183;color:#1b1715}
+#dock43 p,#hint43 div{margin:5px 0;color:#e3ddcf}
+#dock43 article{border-left:3px solid #c9915c;padding:6px 9px;margin:8px 0;background:#0003}
+#dock43 ol{list-style:none;padding:0}
+#dock43 li{margin:6px 0;padding:6px;background:#0003}
+#dock43 em,#hint43 strong{color:#ffcf74}
+#hint43{width:min(310px,91vw);pointer-events:none;max-height:44vh;font-size:13px;z-index:1450}
+#cut43{margin:0;left:50%;top:14%;translate:-50% 0;width:min(328px,65vw);padding:4px;pointer-events:none;text-align:center;background:#201718;animation:open43 .31s both}
+#cut43 canvas{width:100%;display:block;border-radius:9px}
+#cut43 figcaption{padding:5px 1px;color:#ffdd9c}
+#bar39 #active43{font:600 12px system-ui;color:#ffe1a6;top:calc(100% + 5px);pointer-events:none}
+#bar39{max-width:98%;flex-wrap:wrap}
+#manor-map #traces43,#manor-map.full39>#traces43:not(.dollhouse){pointer-events:none!important;opacity:1!important;position:absolute;inset:0;z-index:57;overflow:hidden}
+#traces43 span{position:absolute;background:#3c1419;color:#ffdbac;border:1px solid #ed7256;border-radius:16px;padding:3px 6px;font:700 12px system-ui;translate:-50% 35%}
+#traces43 span.hot43{background:#952d29;animation:echo43 1.65s ease infinite}
+@keyframes echo43{from{box-shadow:0 0 0 0 #ff765eaa}to{box-shadow:0 0 0 12px transparent}}
+@keyframes open43{from{scale:.93;opacity:0}}
+#game[data-hunter43=ghost]{--hunt43:#86d3cb;--fog43:#132930}
+#game[data-hunter43=maniac]{--hunt43:#e799aa;--fog43:#2f1825}
+#game[data-hunter43=butcher]{--hunt43:#f09b62;--fog43:#401b11}
+#game[data-hunter43] :is(#killer-hand,#seats33,#actions,#bar39){background:linear-gradient(135deg,var(--fog43),#210f11 90%)!important;border-color:var(--hunt43)!important}
+#game[data-hunter43] :is(.killer-card,.action-btn:enabled,#field43){border-color:var(--hunt43)!important;box-shadow:inset 0 2px var(--hunt43)}
+#game[data-hunter43=maniac] .killer-card{border-radius:1px 14px}
+#game[data-hunter43=ghost] .killer-card{border-radius:18px 18px 5px 5px}
+#game[data-hunter43=butcher] .killer-card{border-width:3px;border-style:double}
+#game #actions .action-btn.finish43{border:2px solid #f2c573;background:#534127}
+@media(min-width:1000px) and (min-height:760px){
+ #game.screen33.fan33{--b:clamp(181px,22vh,231px)}
+ #game.screen33.fan33 #actions>.action-btn{font-size:clamp(14px,1vw,17px)}
+ #game.screen33.fan33 #actions>.action-btn small{font:12px/1.25 system-ui}
+}
+@media(max-width:740px),(max-height:610px){
+ #dock43{max-height:55dvh;top:50px;right:4px;padding:9px}
+ #dock43 button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){#cut43,#traces43 span.hot43{animation:none}}
+body:is(.economy,.still-manor) #traces43 span.hot43{animation:none}
+#manor-map #line43,#manor-map.full39>#line43:not(.dollhouse){pointer-events:none!important;opacity:1!important;position:absolute;inset:0;width:100%;height:100%;z-index:53;fill:none;stroke-width:2;stroke-dasharray:4 2;stroke-linecap:round;filter:drop-shadow(0 1px 1px #000)}
+#manor-map #line43:empty{display:none}
+#dock43 header button{white-space:nowrap}
+#cut43:not(:has(canvas.ready)){visibility:hidden}

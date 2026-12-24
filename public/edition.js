@@ -8,12 +8,19 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
  const xy=id=>[roomById(id).x*413,roomById(id).y*320];
  const still=()=>document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const trials={
-   wall39:['Взаперти','Поставьте баррикаду у Холла.'],
+   walk43:['1 · Перемещение','Анной из Холла в Галерею К2.'],
+   find43:['2 · Обыск','В К2 найдите топор и оставьте его.'],
+   pair39:['3 · Обмен','Передайте патроны от Анны Уильяму.'],
+   wall39:['4 · Взаперти','Поставьте баррикаду у Холла.'],
    axe39:['Прорубить путь','Снимите доски топором, сохранив основное действие.'],
-   tunnel39:['Сквозь стену','Пройдите из С1 в З2 с фонарём.'],
-   pair39:['Одна обойма','Передайте патроны владельцу револьвера.'],
-   radio:['Последний импульс','Установите две шестерёнки за раунд. У Анны есть ящик.'],gate:['Пять ключей','Соберите всех в Холле за один раунд и дождитесь начала следующего.'],garden:['Тайный выход','У команды есть план. Найдите путь в Сад за один раунд.'],aid:['Полевой врач','Помогите раненой Анне аптечкой Марко в первом раунде.']};
- $('#training').insertAdjacentHTML('afterend','<button id="trials">Испытания</button>');
+   guard43:['5 · Защита','Выберите меч при столкновении с Призраком.'],
+   tunnel39:['6 · Сквозь стену','Пройдите из С1 в З2 с фонарём.'],
+
+   radio:['7 · Последний импульс','Установите две шестерёнки за раунд. У Анны есть ящик.'],gate:['8 · Пять ключей','Соберите всех в Холле за один раунд и дождитесь начала следующего.'],garden:['Тайный выход','У команды есть план. Найдите путь в Сад за один раунд.'],saw43:['Мясник · бензопила','Оплатите усиление и раните жертву в К2.'],
+   flight43:['Призрак · полёт','Летите через К2 в К5 и вызовите страх.'],
+   trace43:['Маньяк · чутьё','Проверьте соседние К1 и К2.'],
+   aid:['Полевой врач','Помогите раненой Анне аптечкой Марко в первом раунде.']};
+ $('#training').insertAdjacentHTML('afterend','<button id="trials">Обучение и испытания</button>');
  $('#strategy').insertAdjacentHTML('afterend','<button id="orders" hidden>Общий план</button><button id="act-here" hidden>На месте</button>');
  $('#map-frame').insertAdjacentHTML('beforebegin','<div id="mission" hidden role="status"></div><div id="duties" hidden></div>');
  document.body.insertAdjacentHTML('beforeend','<dialog class="atlas" id="brief" aria-labelledby="brief-name"><header><h2 id="brief-name"></h2><button id="dismiss">Закрыть</button></header><section></section></dialog><div id="local-actions" class="atlas" hidden></div>');
@@ -24,7 +31,7 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
    if(!modal.open)modal.showModal();
  }
  $('#trials').onclick=()=>{
-   show('Испытания','<p>Одиночная практика против бота. Можно продолжить партию после выполнения задачи.</p>'+Object.entries(trials).map(([id,[title,body]])=>'<button class="scenario" data-trial="'+id+'"><strong>'+(localStorage.getItem('trial-'+id)?'✓ ':'')+title+'</strong>'+body+'</button>').join('')+'<p role="alert" id="trial-error"></p>');
+   show('Обучение и испытания','<p>Пройдите восемь уроков по порядку или выберите охоту за любого из трёх убийц. Каждый урок — отдельная партия с ботом. Прогресс хранится на этом устройстве.</p>'+Object.entries(trials).map(([id,[title,body]])=>'<button class="scenario" data-trial="'+id+'"><strong>'+(localStorage.getItem('trial-'+id)?'✓ ':'')+title+'</strong>'+body+'</button>').join('')+'<p role="alert" id="trial-error"></p>');
    for(const b of page.querySelectorAll('button'))b.onclick=async()=>{
      sound.unlock();
      page.querySelectorAll('button').forEach(el=>el.disabled=true);

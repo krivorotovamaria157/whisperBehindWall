@@ -1,9 +1,9 @@
-.character-art .photo40,.wide41 .photo40{display:block;width:100%;height:100%;background-image:url('/assets/portraits40.png');background-size:400% 200%}
+.character-art .photo40,.wide41 .photo40{display:block;width:100%;height:100%;background-image:url('/assets/portraits40.webp');background-size:400% 200%}
 #character-picker .character-art{overflow:hidden;aspect-ratio:1;border-radius:8px;align-self:center}
 #character-picker .character-card{transition:box-shadow .3s,border-color .3s}
 #character-picker .character-card:is(:hover,:focus-visible,.selected){box-shadow:0 6px 21px #0006,inset 0 0 18px #efbb7121}
 #game #actions .action-btn:has(.art41){position:relative;isolation:isolate;overflow:hidden;background:#102121;transition:box-shadow .25s,translate .25s}
-#game #actions .action-btn i.art41{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:-1;background-image:linear-gradient(180deg,#12160e35,#060f11ed 92%),url(/assets/actions41.png);background-size:100% 100%,303% 305%;background-position:center,var(--art41);filter:saturate(.87);transition:scale .4s,filter .3s;border:0;border-radius:inherit;opacity:1}
+#game #actions .action-btn i.art41{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:-1;background-image:linear-gradient(180deg,#12160e35,#060f11ed 92%),url(/assets/actions41.webp);background-size:100% 100%,303% 305%;background-position:center,var(--art41);filter:saturate(.87);transition:scale .4s,filter .3s;border:0;border-radius:inherit;opacity:1}
 #game #actions .action-btn:has(.art41)>span{color:#fff3d4;text-shadow:0 1px 3px #000,0 0 5px #000}
 #game #actions .action-btn:has(.art41)>span small{color:#f4ead6}
 #game #actions .action-btn:disabled i.art41{filter:grayscale(.82) brightness(.53)}

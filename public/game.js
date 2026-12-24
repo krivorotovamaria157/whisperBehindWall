@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -708,9 +708,10 @@
       board.append(copy);
       piece.classList.add('in-transit');
       let release;
+      const match43=state.matchId;
       copy.travel26=new Promise(resolve=>{release=resolve});
       const run=()=>{
-      if(!copy.isConnected){release();return}
+      if(!copy.isConnected||!state||state.matchId!==match43){copy.remove();release();return}
       copy.removeAttribute('data-wait26');
       let trail;
       if(walking)mansion.trail(walking.points,id==='killer'&&state.killerCharacter==='ghost',walking.duration);
@@ -729,6 +730,7 @@
         const gates=walking.frames.filter(f=>f.gate);
         let next=0;
         function crossing(){
+          if(!state||state.matchId!==match43){motion.cancel();return}
           if(!copy.isConnected||motion.playState==='finished'||motion.playState==='idle')return;
           const time=motion.currentTime-160;
           const frame=gates[next];
@@ -769,6 +771,7 @@
         }
         trail?.remove();
         copy.remove();
+        if(!state||state.matchId!==match43){release();return}
         const target = board.querySelector(`.map-room [data-piece="${CSS.escape(id)}"]`);
         if (target?.closest('.map-room').dataset.room === destination&&!board.querySelector('.moving-piece[data-piece="'+CSS.escape(id)+'"]'))target.classList.remove('in-transit');
         release();
@@ -1102,6 +1105,8 @@
     const artwork=art41>=0?'<i class="art41" aria-hidden="true" style="--art41:'+art41%3*50+'% '+Math.floor(art41/3)*50+'%"></i>':window.etch37(action)||'<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
     if(!isMonster()&&['move','search','repair','clear-fear','use-special','unbarricade'].includes(action)){
       if(options.disabled&&me()?.acted)detail='Основное действие потрачено';
+      else if(options.disabled&&action==='repair'&&state.killerPosition===me()?.position)detail='Убийца в этой локации';
+      else if(options.disabled&&action==='search'&&!state.searchCardsLeft)detail='Колода поиска пуста';
       else if(options.disabled&&action==='repair'&&state.radio.complete)detail='Передатчик уже работает';
       else if(options.disabled&&action==='repair'&&state.radio.repairedThisRound)detail='Уже чинили в этом раунде';
       else if(!options.disabled)detail='1 действие · '+detail;
@@ -1563,6 +1568,15 @@
       ].join('');
       if (!special && player.acted && !player.freeDone && state.phase === 'survivors' && !state.pendingSearch) $('#actions').insertAdjacentHTML('beforeend', actionButton('finish-free', 'Завершить ход героя', 'Можно сначала применить бесплатный предмет или обменяться', 'wait', { key: '7' }));
     }
+    if(!isMonster()&&player.acted&&canUseFreeAction()&&!special){
+      const extra=player.inventory.some(c=>c.action==='free'&&canUseItem(c));
+      const exchange=state.players.some(p=>p.role==='survivor'&&p.id!==player.id&&p.hp&&!p.escaped&&p.position===player.position&&p.inventory.length<p.maxSlots&&player.inventory.length);
+      const freeTunnel=player.character==='sofia'&&player.inventory.some(c=>c.kind==='lantern')&&MANOR.passageExits[player.position];
+      const finish=$('#actions [data-action="finish-free"]');
+      if(finish&&!extra&&!exchange&&!freeTunnel&&!state.crossroads){
+        finish.classList.add('finish43');finish.querySelector('small').textContent='Дополнительных действий нет';
+      }
+    }
     if (state.pendingSearch || ['equipment', 'equipment-target'].includes(state.phase)) renderPending();
     if (state.crossroads && !isMonster() && canUseFreeAction() && !special) {
       const nearby = state.players.filter(hero => hero.role === 'survivor' && hero !== player && !hero.escaped && hero.position === player.position);
@@ -1828,7 +1842,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2045,6 +2059,7 @@
   const brief38=window.installBrief38({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,actionNoise,toast,sound});
   const board39=window.installBoard39({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,toast});
   window.installChapter41();
+  const field43=window.installField43({getState:()=>state,me,isMonster,roomById,movePath,reachableRooms,specialItems,actionNoise,toast,esc,socket,cardRestriction,doAction,leaveGame});
   const next42=window.installNight42({getState:()=>state,me,isMonster,movePath,roomById,socket,toast,esc});
   updateSoundButton(); renderConnections();
 })();
