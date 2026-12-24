@@ -241,6 +241,16 @@ async function phase(page, text) {
     assert(await page.locator('#objective-note').isHidden());
     assert(await page.locator('#actions').isVisible());
   }
+  await survivor.click('#wide23');
+  assert(await survivor.locator('#game.wide23 #actions .art23').first().isVisible());
+  assert(await survivor.locator('#history').isHidden());
+  assert(await survivor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await survivor.keyboard.press('Escape');
+  assert.equal(await survivor.locator('#game.wide23').count(),0);
+  assert(await survivor.evaluate(async()=>{
+    const image=new Image();image.src='/assets/actions23.jpg';await image.decode();
+    return image.naturalWidth===1536&&image.naturalHeight===1024;
+  }));
   await checkMoves(survivor);
   await survivor.click('#route-summary');
   assert.equal(await survivor.locator('.hero-tab').count(), 3);

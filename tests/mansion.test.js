@@ -25,3 +25,22 @@ test('По четыре аудиореплики для каждого геро�
    assert.ok(audio.length>1000);
  }
 });
+
+test('Все новые реплики и окружение доступны в формате PCM',()=>{
+ for(const id of ['anna','sofia','william','marco','johnson'])for(let i=4;i<16;i++){
+   const audio=fs.readFileSync(require.resolve('../public/assets/voices/'+id+i+'.wav'));
+   assert.equal(audio.toString('ascii',8,12),'WAVE');
+   assert.equal(audio.readUInt32LE(24),16000);
+   assert.ok(audio.length>7000&&audio.length<100000);
+ }
+ for(let i=0;i<5;i++){
+   const clip=fs.readFileSync(require.resolve('../public/assets/amb'+i+'.wav'));
+   assert.equal(clip.toString('ascii',8,12),'WAVE');
+   assert.ok(clip.length>160000);
+ }
+});
+test('Лист иллюстраций в формате JPEG укладывается в 500 КБ',()=>{
+ const art=fs.readFileSync(require.resolve('../public/assets/actions23.jpg'));
+ assert.equal(art.readUInt16BE(0),0xffd8);
+ assert.ok(art.length<500000);
+});

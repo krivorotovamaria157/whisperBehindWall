@@ -124,13 +124,142 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
  }
  socket.on('task-board',d=>{const s=getState();if(s&&s.matchId===d.matchId)advice(s)});
  const lines={"anna":["Ключ!","Мне больно…","Он здесь!","Помощь близко!"],"sofia":["Ключ у меня.","Меня задело.","Назад!","Я слышу сирену."],"william":["Есть ключ!","Я ранен!","Бежим!","За нами едут!"],"marco":["Вот и ключ.","Нужна повязка.","Осторожно!","Нас услышали!"],"johnson":["Нашёл ключ.","Зацепило…","Берегись!","Уже близко."]};
+ const actors23=["johnson","marco","william","sofia","anna"];
+ const extra23=[["Есть находка!","Заберу это.","Механизм ожил.","Ещё шестерёнка!","Нужны патроны.","Спасибо за помощь.","Проход закрыт.","Путь свободен.","Тайный ход!","Уже лучше.","К выходу!","Осталась одна!"],["Что-то есть.","Пригодится.","Почти готово.","Есть контакт!","Патроны есть?","Спасибо, друг.","Доски на месте.","Можно пройти.","Сюда, скорее.","Полегчало.","Пора уходить.","Ещё одна нужна."],["Ого!","Беру с собой.","Заработало!","Так, крутим.","Нужны патроны!","Спасибо тебе!","Закрыто!","Готово, идём!","Тут проход!","Я в порядке.","Бежим к двери!","Ещё одну!"],["Смотри-ка.","Оставлю себе.","Сигнал пошёл.","Всё по плану.","Дайте патроны.","Спасибо.","Здесь не пройдут.","Проход открыт.","За мной.","Стало легче.","На выход!","Осталась одна."],["Нашла!","Это мне нужно.","Нас услышат!","Вроде держится.","Где патроны?","Ты меня спас!","Я закрыла.","Теперь пройдём.","Тайная дверь!","Уже не болит.","К двери, живо!","Последняя осталась!"]];
+ let nextSpeech=0,previous='',repeatUntil=0,ambient,ambientRoom=-1,panContext,panNode;
+ const roomSounds=document.createElement('label');
+ roomSounds.innerHTML='<input id="rooms23" type="checkbox"> Звуки комнат';
+ ui.append(roomSounds);
+ $('#mix-effects').addEventListener('input',()=>{ambience();if(speaking)speaking.volume=.55*sound.effectsVolume/100});
+ const rooms=$('#rooms23');rooms.checked=localStorage.getItem('rooms23')!=='off';
+ rooms.onchange=()=>{localStorage.setItem('rooms23',rooms.checked?'on':'off');ambience()};
+ function quiet(){ambient?.pause();ambientRoom=-1}
+ function ambience(){
+   const s=getState();
+   if(!rooms.checked||!sound.enabled||!sound.effectsVolume||document.hidden||s?.status!=='playing'||s.spectator)return quiet();
+   const id=isMonster()?s.killerPosition:me()?.position;
+   if(!id)return quiet();
+   const idx=({z4:2,s1:3,s4:4,z3:4,k4:4,k5:4,s3:4})[id]??(id[0]==='z'?0:1);
+   if(ambientRoom!==idx){
+     quiet();ambientRoom=idx;
+     if(!ambient){
+       ambient=new Audio();ambient.loop=true;
+       if(window.AudioContext&&window.StereoPannerNode){
+         panContext=new AudioContext();panNode=panContext.createStereoPanner();
+         panContext.createMediaElementSource(ambient).connect(panNode).connect(panContext.destination);
+       }
+     }
+     ambient.src='/assets/amb'+idx+'.wav';
+   }
+   if(panNode)panNode.pan.value=game.classList.contains('use-space')?(roomById(id).x-.5)*1.25:0;
+   ambient.volume=(idx===3?.07:.14)*(s.radio.complete||s.keysFound>=4?1.32:1)*sound.effectsVolume/100;
+   if(ambient.paused)ambient.play().catch(()=>{});
+ }
+ document.addEventListener('pointerdown',()=>{if(panContext?.state==='suspended')panContext.resume().catch(()=>{});if(ambient?.paused)ambience()});
+ document.addEventListener('visibilitychange',ambience);
+ for(const id of ['#sound-btn','#reading'])$(id).addEventListener(id==='#reading'?'input':'click',()=>queueMicrotask(ambience));
+ function dialogue(old,s,events){
+   if(isMonster()||s.spectator||s.crossroads||!old||old.status!=='playing'||old.matchId!==s.matchId||s.phase==='skills')return;
+   const party=s.players.filter(h=>h.role==='survivor'&&h.hp&&!h.escaped);
+   const before=h=>old.players.find(p=>p.id===h.id);
+   const hero=party.find(h=>h.id===(eventsActor(old,s)||old.actingHeroId||old.youId))||me();
+   const healed=party.find(h=>before(h)?.hp<h.hp);
+   if(healed)return react(healed,13);
+   if(s.radio.progress>old.radio.progress)return react(hero,s.radio.complete?6:s.radio.progress===4?15:7);
+   if(s.keysFound>=5&&old.keysFound<5)return react(hero,14);
+   if(events.some(e=>e.sound==='secret-step'))return react(hero,12);
+   if(events.some(e=>e.sound==='exchange')){
+     const recipient=party.find(h=>h.inventory?.some(c=>!before(h)?.inventory?.some(v=>c.uid===v.uid)));
+     if(recipient)return react(recipient,9);
+   }
+   if(s.barricades.length!==old.barricades.length&&old.phase==='survivors')return react(hero,s.barricades.length>old.barricades.length?10:11);
+   if(s.pendingSearch&&!old.pendingSearch&&s.pendingSearch.kind!=='key'&&s.round%2)return react(me(),4);
+   for(const h of party){
+     const newCards=h.inventory?.filter(c=>!before(h)?.inventory?.some(v=>v.uid===c.uid))||[];
+     if(newCards.some(c=>c.kind==='revolver')&&!h.inventory.some(c=>c.kind==='ammo'))return react(h,8);
+     if(newCards.length)return react(h,5);
+   }
+ }
+ const immerse=document.createElement('button');
+ immerse.id='wide23';immerse.className='map-zoom';$('#map-center').before(immerse);
+ const strip=document.createElement('div');strip.id='wideStats23';
+ strip.innerHTML='<span></span><button>Инвентарь</button><button>Карта</button><button>Выйти из погружения</button>';
+ $('.game-layout').before(strip);
+ const [bag,jump,closeWide]=strip.querySelectorAll('button');
+ bag.onclick=()=>$(isMonster()?'#killer-hand':'#inventory').scrollIntoView({block:'center'});
+ jump.onclick=()=>game.scrollTo(0,0);closeWide.onclick=()=>wide(false);
+ function stats23(s){
+   if(!s||s.status!=='playing')return;
+   bag.textContent=isMonster()?'Рука':'Инвентарь';
+   strip.firstChild.textContent='Раунд '+s.round+' · '+$('#phase-title').textContent+' · '+(isMonster()?s.killerName:'Ключи '+(s.keysFound??'—')+'/5 · Передатчик '+(s.radio.progress??'—')+'/5');
+ }
+ function wide(on){
+   game.classList.toggle('wide23',on);if(on){stats23(getState());game.scrollTo(0,0)}immerse.textContent=on?'Обычный вид':'Погружение';
+   immerse.setAttribute('aria-pressed',String(on));
+ }
+ wide(false);immerse.onclick=()=>wide(!game.classList.contains('wide23'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog[open]'))wide(false)});
+ const map=$('#map-viewport');
+ let until=0;
+ const manual=()=>{until=performance.now()+8500;board.dispatchEvent(new Event('browse23'))};
+ for(const ev of ['wheel','touchmove'])map.addEventListener(ev,manual,{passive:true});
+ map.addEventListener('pointermove',e=>{if(e.buttons)manual()});
+ for(const id of ['#map-zoom','#map-range','#pan-left','#pan-right'])$(id).addEventListener('pointerdown',manual);
+ document.addEventListener('click',e=>{if(e.target.closest('#map-center,[data-move-to],#go21,#actions [data-action="move"]'))until=0},true);
+ window.browsing23=()=>performance.now()<until;
+ function trail(points,ghost,duration){
+   if(!animated()||!points.length||$('#scene-speed').value==='off')return;
+   const trace=transient(board,'trace23'+(ghost?' phantom':''),'',duration+2800);
+   let dist=0;const path=[];
+   for(let j=1;j<points.length;j++){
+     const [a,b]=points[j-1],[x,y]=points[j],len=Math.hypot(x-a,y-b);
+     if(!len)continue;
+     for(let k=4;k<len;k+=9)path.push([a+(x-a)*k/len,b+(y-b)*k/len,Math.atan2(y-b,x-a),dist+k]);
+     dist+=len;
+   }
+   path.forEach(([x,y,a,d],i)=>{
+     const step=document.createElement('i');
+     step.style.cssText='left:'+x/413*100+'%;top:'+y/320*100+'%;rotate:'+a+'rad;animation-delay:'+(160+d/dist*duration)+'ms';
+     trace.append(step);
+   });
+ }
+ function scene23(old,s,events){
+   game.classList.toggle('late23',!!(s.radio.complete||s.keysFound>=4||s.round>=9));
+   if(!animated()||!old||old.matchId!==s.matchId||$('#scene-speed').value==='off')return;
+   const item=(id,kind)=>{
+     const n=board.querySelector('.map-room [data-piece="'+CSS.escape(id)+'"]');if(!n)return;
+     n.dataset.act23=kind;clearTimeout(n.action23);n.action23=setTimeout(()=>delete n.dataset.act23,1550);
+     const at=n.closest('[data-room]').dataset.room;
+     const icon=transient(board,'item23 '+kind,({fire:'✹',blade:'⚔',wrap:'✚',heart:'♥',lamp:'',key:'⚿'})[kind]||'',1450);
+     position(icon,at);
+   };
+   if(events.some(e=>e.sound==='combat')&&s.lastCombat){
+     const used=s.lastCombat.used.join(' '),id=old.pendingAttack?.currentTargetId;
+     const action=/револьвер/i.test(used)?'fire':/меч|топор/i.test(used)?'blade':'guard';
+     if(id)item(id,action);
+     const hunter=board.querySelector('.map-room [data-piece="killer"]');
+     if(hunter){hunter.dataset.act23=s.lastCombat.defended?'recoil':'strike';setTimeout(()=>delete hunter.dataset.act23,1480)}
+   }
+   if(isMonster()||s.spectator)return;
+   for(const h of s.players.filter(h=>h.role==='survivor'&&h.position)){
+     const prior=old.players.find(p=>p.id===h.id);if(!prior)continue;
+     if(h.hp>prior.hp)item(h.id,'wrap');
+     if(events.some(e=>e.sound==='adrenaline'&&e.actorId===h.id)||prior.inventory?.some(c=>c.kind==='adrenaline'&&!h.inventory?.some(v=>v.uid===c.uid))&&!events.some(e=>e.sound==='exchange')&&prior.position!==h.position){item(h.id,'heart');sound.play('heartbeat')}
+     if(prior.position!==h.position&&events.some(e=>e.sound==='secret-step'))item(h.id,'lamp');
+   }
+ }
+
  let speaking,timeout;
  const subtitle=document.createElement('div');subtitle.id='line22';subtitle.hidden=true;subtitle.setAttribute('role','status');$('#map-frame').append(subtitle);
  function stopVoice(){if(speaking){speaking.pause();speaking=null}}
  function react(hero,kind){
    if(!hero||!lines[hero.character]||document.hidden)return;
+   const now=performance.now(),signature=hero.id+':'+kind;
+   if(now<nextSpeech||signature===previous&&now<repeatUntil)return;
+   nextSpeech=now+4800;repeatUntil=now+35000;previous=signature;
+   const line=lines[hero.character][kind]||extra23[actors23.indexOf(hero.character)][kind-4];
    clearTimeout(timeout);stopVoice();
-   subtitle.textContent=hero.characterName+' · «'+lines[hero.character][kind]+'»';
+   subtitle.textContent=hero.characterName+' · «'+line+'»';
    subtitle.hidden=!$('#captions22').checked;
    timeout=setTimeout(()=>subtitle.hidden=true,2600);
    if(!sound.enabled||!sound.effectsVolume||!$('#talk22').checked)return;
@@ -153,6 +282,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const target=roster.find(h=>h.id===s.pendingAttack?.currentTargetId);
    if(target&&old.pendingAttack?.currentTargetId!==target.id)return react(target,2);
    if(s.radio.countdown===1&&old.radio.countdown!==1)return react(roster.find(h=>h.hp&&!h.escaped),3);
+   if(s.keysFound===5&&old.keysFound===4&&!s.crossroads)return react(roster.find(h=>h.id===old.youId)||roster[0],14);
    if(s.keysFound>old.keysFound&&s.log.some(e=>e.sound==='key'&&!old.log.some(v=>v.id===e.id)))
      react(roster.find(h=>h.id===(old.equipmentTargetId||eventsActor(old,s)||old.actingHeroId||old.youId)),0);
  }
@@ -202,6 +332,10 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const picture=window.closingShot(theme);
    if(!picture||theme==='farewell'||$('#replay22'))return;
    const btn=document.createElement('button'),roll=document.createElement('div');
+   if(['escape','garden'].includes(theme)&&animated()){
+     const key=transient($('#ending-reason').parentElement,'unlock23','⚿',1700);
+     key.setAttribute('aria-hidden','true');
+   }
    btn.id='replay22';btn.className='rules-link';roll.className='roll22';roll.hidden=true;
    $('#ending-reason').after(roll,btn);
    const dark=['ghost','maniac','butcher'].includes(theme);
@@ -222,12 +356,13 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    el.style.left=x/413*100+'%';el.style.top=y/320*100+'%';el.style.setProperty('--angle',a+'deg');
  }
  function clear(){
+   quiet();wide(false);game.classList.remove('late23');nextSpeech=repeatUntil=until=0;
    clearTimeout(endTimer);$('#replay22')?.remove();$('#ending .roll22')?.remove();
    stopVoice();clearTimeout(timeout);subtitle.hidden=true;dlg.close();team.hidden=true;
    board.querySelectorAll('.ephemeral22').forEach(n=>n.remove());marks={};selected='';clues=[];
  }
  setup();
- return {door,clear,update(old,s){
+ return {door,trail,clear,update(old,s){
    radio.hidden=s.status!=='playing'||isMonster()||s.spectator||!!s.editor;
    mapBtn.hidden=s.status!=='playing'||!isMonster()||s.spectator||!!s.editor;
    if(s.status!=='playing'){
@@ -243,6 +378,6 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    }
    if(dlg.open){if($('#scheme22'))probe();else receiver()}
    sky.hidden=!animated()||board.dataset.weather==='off'||board.dataset.quality==='low';
-   advice(s);reactions(old,s);effects(old,s,events);
+   stats23(s);ambience();advice(s);reactions(old,s);dialogue(old,s,events);effects(old,s,events);scene23(old,s,events);
  }};
 };

@@ -614,6 +614,7 @@
   }
 
   let trackingPiece;
+  $('#manor-map').addEventListener('browse23',()=>trackingPiece=null);
   function trackWalk(copy) {
     trackingPiece = copy;
     const tick = () => {
@@ -683,7 +684,8 @@
       board.append(copy);
       piece.classList.add('in-transit');
       let trail;
-      if (walking && route.length > 2) {
+      if(walking)mansion.trail(walking.points,id==='killer'&&state.killerCharacter==='ghost',walking.duration);
+      if (walking && route.length > 1) {
         trail = document.createElementNS('http://www.w3.org/2000/svg','polyline');
         trail.setAttribute('points', walking.points.join(' '));
         trail.setAttribute('class','walk-trail');
@@ -719,7 +721,7 @@
         requestAnimationFrame(crossing);
       }
       window.faceTravel(copy,walking); window.animateWalk(copy,walking);
-      if (walking && (from.local || document.body.classList.contains('camera')) && document.body.classList.contains('follow')) trackWalk(copy);
+      if (walking && !window.browsing23() && document.body.classList.contains('camera') && document.body.classList.contains('follow')) trackWalk(copy);
       motion.onfinish = motion.oncancel = () => {
         if (trackingPiece === copy) {
           trackingPiece = null;
@@ -806,7 +808,7 @@
     const key = [state.code, state.youId, position].join('/');
     if (lastMapFocus === key) return;
     lastMapFocus = key;
-    if (!document.body.classList.contains('follow') || trackingPiece?.isConnected || !position || state.status !== 'playing' || pan?.dragging) return;
+    if (window.browsing23() || !document.body.classList.contains('follow') || trackingPiece?.isConnected || !position || state.status !== 'playing' || pan?.dragging) return;
     const room = $('.map-room.current');
     const piece = room?.querySelector(isMonster() ? '.killer-token' : '.token.self');
     if (!piece) return;
@@ -1048,12 +1050,26 @@
     return '';
   }
   function actionButton(type, name, detail, iconName, options = {}) {
+    const action=type.split(':')[0];
+    const tiles={move:0,escape:0,search:isMonster()?13:1,repair:2,'level-barricade':3,unbarricade:4,'clear-fear':5,'secret-step':6,exchange:7,'give-key':7,'keep-search':7,'use-special':8,defense:9,'resolve-attack':9,'end-turn':10,'skip-escape':10,'cancel-pending':10,'drop-search':10,'ghost-search':13,'wild-repeat':14,'panic-wound':15};
+    let tile=tiles[action]??11;
+    if(action==='defense'||action==='special-item'){
+      const kind=me()?.inventory?.find(c=>c.uid===type.split(':')[1])?.kind;
+      tile=({ammo:12,revolver:12,axe:4,lantern:8,herb:5,toolbox:2,barricade:3})[kind]??tile;
+    }
+    const artwork='<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
+    if(!isMonster()&&['move','search','repair','clear-fear','use-special','unbarricade'].includes(action)){
+      if(options.disabled&&me()?.acted)detail='Основное действие потрачено';
+      else if(options.disabled&&action==='repair'&&state.radio.complete)detail='Передатчик уже работает';
+      else if(options.disabled&&action==='repair'&&state.radio.repairedThisRound)detail='Уже чинили в этом раунде';
+      else if(!options.disabled)detail='1 действие · '+detail;
+    }
     const noise = actionNoise(type);
     if (noise && !options.disabled) {
       name = warning(noise) + name;
       if (type === 'search') detail += ' · возможен шум';
     }
-    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
+    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${artwork}${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
   function cardFace(card, extra = '', inventory = false) {
     const noise = inventory ? itemNoise(card) : drawNoise(card) ? 'Шум при любом выборе' : '';
     if (state.crossroads && card.kind === 'key') card = { ...card, text: 'Личный ключ. Соберите три для побега. Место в рюкзаке не занимает.' };

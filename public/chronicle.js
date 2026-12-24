@@ -123,14 +123,14 @@ window.installChronicle=({$,all,getState,me,isMonster,board,game,open,dlg,esc,ro
    if(!room)return;
    pose('killer','duel');
    room.querySelectorAll('[data-piece]').forEach(n=>pose(n.dataset.piece,'duel'));
-   if(!$('#pref-camera')?.checked)return;
+   if(window.browsing23?.()||!$('#pref-camera')?.checked)return;
    const r=room.getBoundingClientRect(),b=board.getBoundingClientRect();
    const origin=(r.x+r.width/2-b.x)+'px '+(r.y+r.height/2-b.y)+'px';
    const f=board.animate([1,1.22,1.22,1].map(scale=>({scale:String(scale),transformOrigin:origin})),{duration:$('#scene-speed').value==='film'?3300:1700,easing:'ease-in-out'});
    const stop=()=>f.cancel();
    $('#skip-scene').addEventListener('click',stop);
-   board.addEventListener('pointerdown',stop);
-   f.onfinish=f.oncancel=()=>{$('#skip-scene').removeEventListener('click',stop);board.removeEventListener('pointerdown',stop)};
+   board.addEventListener('pointerdown',stop);board.addEventListener('browse23',stop);
+   f.onfinish=f.oncancel=()=>{board.removeEventListener('browse23',stop);$('#skip-scene').removeEventListener('click',stop);board.removeEventListener('pointerdown',stop)};
  }
  function restrictions(s){
    for(const b of all('#actions button:disabled,#inventory button:disabled,#killer-hand button:disabled')){

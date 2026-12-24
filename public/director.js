@@ -69,8 +69,9 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
   for(const id of ['#skip-scene','#map-zoom','#map-center'])$(id).addEventListener('click',halt);
   for(const id of ['#pref-follow','#pref-camera','#pref-economy','#scene-speed'])$(id).addEventListener('change',halt);
   board.addEventListener('pointerdown',halt);
+  board.addEventListener('browse23',halt);
   function focus(ids,close=false){
-    if(!document.body.matches('.follow.camera')||still()||!ids.length||document.hidden)return;
+    if(window.browsing23?.()||!document.body.matches('.follow.camera')||still()||!ids.length||document.hidden)return;
     const frame=$('#map-viewport');
     if(frame.scrollWidth>frame.clientWidth+3)return;
     const z=close?1.32:1.14;
@@ -78,7 +79,7 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
       const r=roomById(id);
       return {transform:'translate('+((.5-r.x)*(z-1)*100)+'%,'+((.5-r.y)*(z-1)*100)+'%) scale('+z+')'};
     });
-    camera=board.animate([{transform:'none'},...frames,frames.at(-1),{transform:'none'}],
+    halt();camera=board.animate([{transform:'none'},...frames,frames.at(-1),{transform:'none'}],
       {duration:(650+ids.length*425)*rate(),easing:'ease-in-out'});
   }
   function aura(id,kind){

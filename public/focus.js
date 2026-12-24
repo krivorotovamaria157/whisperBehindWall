@@ -158,14 +158,15 @@ if(typeof window!=='undefined')window.installFocus21=({socket,me,getState,isMons
      const gear=combat.used?.join(' ')||'';
      const item=/револьвер/i.test(gear)?'revolver':/меч/i.test(gear)?'sword':/топор/i.test(gear)?'axe':/удобрение/i.test(gear)?'fertilizer':null;
      if(item)accent(s.killerPosition,item);
-     if($('#pref-camera').checked&&s.killerPosition){
+     if(!window.browsing23?.()&&$('#pref-camera').checked&&s.killerPosition){
        const r=roomById(s.killerPosition);
        const layer=board.querySelector('.dollhouse')||board.querySelector('#map-rooms');
        if(layer&&board.querySelector('.dollhouse')&&board.classList.contains('volume')){
          const zoom=layer.animate([{scale:'1'},{scale:'1.16',offset:.36},{scale:'1'}],{duration:790,easing:'ease-in-out'});
          layer.style.transformOrigin=r.x*100+'% '+r.y*100+'%';
          const cancel=()=>zoom.cancel();
-         const release=()=>{frame.removeEventListener('pointerdown',cancel);if(!layer.getAnimations().length)layer.style.transformOrigin=''};
+         board.addEventListener('browse23',cancel);
+         const release=()=>{board.removeEventListener('browse23',cancel);frame.removeEventListener('pointerdown',cancel);if(!layer.getAnimations().length)layer.style.transformOrigin=''};
          zoom.onfinish=release;zoom.oncancel=release;
          frame.addEventListener('pointerdown',cancel,{once:true});
        }
