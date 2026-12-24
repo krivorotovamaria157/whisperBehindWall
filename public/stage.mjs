@@ -132,7 +132,7 @@ export function makeStage(board,angle,onLost){
  }
  const weather=document.querySelector('#cinema18');
  function atmosphere(t,storm){
-   rain.visible=dust.visible=!!t&&weather.checked;
+   rain.visible=dust.visible=!!t&&weather.checked&&board.dataset.weather!=='off';
    if(!rain.visible)return;
    const drops=rain.geometry.attributes.position,flecks=dust.geometry.attributes.position;
    for(let i=0;i<100;i++){
@@ -204,6 +204,61 @@ export function makeStage(board,angle,onLost){
    spill.position.set(x,-y,.4);scene.add(spill);
    return {pivot,spill,x,y};
  });
+ // Room-scale details share a single instance buffer. Coordinates match the board.
+ const brassClock=(x,y)=>{
+   block(x,y,8,7,5,16,oak);block(x,y+2.6,13,5,.3,5,ivory);
+   block(x,y+3,14,.34,.45,2,ink);block(x+1,y+3,13,2,.4,.32,ink);
+   block(x,y+2.7,5,.7,.5,6,brass);block(x,y+2.9,3,2,.6,2,brass);
+ };
+ brassClock(24,118); // К1
+ for(const x of [24,48,72]){ // К2
+   block(x,247,4,5,5,8,ivory);block(x,247,10,4,3,4,0xb7a58d);
+   block(x,247,13,2.4,2.5,2.7,ivory);
+ }
+ for(let i=0;i<5;i++){ // К3
+   block(108+6*i,133,2,4,4,4,0x35463d);
+   block(108+6*i,133,6+i%2,2,2,5,0x638054);
+ }
+ block(190,187,8,6,4,2,ivory); // К4
+ for(const d of [0,1])block(190,187,9.3,d?4:1,d?1:3,.4,0xa31c24);
+ for(let i=0;i<6;i++)block(181+i*2,192,8.2,1.3,1.3,3,0x3e705c);
+ for(let i=0;i<6;i++)block(119+i%2,246,1+i*1.1,8,5,1,[0x3b584b,0x733936,brass][i%3]); // К5
+ block(44,49,10,20,7,8,ink); // С1
+ for(let j=0;j<5;j++)block(39+j*3,52.7,12,1.6,.6,1.6,brass);
+ for(const side of [-1,1])for(let i=0;i<3;i++){ // С2
+   block(137+side*5,35+i*11,7,5,5,.5,ivory);
+   block(137+side*13,35+i*11,3,6,7,5,oak);
+   block(137+side*16,35+i*11,7,1,7,8,oak);
+ }
+ block(218,29,5,18,11,10,ink); // С3
+ for(const x of [213,222]){block(x,29,11,6,6,2,steel);block(x,29,12,4,4,1,ink)}
+ for(const x of [305,317,329])for(let k=0;k<3;k++){ // С4
+   block(x,36,2.5+5*k,9,7,4.8,oak);block(x,39.6,3+5*k,4,.4,1,ivory);
+ }
+ for(let i=0;i<5;i++){ // С5
+   block(237+i*9,108,5,7,6,7,0x813c25);block(237+i*9,108,11,5,5,7+i%3,0x30543d);
+ }
+ for(let i=0;i<7;i++)block(73+10*i,294+i%2*2,.4,8,5,.7,0x776b56); // З1
+ for(const x of [179,204,229]){block(x,296,6,2,2,12,0x9b9a91);block(x,296,9,7,2,2,0x9b9a91)} // З2
+ for(let i=0;i<4;i++){block(300+i*4,303,6,.8,1,12,oak);block(300+i*4,303,12,3,2,2,steel)} // З3
+ for(let j=0;j<3;j++)for(let i=0;i<5;i++){ // З4
+   block(235+i*5,245+j*4,2,4,3,4,0x234931);block(235+i*5,245+j*4,5,1,1,2,j?0xbd734c:ivory);
+ }
+ for(let i=0;i<9;i++){ // З5
+   block(379,110+i*9,5,6,8,10,0x193828);block(380,110+i*9,11,2,3,1,0x91334a);
+ }
+ const grove=[[95,283],[274,227],[359,112],[377,178]].map(([x,y])=>{
+   const tree=group(scene,x,-y,0);box(tree,oak,0,0,6,2,2,12);
+   for(const side of [-1,1]){
+     box(tree,oak,side*2,0,12,1.2,1.3,8).rotation.y=side*.62;
+     ball(tree,0x24432f,side*4,0,16,5.6,5.5,5);
+   }
+   return tree;
+ });
+ const mist=Array.from({length:5},(_,i)=>{
+   const cloud=new T.Mesh(pool,new T.MeshBasicMaterial({map:halo,color:0x9ecfd1,transparent:true,opacity:.23,depthWrite:false,blending:T.AdditiveBlending}));
+   cloud.scale.set(2.4,.58,1);cloud.position.set(45+76*i,-285,3);scene.add(cloud);return cloud;
+ });
  const props=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.86,map:timber}),furniture.length);
  furniture.forEach(([x,y,z,w,d,h,c],i)=>{props.setMatrixAt(i,new T.Matrix4().makeScale(w,d,h).setPosition(x,y,z));props.setColorAt(i,new T.Color(c))});
  props.castShadow=props.receiveShadow=true;scene.add(props);
@@ -235,6 +290,18 @@ export function makeStage(board,angle,onLost){
      ball(arm,coat,0,0,-1.4,1.25,1.25,2.1);
      ball(elbow,coat,0,0,-1.15,1,1,1.8);ball(elbow,face,0,0,-2.8,.93,.92,.89);
      limbs.push({thigh,calf,arm,elbow,sign});
+   }
+   const cut=({anna:.92,sofia:.97,marco:1.04,johnson:1.14,william:1.08,butcher:1.23,maniac:.95})[id]||1;
+   body.scale.x=cut;
+   if(!phantom){
+     for(const l of limbs){
+       for(let i=0;i<4;i++)ball(l.elbow,face,l.sign*(i-1.5)*.32,-.53,-3.15,.2,.3,.57);
+       box(l.elbow,brass,0,0,-2.16,1.85,1.8,.22);
+       part(l.thigh,cone,ink,0,0,-2.5,1.1,1.08,.48);
+     }
+     if(id==='william')for(const l of limbs)box(l.thigh,ivory,l.sign,0,-1.7,.32,.56,3.5);
+     if(id==='anna'||id==='marco')part(body,cone,coat,0,0,-.8,3.1,2.25,3.4);
+     for(const s of [-1,1])ball(body,coat,2.35*s,0,5.2,1.4,1.83,1.55);
    }
    ball(body,coat,0,0,3,3.25,2.2,4.4);part(body,cone,ink,0,0,.7,3.4,2.3,.8);
    const head=joint(body,0,-.2,8.4);
@@ -310,6 +377,15 @@ export function makeStage(board,angle,onLost){
      }
    }
    const detail=group(head);
+   const eyes=[];
+   if(!killer){
+     for(const side of [-1,1]){
+       const lid=box(detail,face,side*.92,-2.46,.17,1.05,.14,.7);eyes.push(lid);
+       box(detail,hair,side*1.93,-1.08,.96,.52,.7,2.06).rotation.y=side*.27;
+     }
+     if(id==='sofia')for(const s of [-1,1])ball(detail,brass,s*2.35,-.32,-1,.21,.23,.49);
+     if(id==='marco')for(const s of [-1,1])box(detail,hair,s*.45,-2.18,-.78,.98,.28,.32).rotation.y=s*.15;
+   }
    if(!killer){
      for(const side of [-1,1]){
        ball(detail,ivory,side*.92,-2.14,.13,.48,.17,.29);
@@ -331,10 +407,10 @@ export function makeStage(board,angle,onLost){
      box(dressing,ivory,0,-2.24,3.8,5,.36,1.6).rotation.y=-.44;
      box(dressing,0xb0201e,.35,-2.5,4,1.15,.22,1.2);
    }
-   return {detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   return {eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
- let slow=0;
+ let slow=0,sampleStart=0,rendered=0;
  let active=false,state,last=0,raf,prevAngle,size='',visible=true;
  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)start()});
  observer.observe(board);
@@ -346,19 +422,25 @@ export function makeStage(board,angle,onLost){
    start();
    if(time-last<(still()?62:32))return;
    const interval=time-last;
-   if(!still()&&interval<350&&document.querySelector('#auto21')?.checked){
+   if(board.dataset.quality==='auto'&&!still()&&interval<350&&document.querySelector('#auto21')?.checked){
      slow=interval>55?Math.min(24,slow+2):Math.max(0,slow-1);
      if(slow>=24&&!board.classList.contains('lite21')){
        board.classList.add('lite21');board.dispatchEvent(new Event('quality21'));slow=0;
      }
    }else slow=0;
-   const lite=board.classList.contains('lite21');
+   const quality=board.dataset.quality||'auto';
+   const lite=quality==='low'||quality==='auto'&&board.classList.contains('lite21');
+   const density=({low:1,normal:1.25,high:1.75,ultra:2.25})[quality];
    last=time;
    const bounds=board.getBoundingClientRect();if(!bounds.width)return;
-   const dim=board.clientWidth+'x'+board.clientHeight+':'+lite;
+   const dim=board.clientWidth+'x'+board.clientHeight+':'+lite+quality;
    if(dim!==size){
      renderer.shadowMap.enabled=!lite;
-     renderer.setPixelRatio(Math.min(lite?1:2,Math.max(1.25,devicePixelRatio),2304/board.clientWidth));renderer.setSize(board.clientWidth,board.clientHeight,false);size=dim;
+     const pixels=quality==='ultra'?2048:quality==='normal'?512:1024;
+     if(sun.shadow.mapSize.x!==pixels){
+       sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(pixels,pixels);
+     }
+     renderer.setPixelRatio(Math.min(lite?1:density||Math.min(2,Math.max(1.25,devicePixelRatio)),(quality==='ultra'?3456:2304)/board.clientWidth));renderer.setSize(board.clientWidth,board.clientHeight,false);size=dim;
    }
    const tilt=Number(angle.value)*Math.PI/180;
    if(tilt!==prevAngle){
@@ -370,12 +452,17 @@ export function makeStage(board,angle,onLost){
    for(const node of board.querySelectorAll('.map-room .token[data-piece]:not(.dead):not(.in-transit),.moving-piece[data-piece]'))tokens.set(node.dataset.piece,node);
    const spots=[],now=still()?0:time/1000;
 
-   const storm=Math.min(1,state.round/9),flash=now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
+   const storm=Math.min(1,state.round/9),flash=weather.checked&&board.dataset.weather!=='off'&&now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
    // A scenic silhouette follows a fixed clock, independent of hidden movement.
-   atmosphere(lite?0:now,storm);
+   const breeze=!lite&&weather.checked&&board.dataset.weather!=='off'&&now;
+   atmosphere(breeze?now:0,storm);
+   grove.forEach((g,i)=>{g.rotation.y=breeze?Math.sin(now*1.6+i)*.12*(.4+storm):0});
+   mist.forEach((g,i)=>{g.visible=!!breeze;if(breeze){
+     g.position.x=42+i*77+Math.sin(now*.35+i)*26;g.position.y=-286+6*Math.sin(now*.42+i);g.material.opacity=.16+storm*.18;
+   }});
    if(lite)rain.visible=dust.visible=false;
    for(const [i,l] of chandeliers.entries()){
-     const sway=weather.checked&&!still()?Math.sin(now*1.38+i)*(.075+.07*storm):0;
+     const sway=weather.checked&&board.dataset.weather!=='off'&&!still()?Math.sin(now*1.38+i)*(.075+.07*storm):0;
      l.pivot.rotation.y=sway;l.pivot.rotation.x=sway*.4;
      l.spill.position.x=l.x-24*sway;l.spill.material.opacity=.32+.04*Math.sin(now*8+i);
      l.pivot.visible=!lite;
@@ -431,11 +518,12 @@ export function makeStage(board,angle,onLost){
        f.yaw+=Math.atan2(Math.sin(target-f.yaw),Math.cos(target-f.yaw))*.18;
      }
      f.x=x;f.y=y;spots.push({x,y});
+     for(const lid of f.eyes)lid.visible=!!now&&(now+id.length*.7)%4.8<.12;
      f.detail.visible=!lite;
      f.root.visible=b.width>0;f.root.scale.setScalar(scale);f.root.rotation.z=f.yaw;
 
      const jitter=Math.sin(now*6+id.length)*.07;
-     f.plume.visible=weather.checked&&!still();
+     f.plume.visible=weather.checked&&board.dataset.weather!=='off'&&!still();
      f.dressing.visible=!isHunter&&p.hp===1;
      const striking=isHunter&&board.dataset.strike===id&&!still();
      const pose=node.dataset.pose,phase=Math.sin(now*10);
@@ -505,6 +593,14 @@ export function makeStage(board,angle,onLost){
        }else if(pose==='give'){right.arm.rotation.x=-1.48;right.elbow.rotation.x=-.14;left.arm.rotation.x=-1.22}
        else if(pose==='duel'){right.arm.rotation.x=-1.54+phase*.65;left.arm.rotation.x=-1;f.root.rotation.z=f.yaw}
      }
+     if(node.dataset.turn22&&!still()){
+       f.root.rotation.z=Number(node.dataset.turn22)*1.48;
+       f.limbs[1].arm.rotation.x=-1.24;f.limbs[1].elbow.rotation.x=-.48;
+     }
+     if(gateNear()&&!still()&&!isHunter){
+       f.limbs[1].arm.rotation.x=-1.15;f.limbs[1].elbow.rotation.x=-.36;
+     }
+     function gateNear(){return node.dataset.gate&&walking}
      f.hand.rotation.x=id==='butcher'?Math.sin(now*53)*(striking?.28:.06):0;
      if(f.plume.visible)f.plume.children.forEach((v,i)=>{
        const t=(now*(striking?1.9:.64)+.2*i)%1;
@@ -559,10 +655,17 @@ export function makeStage(board,angle,onLost){
    const gate=board.querySelector('.moving-piece[data-gate]')?.dataset.gate;
    for(const l of chandeliers)if(l.pivot.visible&&spots.some(p=>Math.hypot(p.x-l.x,p.y-l.y)<16))l.pivot.visible=false;
    for(const d of leaves){
-     const open=spots.some(p=>Math.hypot(d.x-p.x,d.y-p.y)<13)||gate===d.x+','+d.y;
+     if(gate===d.x+','+d.y)d.hold=time+260;
+     const open=time<d.hold||spots.some(p=>Math.hypot(d.x-p.x,d.y-p.y)<6);
      d.pivot.rotation.z+=((open?1.5:0)-d.pivot.rotation.z)*(still()?1:open?.46:.14);
    }
    renderer.render(scene,camera);
+   if(interval>500||!sampleStart){sampleStart=time;rendered=0}
+   rendered++;
+   if(time-sampleStart>=1500){
+     board.dispatchEvent(new CustomEvent('fps22',{detail:Math.round(1000*rendered/(time-sampleStart))}));
+     sampleStart=time;rendered=0;
+   }
  }
  function start(){if(active&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
  document.addEventListener('visibilitychange',start);

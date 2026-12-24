@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();mansion.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -703,7 +703,10 @@
           const frame=gates[next];
           if(frame){
             const left=frame.offset*walking.duration-time;
-            if(left<160)copy.dataset.gate=walking.points[frame.gate].join(',');
+            if(left<160&&!copy.dataset.gate){
+              copy.dataset.gate=walking.points[frame.gate].join(',');
+              if(id!=='killer'||state.killerCharacter!=='ghost')mansion.door(MANOR.doorMarks[edgeId(route[next],route[next+1])]);
+            }
             if(left<=0){
               const room=roomById(route[++next]);
               if($('#game').classList.contains('use-space')&&(id!=='killer'||state.killerCharacter!=='ghost'))
@@ -1747,7 +1750,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1932,6 +1935,7 @@
   const journal=window.installJournal({getState:()=>state,me,isMonster,esc,roomById,toast,doAction,sessionKey,emit,pending:()=>pendingAction,cancelTarget,canAct,socket});
   const studio=window.installStudio({getState:()=>state,me,isMonster,esc,roomById,itemNoise,actionNoise,movePath,pending:()=>pendingAction,sound});
   const focus21=window.installFocus21({socket,me,getState:()=>state,isMonster,drawPath,canAct,pending:()=>pendingAction,doAction,roomById,esc,toast});
+  const mansion=window.installMansion({getState:()=>state,me,isMonster,socket,esc,roomById,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

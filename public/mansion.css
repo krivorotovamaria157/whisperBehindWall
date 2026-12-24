@@ -1,0 +1,82 @@
+#game :is(#receiver22,#case22,#shelf22,#sync22,#line22,.sky22)[hidden]{display:none!important}
+#mix22{padding:10px;border:1px solid #95815a77;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;min-width:0}
+#mix22 legend,#meter22{color:#eacf93}
+#mix22 label,#panel22 label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mix22 select,#panel22 select,#panel22 button,#game #replay22{border:1px solid #a48a56;border-radius:6px;color:#ffe4ad;background:#1a2824;padding:8px;min-height:38px;max-width:100%}
+#meter22{align-self:center}
+#game .map-caption{gap:6px;align-items:center}
+#game .map-caption .map-tools{gap:4px}
+#game .map-caption .map-zoom{font:600 12px/1.3 system-ui;padding:7px 9px}
+#game .table-bar{gap:5px}
+#game .table-bar #shelf22{color:#d8c7a6;border-style:dashed;font-size:11px}
+#game.clean19 #drawer19{border-color:#b99757;background:#37372a}
+#game .action-panel .action-btn{border-radius:8px;transition:border-color .15s,background-color .15s}
+#game .action-panel .action-btn:enabled:is(:hover,:focus-visible){border-color:#f5ce75;box-shadow:inset 3px 0 #f4cf85}
+#sync22{padding:7px 10px;margin-bottom:5px;border-inline-start:3px solid #d5af68;color:#ffe3a0;background:#332d20;font:13px/1.5 system-ui}
+#panel22{width:min(650px,95vw);max-height:88dvh;overflow:auto}
+#panel22 header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+#panel22 button:hover,#panel22 button:focus-visible{background:#574529}
+#wire22{display:flex;gap:8px;flex-wrap:wrap}
+#scheme22{width:100%;aspect-ratio:413/320;background:linear-gradient(#00141350,#00141340),url('/assets/estate.png') center/100% 100%;position:relative;margin:10px auto}
+#panel22 #scheme22 button{position:absolute;translate:-50% -50%;padding:4px;min-height:32px;min-width:38px;white-space:nowrap;box-shadow:0 2px 6px #000b;font:bold clamp(11px,2.4vw,16px)/1 system-ui}
+#scheme22 .far{opacity:.64}#panel22 .reach{background:#165345}#panel22 .root{background:#ffd085;color:#1a1911}
+#engine22,.motor22{background:radial-gradient(ellipse,#344543,#0a1215);border:4px double #b69857;border-radius:9px;display:flex;justify-content:center;align-items:center;gap:0;padding:16px 3px;box-shadow:inset 0 0 20px #0009}
+#engine22{margin:12px auto} .gear22{display:inline-block;font:clamp(34px,9vw,74px)/1 system-ui;color:#8da39c45;position:relative}
+.gear22.on{color:#dfb46c;filter:drop-shadow(0 2px 2px #030604)}
+.gear22:nth-child(even){top:6px}
+#engine22.running{border-color:#91dfad;box-shadow:inset 0 0 30px #4cd68e45}
+#engine22.running .gear22{color:#adf2c8}
+#game .ephemeral22,.sky22,#line22{position:absolute;pointer-events:none;z-index:18}
+#line22{bottom:8%;left:50%;translate:-50% 0;max-width:95%;width:max-content;padding:6px 12px;border-radius:4px;background:#061210eb;color:#ffefcf;text-align:center;font:600 14px/1.45 system-ui}
+.sky22{inset:0;overflow:hidden;z-index:2;isolation:isolate;border-radius:inherit}
+.sky22 i,.sky22 b,.sky22 em{position:absolute;inset:0}
+.sky22 i{background:radial-gradient(ellipse at 30% 0,#e6f4ff77,transparent 73%);opacity:0;animation:light22 22s linear infinite}
+.sky22 b{top:76%;left:-35%;right:-35%;background:radial-gradient(ellipse at 52% 55%,#c2f0ef3d,transparent 54%),radial-gradient(ellipse at 19% 73%,#d1e8fa39,transparent 35%);animation:fog22 15s ease-in-out infinite alternate}
+.sky22 em{background:repeating-linear-gradient(105deg,transparent 0 8px,#bed5eb55 8px 9px,transparent 9px 22px);mask-image:linear-gradient(transparent 76%,#0007 100%);animation:drizzle22 .66s linear infinite}
+.volume .sky22,.lite21 .sky22{display:none}
+#game .motor22,.drawer22,.entrance22{transform:translate(-50%,-85%);animation:emerge22 1.5s ease both}
+#game .motor22{padding:4px;gap:0}.motor22 .gear22{font-size:22px;animation:wheel22 .7s ease-out both;animation-delay:calc(var(--j)*.1s)}
+.drawer22{width:72px;height:53px;border:3px solid #402319;background:linear-gradient(45deg,#4b2918,#ad7046);box-shadow:0 9px 12px #0008;animation-duration:1.15s}
+.drawer22 i,.drawer22 b{position:absolute;inset:4px;background:linear-gradient(#51321e,#946139);border:1px solid #d09b5f}
+.drawer22 i:after,.drawer22 b:after{content:'';position:absolute;top:40%;left:45%;width:11%;height:4px;background:#ecc678}
+.drawer22 i{bottom:53%}.drawer22 b{top:53%;animation:slide22 1.12s both}
+.drawer22 span,.gift22{background:#fbe2a7;color:#332414;border:3px double #645539;box-shadow:0 3px 9px #0008;border-radius:4px}
+.drawer22 span{position:absolute;left:15%;bottom:16%;width:70%;animation:find22 1.1s both}
+#game .ephemeral22 .etch{display:block;width:100%;height:auto;color:inherit}
+.gift22{width:46px;padding:3px 0}
+.entrance22{width:clamp(62px,13%,125px);aspect-ratio:1;filter:drop-shadow(0 3px 5px #000)}
+.entrance22 svg{width:100%;height:100%;position:relative}
+.entrance22 i,.entrance22 b{position:absolute;inset:4%;border-radius:50%;background:#83cfe884;filter:blur(8px)}
+.entrance22.ghost svg{animation:appear22 1.28s both}
+.entrance22.ghost i{animation:cloud22 1.45s both}
+.entrance22.maniac i,.entrance22.maniac b{background:#04060a;inset:-9%;animation:cloud22 1.45s both}
+.entrance22.maniac svg{animation:blind22 1.4s both}
+.entrance22.butcher i,.entrance22.butcher b{background:#f08d3899}
+.entrance22.butcher svg{animation:jerk22 .15s 8}
+.turnDoor22{width:3.4%;height:1.1%;background:#915938;outline:1px solid #ffcc78;transform-origin:left;translate:-50% -50%;animation:hinge22 .62s ease both}
+.volume .turnDoor22{display:none}
+#game #replay22{font:600 12px/1.35 system-ui}
+#ending .roll22{display:block;position:relative;max-width:420px;overflow:hidden;border-block:1px solid #d3b06988;background:#0b1417;margin:8px auto}
+#ending .roll22 .last-shot{width:100%;height:115px;position:relative;inset:auto;display:block;opacity:1;animation:frame22 3.1s both}
+#ending .roll22 .exit22{animation:depart22 3s ease-in both}
+#ending .roll22 .hunter22{animation:appear22 2.8s both;transform-origin:center}
+@keyframes depart22{0%,26%{transform:translateY(60px)}70%{transform:translateY(0)}100%{transform:translateY(-13px);opacity:0}}
+@keyframes frame22{0%{scale:1.24;opacity:.3}70%{scale:1;opacity:1}100%{scale:1.02}}
+@keyframes hinge22{0%,100%{transform:rotate(var(--angle))}37%,64%{transform:rotate(calc(var(--angle) + 77deg))}}
+@keyframes drizzle22{to{background-position:-23px 96px}}
+@keyframes fog22{from{translate:-18%}to{translate:18%}}
+@keyframes light22{0%,39%,42%,100%{opacity:0}40%{opacity:.76}}
+@keyframes wheel22{from{rotate:-180deg;opacity:0}to{rotate:0;opacity:1}}
+@keyframes emerge22{0%,100%{scale:.75;opacity:0}22%,80%{scale:1;opacity:1}}
+@keyframes slide22{32%,77%{translate:0 11px;scale:1.09}}
+@keyframes find22{0%,20%{opacity:0;transform:translateY(8px) rotateY(90deg)}65%,100%{opacity:1;transform:translateY(-30px) rotate(-8deg)}}
+@keyframes cloud22{from{scale:.4;opacity:0}55%{opacity:1}to{scale:1.65;opacity:0}}
+@keyframes appear22{0%{opacity:0;filter:blur(10px);scale:.54}63%,100%{opacity:1;filter:blur(0);scale:1}}
+@keyframes blind22{from{filter:brightness(.08);scale:.62}65%{filter:brightness(1.34);scale:1.1}to{filter:brightness(.55)}}
+@keyframes jerk22{33%{translate:-1px 2px;rotate:-5deg}67%{translate:2px -1px;rotate:4deg}}
+@media(max-width:700px){#game .map-tools{flex:1 1 100%;justify-content:flex-start}#game .map-caption .map-zoom{padding:6px;font-size:11px}#game .action-panel{padding-inline:6px}#game .table-bar{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.sky22,.ephemeral22{display:none}#ending .roll22 *{animation:none!important}}
+body:is(.economy,.still-manor) :is(.sky22,.ephemeral22){display:none}
+body:is(.economy,.still-manor) #ending .roll22 *{animation:none!important}
+
+#ending .roll22[hidden]{display:none}#ending .hunter22 svg{width:100%;height:100%}

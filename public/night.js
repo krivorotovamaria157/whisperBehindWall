@@ -263,9 +263,7 @@ if(typeof window!=='undefined')window.installNight=function({socket,getState,me,
  }
  function reveal(){
    const card=$('#actions .item-card');if(!card)return;
-   const r=card.getBoundingClientRect();
-   const chest=fx(document.body,'drawer',0,0);
-   chest.style.left=(r.x+r.width*.5)+'px';chest.style.top=(r.y+r.height*.5)+'px';
+   // The map shows the drawer. Only flip the revealed card here.
    card.animate([{transform:'perspective(500px) rotateY(-98deg) scale(.5)',opacity:.1},{transform:'perspective(500px) rotateY(6deg) scale(1.02)',opacity:1,offset:.81},{transform:'none'}],{duration:500,delay:80,easing:'ease-out'});
  }
  function collect(card){
