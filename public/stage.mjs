@@ -348,7 +348,23 @@ export function makeStage(board,angle,onLost){
  const skull24=sections24([[-2.45,.42,.55,-.89],[-2,1.34,1.33,-.55],[-1.42,1.89,1.88,-.24],[-.42,2.25,2.18],[.5,2.34,2.16],[1.56,2.16,2],[2.43,1,1]]);
  const sleeve24=sections24([[-3.4,.84,.83],[-2.85,.94,.93],[-1.3,1.15,1.11],[-.5,1.26,1.25],[.5,1.15,1.1],[1,.47,.47]]);
  const damage24=new Map();
+ const broken27=new Map(),chase=new T.PerspectiveCamera(48,413/320,.35,500);
  function scars24(){
+   for(const g of broken27.values())g.visible=false;
+   for(const [edge,count] of Object.entries(state.doorDamage||{})){
+     if(!MANOR.doorMarks[edge])continue;
+     let g=broken27.get(edge);
+     if(!g){
+       const [x,y,a]=MANOR.doorMarks[edge];
+       g=group(scene,x,-y,0);g.rotation.z=-a*Math.PI/180;
+       for(let i=0;i<12;i++){
+         const chip=box(g,i%2?oak:0xbc8143,(i%2?1:-1)*(3+i%6),Math.sin(i*17)*6,.4,4-i%3,.64,.65);
+         chip.rotation.z=i*2.23;
+       }
+       broken27.set(edge,g);
+     }
+     g.visible=true;g.children.forEach((v,i)=>v.visible=i<count*3);
+   }
    const marks=state.floorMarks||{};
    for(const [id,g] of damage24)g.visible=!!marks[id];
    for(const [id,m] of Object.entries(marks)){
@@ -613,6 +629,7 @@ export function makeStage(board,angle,onLost){
        board.classList.add('lite21');board.dispatchEvent(new Event('quality21'));slow=0;
      }
    }else slow=0;
+   let tracking=null;
    const quality=board.dataset.quality||'auto';
    const lite=quality==='low'||quality==='auto'&&board.classList.contains('lite21');
    const density=({low:1,normal:1.25,high:1.75,ultra:2.25})[quality];
@@ -709,6 +726,7 @@ export function makeStage(board,angle,onLost){
      }
      const b=node.getBoundingClientRect(),x=(b.left+b.width*.5-bounds.left)/bounds.width*413,y=(b.top+b.height*.73-bounds.top)/bounds.height*320;
      const moving=node.classList.contains('moving-piece'),walking=moving&&!still(),dx=x-f.x,dy=y-f.y;
+     if(walking&&!lite&&Math.hypot(dx,dy)>.01)tracking=f;
      const scale=Math.min(1.9,Math.max(.78,b.width/bounds.width*413/13))*(id==='butcher'?1.16:1);
      if(walking&&Math.hypot(dx,dy)>.1&&Math.hypot(dx,dy)<30){
        const angle=Math.atan2(dx,dy)-f.yaw;
@@ -970,6 +988,19 @@ export function makeStage(board,angle,onLost){
        d.pivot.rotation.z=target+(delta+slope*dt)*decay;
        d.velocity=(d.velocity-slope*k*dt)*decay;
      }
+   }
+   const inset=document.getElementById('follow27');
+   if(tracking&&inset?.dataset.on==='1'&&document.getElementById('scene-speed').value!=='off'){
+     const {x,y,z}=tracking.root.position,a=tracking.yaw,k=tracking.root.scale.x;
+     chase.up.set(0,0,1);
+     chase.position.set(x-26*k*Math.sin(a),y+26*k*Math.cos(a),z+22*k);
+     chase.lookAt(x+4*Math.sin(a),y-4*Math.cos(a),z+6*k);
+     renderer.render(scene,chase);
+     const ctx=inset.getContext('2d');
+     ctx.clearRect(0,0,inset.width,inset.height);
+     ctx.drawImage(canvas,0,0,inset.width,inset.height);
+     inset.classList.add('on');
+     clearTimeout(inset.fade);inset.fade=setTimeout(()=>inset.classList.remove('on'),430);
    }
    renderer.render(scene,camera);
    if(interval>500||!sampleStart){sampleStart=time;rendered=0}

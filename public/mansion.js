@@ -139,7 +139,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    if(!rooms.checked||!sound.enabled||!sound.effectsVolume||document.hidden||s?.status!=='playing'||s.spectator)return quiet();
    const id=isMonster()?s.killerPosition:me()?.position;
    if(!id)return quiet();
-   const idx=({z4:2,s1:3,s4:4,z3:4,k4:4,k5:4,s3:4})[id]??(id[0]==='z'?0:1);
+   const idx=MANOR.rooms.findIndex(room=>room.id===id);if(idx<0)return quiet();
    if(ambientRoom!==idx){
      quiet();ambientRoom=idx;
      if(!ambient){
@@ -149,7 +149,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
          panContext.createMediaElementSource(ambient).connect(panNode).connect(panContext.destination);
        }
      }
-     ambient.src='/assets/amb'+idx+'.wav';
+     ambient.src='/assets/place'+idx+'.wav';
    }
    if(panNode)panNode.pan.value=game.classList.contains('use-space')?(roomById(id).x-.5)*1.25:0;
    const near=!isMonster()&&s.killerPosition&&(s.killerPosition===id||MANOR.neighbors[id]?.includes(s.killerPosition));

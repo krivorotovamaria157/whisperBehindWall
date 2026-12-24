@@ -342,6 +342,34 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  for(const id of ['#mix-effects','#sound-btn','#talk22','#captions22'])$(id).addEventListener(id==='#sound-btn'?'click':'input',()=>{
    levels();if(!$('#captions22').checked)line.hidden=true;
  });
+ const responses=[["Вот что завалялось","Крепкая штука","Это ещё послужит","В дело пойдёт","Не успел я","Помянем потом","Одним меньше","Держимся за своих","Выстоял","Крепко стою","Не пробил","Удар выдержал","Связка полная","Пятый на месте","Ключи собраны","Все пять здесь","Выход близко","Ещё немного работы","На финишной прямой","Дотянем до двери","Остался рывок"],["Смотрите, целое","Как вовремя","Возьму с собой","Полезная находка","Я опоздал","Уже не помочь","Не уберёг","Как же так","Я в порядке","Только царапина","Меня не задело","Можно выдохнуть","Пятый ключ у нас","Собрали комплект","Пять, всё верно","Больше не ищем ключи","Почти у цели","Дышите ровно","Ещё один шаг","Выберемся вместе","Не отставайте"],["Ух ты, беру","Гляньте сюда","Вот так повезло","Это мне пригодится","Только не это","Мы теряем своих","Какой кошмар","Нас всё меньше","Ушёл от удара","Мимо меня","Ха, обошлось","Вот это поворот","Пять, я проверил","Вот и последний","Все ключи в сборе","Есть пятый","Уже почти там","Давайте быстрее","Рванём к выходу","Налегке до двери","Ещё чуть-чуть"],["Есть зацепка","Беру улику","Нашла кое-что","Это оставим","Мы потеряли бойца","Слишком поздно","Запомним это место","Сомкните ряды","Удар отбит","Защита сработала","Я на ногах","Всё под контролем","Комплект собран","Ключей ровно пять","Последний найден","Связка готова","До выхода немного","Близко, осторожно","Не теряем темп","По плану, вперёд","Почти выбрались"],["Что тут у нас","Ой, нашла","Спрячу пока","Заберу на удачу","Это моя вина","Я не верю","Нам будет вас не хватать","Здесь стало тише","Я цела","Меня пронесло","Отбилась","Даже не верится","У нас все пять","Последний ключик","Пятый, слышите","Все ключи наши","Почти на воле","Я уже вижу выход","Только бы успеть","Скоро домой","Мы так близко"]];
+ const rotation=new Map();
+ function react(old,s,events){
+   if(old.editor||isMonster()||s.crossroads||s.pendingAttack||s.status!=='playing'||!$('#talk24').valueAsNumber||
+     !$('#talk22').checked&&!$('#captions22').checked)return false;
+   const before=h=>old.players.find(p=>p.id===h.id);
+   const alive=s.players.filter(p=>p.role==='survivor'&&p.hp&&!p.escaped);
+   const lost=s.players.some(p=>p.role==='survivor'&&!p.hp&&before(p)?.hp);
+   const defended=events.some(e=>e.sound==='combat')&&s.lastCombat?.defended;
+   const keys=s.keysFound>=s.keysRequired&&old.keysFound<s.keysRequired;
+   const close=s.radio?.progress>=4&&old.radio?.progress<4||s.radio?.countdown===1&&old.radio?.countdown!==1;
+   const find=old.pendingSearch&&!s.pendingSearch&&alive.find(p=>p.inventory.some(c=>c.uid===old.pendingSearch.uid));
+   if(!lost&&!defended&&!keys&&!close&&(!find||lastLine>Date.now()))return false;
+   const h=(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||find||alive.find(p=>p.id===old.youId)||alive[0];
+   const i=cast.indexOf(h?.character);if(i<0)return false;
+   const start=lost?4:defended?8:keys?12:close?16:0;
+   const k=i+'-'+start,slot=rotation.get(k)??Math.floor(Math.random()*(start===16?5:4));
+   rotation.set(k,(slot+1)%(start===16?5:4));
+   clearTimeout(lineTimer);voice.onended=null;voice.pause();lastLine=Date.now()+5500;
+   line.textContent=h.characterName+' · «'+responses[i][start+slot]+'»';
+   line.hidden=!$('#captions22').checked;
+   lineTimer=setTimeout(()=>line.hidden=true,3200);
+   if(voice.volume&&$('#talk22').checked){
+     voice.src='/assets/voices/'+h.character+(22+start+slot)+'.wav';
+     voice.play().catch(()=>{});
+   }
+   return true;
+ }
  function conversation(old,s,events){
    if(!old||old.status!=='playing'||old.matchId!==s.matchId||s.spectator||s.editor||document.hidden)return false;
    levels();
@@ -350,6 +378,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      const i=['ghost','butcher','maniac'].indexOf(s.killerCharacter);
      if(i>=0){lastHunter=performance.now();hunter.src='/assets/hunt24-'+i+'.wav';hunter.play().catch(()=>{})}
    }
+   if(react(old,s,events))return true;
    if(isMonster()||s.crossroads||s.pendingAttack||lastLine>Date.now()||s.phase!=='survivors')return false;
    const roster=s.players.filter(h=>h.role==='survivor'&&h.hp&&!h.escaped);
    const get=id=>roster.find(h=>h.id===id),prior=p=>old.players.find(h=>h.id===p.id);

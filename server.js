@@ -173,6 +173,10 @@ function record(game, actor, field, amount = 1) {
 }
 function clearBarrier(game, actor, edge) {
   if (!game.barricades.delete(edge)) return false;
+  if(!game.simulation){
+    const damage=game.doorDamage??={};
+    damage[edge]=Math.min(4,(damage[edge]||0)+1);
+  }
   record(game, actor, 'barriers');
   return true;
 }
@@ -1615,6 +1619,17 @@ io.on('connection', socket => {
     startMatch(game,player,callback);
   });
   // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
+  socket.on('crew-reminder',(id,ack)=>{
+    const {game,player}=locate(socket);
+    const target=game?.users.get(id);
+    if(!player||player.role!=='survivor'||game.status!=='playing'||game.crossroads||
+        !target||target===player||!target.connected||target.bot||target.role!=='survivor'||!canPoint(game,target))
+      return fail(ack,'Сейчас напомнить нельзя.');
+    if(Date.now()<(socket.data.remindAt||0))return fail(ack,'Подождите 20 секунд.');
+    socket.data.remindAt=Date.now()+20000;
+    io.to(target.id).emit('crew-reminder');
+    if(typeof ack==='function')ack({ok:true});
+  });
   socket.on('team-signal', (data, ack) => {
     const { game, player } = locate(socket);
     const path = data?.path;
@@ -1673,7 +1688,7 @@ function startMatch(game,player,callback){
         teamControllers.some(user => ![...game.owners.values()].includes(user)))
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
-    game.floorMarks={};game.finds=[];game.editing=!!game.lab;
+    game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
     killer.position = secret; killer.hand = game.killerDeck.splice(0, 2); game.lastKnownKillerPosition = secret;
@@ -1908,6 +1923,9 @@ function project(game,player,movement){
       ready: p.ready, connected: p.role === 'survivor' ? game.users.get(p.controllerId)?.connected !== false : p.connected,
       escaped: Boolean(p.escaped),
       ...(!isMonster ? { keys: p.keys || 0, silent: p.skill === 'silent', skill: heroSkills[p.skill], spent: p.spent } : {}),
+      ...(!isMonster&&p.role==='survivor'&&(!game.crossroads||p.controllerId===player.id)?{
+        outlook:defenseStats(game,p),choosing:!!p.pendingSearch
+      }:{}),
       hp: p.hp, fear: p.fear, maxSlots: !isMonster && p.role === 'survivor' ? maxSlots(p) : null,
       ...(!isMonster ? { acted: p.acted, freeDone: p.freeDone, escapeAvailable: p.escapeAvailable } : {}),
       ...(isMonster ? { handCount: p.role === 'monster' ? p.hand?.length || 0 : undefined } : { inventory: p.inventory.map(publicItem) }),
@@ -1924,6 +1942,7 @@ function project(game,player,movement){
       };
     });
     const view = {
+      doorDamage:isMonster?undefined:game.doorDamage,
       floorMarks:isMonster?undefined:game.floorMarks,
       chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
