@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();mansion.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -345,9 +345,8 @@
   function distance(start, destination, limit, ignoreBarricades = false) {
     return movePath(start, destination, limit, ignoreBarricades).length - 1;
   }
-  function reachableRooms() {
+  function reachableRooms(action = pendingAction) {
     const start = currentPosition(); if (!start || state.awaitingAmulet || ['equipment', 'equipment-target'].includes(state.phase) || state.pendingSearch || state.pendingHandDiscard) return [];
-    const action = pendingAction;
     if (!action) {
       if (isMonster()) return canAct() && state.killerActions > 0 && !state.pendingAttack && !state.pendingRevealTarget ? MANOR.neighbors[start] : [];
       return canAct() ? MANOR.rooms.filter(room => room.id !== start && distance(start, room.id, me().character === 'william' ? 3 : 2) > 0).map(room => room.id) : [];
@@ -1002,7 +1001,7 @@
       const label = `--label-x:${100*(cx-left)/width}%;--label-y:${100*(cy-top)/height}%;--plate:${100*plate/width}%`;
       const geometry = `left:${left/413*100}%;top:${top/320*100}%;width:${width/413*100}%;height:${height/320*100}%;clip-path:polygon(${shape})`;
       const face = `left:${100*((room.x-room.w/2)*413-left)/width}%;top:${100*((room.y-room.h/2)*320-top)/height}%;width:${room.w*413/width*100}%;height:${room.h*320/height*100}%`;
-      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available || localMenu ? 0 : -1}" aria-disabled="${!available && !localMenu}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="floor20" aria-hidden="true">${Object.keys(state.floorMarks?.[room.id]||{}).map(k=>({wood:'╱╲',fight:'✷',steps:'⠢',shell:'⁍',drawer:'▱'})[k]).join('')}</span><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
+      return `<button class="map-room zone-${room.zone} ${reachable.includes(room.id) ? 'reachable' : ''} ${position === room.id ? 'current' : ''}" style="${geometry}" data-room="${room.id}" tabindex="${available || localMenu ? 0 : -1}" aria-disabled="${!available && !localMenu}" aria-label="${esc(room.code)} ${esc(room.name)} ${features.map(([, label]) => label).join(', ')}${visibleNames.length ? ', ' + esc(visibleNames.join(', ')) : ''}${noiseCount ? ', шум: ' + noiseCount : ''}${hints.length ? ', ' + esc(hints.join(', ')) : ''}"><svg class="room-edge" viewBox="${left} ${top} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points.join(' ')}"/></svg><span class="room-name" style="${label}"><span class="room-code">${noisyMove ? warning("Здесь будет шум") : ""}${room.code}</span>${esc(room.name)}</span><span class="room-face" style="${face}"><span class="floor20" aria-hidden="true">${Object.keys(state.floorMarks?.[room.id]||{}).map(k=>({wood:'╱╲',blood:'●',lamp:'✧',chair:'▰',fight:'✷',steps:'⠢',shell:'⁍',drawer:'▱'})[k]).join('')}</span><span class="room-flags">${flags}</span><span class="token-layer">${tokens.join('')}</span></span></button>`;
     }).join('');
     if (roomsMarkup !== previousRoomsMarkup) {
       updateRooms(roomsMarkup, state.movement);
@@ -1766,7 +1765,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));
     playChanges(before, next);
     delete next.movement;
   });
@@ -1794,16 +1793,21 @@
   });
   $('#choice-panels').addEventListener('click', event => {
     if (event.target.closest('[data-cancel-payment]')) return cancelTarget();
-    if (event.target.closest('[data-confirm-card]')) playPendingCard();
+    if (event.target.closest('[data-confirm-card]')) playPendingCard(pendingAction?.drop24?{roomId:pendingAction.drop24}:{});
     if (event.target.closest('[data-pay-discard]') && pendingAction?.type === 'discard-cost' && pendingAction.discardIds.length === pendingAction.cost) {
       doAction(pendingAction.action, { discardIds: pendingAction.discardIds });
     }
     if (event.target.closest('[data-show-targets]')) {
+      if(pendingAction?.drop24){
+        const id=pendingAction.drop24;delete pendingAction.drop24;
+        if(reachableRooms().includes(id))return $('#map-rooms').querySelector('[data-room="'+id+'"]').click();
+      }
       focusChoice($('#map-frame'));
       centerPosition(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     }
   });
   $('#map-rooms').addEventListener('click', event => {
+    if(hall.roomClick(event))return;
     const button = event.target.closest('[data-room]'); if (!button || state.status === 'ended') return;
     const roomId = button.dataset.room; if (!reachableRooms().includes(roomId)) return toast(`${roomById(roomId).name}: эта локация сейчас недоступна.`);
     if (pendingAction?.type === 'play-card') {
@@ -1952,6 +1956,7 @@
   const studio=window.installStudio({getState:()=>state,me,isMonster,esc,roomById,itemNoise,actionNoise,movePath,pending:()=>pendingAction,sound});
   const focus21=window.installFocus21({socket,me,getState:()=>state,isMonster,drawPath,canAct,pending:()=>pendingAction,doAction,roomById,esc,toast});
   const mansion=window.installMansion({getState:()=>state,me,isMonster,socket,esc,roomById,sound});
+  const hall=window.installHall({getState:()=>state,me,character,esc,isMonster,socket,doAction,reachableRooms,targets:reachableRooms,canAct,pending:()=>pendingAction,toast,sound});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

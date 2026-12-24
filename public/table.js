@@ -53,7 +53,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   const board = $('#manor-map'), view = $('#map-viewport'), game = $('#game');
   const panel = $('#table-controls'), signals = $('#team-tools'), pathText = $('#signal-path');
   const commands = { go:'Иду сюда', help:'Нужна помощь', danger:'Опасность', ammo:'Нужны патроны',
-    repair:'Чиню передатчик', noise:'Будет шум', item:'Нужен предмет' };
+    reserve:'Оставьте мне',meet:'Встречаемся',remove:'Сниму баррикаду',cancel:'Снять метку',repair:'Чиню передатчик', noise:'Будет шум', item:'Нужен предмет' };
   const still = () => document.body.matches('.still-manor,.economy') || matchMedia('(prefers-reduced-motion:reduce)').matches;
   const settings = { print:true, camera:true, score:true, figures:true, follow:true, hints:true, economy:false, compact:false, history:false };
   for (const key of Object.keys(settings)) {

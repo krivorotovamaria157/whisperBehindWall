@@ -608,6 +608,7 @@ function wound(game, target, amount = 1, source = 'attack', cause = 'Атака'
     return;
   }
   target.hp = Math.max(0, target.hp - amount);
+  markFloor(game,target.position,'blood');
   addLog(game, `${target.name} получил ранение${amount > 1 ? ` ×${amount}` : ''}.`, 'danger', 'all', 'wound',undefined,target.position);
   if (!target.hp && game.crossroads) {
     addLog(game, target.name + ' погибает. Предметы остались в комнате.', 'danger', 'all', 'death');
@@ -727,6 +728,8 @@ function defend(game, target, data = {}) {
   const { diceCount, skill, shelter, trapBonus } = defenseStats(game, target);
   const dice = Array.from({ length: diceCount }, () => crypto.randomInt(3));
   let bonus = 0; const used = [];
+  markFloor(game,target.position,'chair');
+  if(chosen?.kind==='ammo')markFloor(game,target.position,'lamp');
   markFloor(game,target.position,chosen?.kind==='ammo'?'shell':'fight');
   if (chosen) {
     if (chosen.kind === 'ammo') {
@@ -1608,7 +1611,7 @@ io.on('connection', socket => {
     const { game, player } = locate(socket);
     const path = data?.path;
     if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
-        !['go','help','danger','ammo','repair','noise','item'].includes(data?.kind) ||
+        !['go','help','danger','ammo','repair','noise','item','meet','reserve','remove','cancel'].includes(data?.kind) ||
         !Array.isArray(path) || path.length < 1 || path.length > (data.kind==='go'?15:6) ||
         path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id) && !(data.kind==='go' && passageExits[path[i-1]]?.includes(id)))))
       return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
@@ -1662,7 +1665,7 @@ function startMatch(game,player,callback){
         teamControllers.some(user => ![...game.owners.values()].includes(user)))
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
-    game.finds=[];game.editing=!!game.lab;
+    game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
     killer.position = secret; killer.hand = game.killerDeck.splice(0, 2); game.lastKnownKillerPosition = secret;

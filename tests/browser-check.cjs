@@ -556,14 +556,17 @@ async function phase(page, text) {
   // Раскрытие, обычные действия и явное завершение хода.
   await selectHero(survivor, sofia);
   await survivor.click('[data-room="k1"]');
+  await until(()=>sofia.acted&&sofia.position==='k1','Дождаться одиночного клика в Холле');
   await supply(survivor, game); await phase(killer, 'Ход убийцы');
   await survivor.waitForSelector('.killer-token:not(.last-seen)', { state: 'attached' });
-  await killer.click('[data-room="z1"]'); await killer.click('[data-action="search"]'); await killer.click('[data-action="end-turn"]');
+  await killer.click('[data-room="z1"]'); await until(()=>hunter.position==='z1','Переход убийцы в z1'); await killer.click('[data-action="search"]'); await killer.click('[data-action="end-turn"]');
   await phase(survivor, 'Ход выживших');
 
   // Шумная карта поиска и скрытая информация.
   await selectHero(survivor, sofia);
-  await survivor.click('[data-room="k2"]'); await supply(survivor, game);
+  await survivor.click('[data-room="k2"]');
+  await until(()=>sofia.acted&&sofia.position==='k2','Дождаться перехода в Галерею');
+  await supply(survivor, game);
   await killer.click('[data-action="end-turn"]'); await phase(survivor, 'Ход выживших');
   await selectHero(survivor, sofia);
   await survivor.click('[data-action="search"]'); await survivor.waitForSelector('.actions .item-card');
@@ -588,8 +591,9 @@ async function phase(page, text) {
   // Первое ранение: выбранный герой сам защищается без предмета.
   for (const hero of heroes(game)) hero.position = hero === sofia ? 'k2' : 'k1';
   game.killerBonusStrength = 8; sofia.fear = 2;
-  await killer.click('[data-room="k2"]'); await killer.click('[data-action="search"]');
+  await killer.click('[data-room="k2"]'); await until(()=>hunter.position==='k2','Переход убийцы в k2'); await killer.click('[data-action="search"]');
   await survivor.waitForSelector('[data-action="resolve-attack"]');
+  assert(await survivor.locator('#clash24 .duo24').isVisible());
   assert.match(await survivor.locator('#identity-card').textContent(), /София Скотт/, 'При защите должен быть активен сам защитник');
   assert.equal(await survivor.locator('.floorprint clipPath').count(),15);
   assert(await survivor.isVisible('.standoff'));
@@ -637,6 +641,7 @@ async function phase(page, text) {
   await phase(survivor, 'Ход выживших');
   await selectHero(survivor, sofia);
   await survivor.click('[data-room="k1"]');
+  await until(()=>sofia.acted&&sofia.position==='k1','Возвращение Софии в Холл');
   // The Ghost has just received its level-four card. Pay for it through the hand UI.
   const frightened = heroes(game).filter(hero => hero !== sofia);
   for (const hero of frightened) hero.fear = 2;
@@ -657,7 +662,7 @@ async function phase(page, text) {
   await supply(survivor, game);
   for (const hero of heroes(game)) hero.position = hero === sofia ? 'k1' : 'k3';
   game.killerBonusStrength = 8; sofia.fear = 2;
-  await killer.click('[data-room="k1"]'); await killer.click('[data-action="search"]');
+  await killer.click('[data-room="k1"]'); await until(()=>hunter.position==='k1','Переход убийцы в k1'); await killer.click('[data-action="search"]');
   await survivor.waitForSelector('[data-action="resolve-attack"]');
   await survivor.click('[data-action="resolve-attack"]');
   await survivor.waitForSelector('#ending:not(.hidden)');

@@ -362,7 +362,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    board.querySelectorAll('.ephemeral22').forEach(n=>n.remove());marks={};selected='';clues=[];
  }
  setup();
- return {door,trail,clear,update(old,s){
+ return {door,trail,clear,update(old,s,conversation){
    radio.hidden=s.status!=='playing'||isMonster()||s.spectator||!!s.editor;
    mapBtn.hidden=s.status!=='playing'||!isMonster()||s.spectator||!!s.editor;
    if(s.status!=='playing'){
@@ -378,6 +378,6 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    }
    if(dlg.open){if($('#scheme22'))probe();else receiver()}
    sky.hidden=!animated()||board.dataset.weather==='off'||board.dataset.quality==='low';
-   stats23(s);ambience();advice(s);reactions(old,s);dialogue(old,s,events);effects(old,s,events);scene23(old,s,events);
+   stats23(s);ambience();advice(s);if(conversation){stopVoice();subtitle.hidden=true;nextSpeech=Date.now()-performance.timeOrigin+5700}else{reactions(old,s);dialogue(old,s,events)}effects(old,s,events);scene23(old,s,events);
  }};
 };
