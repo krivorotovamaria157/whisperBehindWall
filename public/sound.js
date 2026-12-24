@@ -12,6 +12,11 @@ window.WhisperSound = (() => {
   const savedVolume = Number(localStorage.getItem('whisper-music-volume') ?? defaultVolume);
   let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
   let musicLevel, effectsLevel, tensionBus;
+  let dynamics36,focusLevel=1;
+  function focus36(level){
+    focusLevel=level;
+    if(dynamics36)dynamics36.gain.setTargetAtTime(level,context.currentTime,level<.55?.09:.72);
+  }
   function combatMix(active){
     if(tensionBus&&context)tensionBus.gain.setTargetAtTime(active?.31:1,context.currentTime,active?.09:.74);
   }
@@ -243,7 +248,8 @@ window.WhisperSound = (() => {
       duck = context.createGain();
       musicLevel = context.createGain();
       musicLevel.gain.value = volume / defaultVolume;
-      tensionBus=context.createGain();duck.connect(tensionBus).connect(musicLevel).connect(master); refreshAir();
+      dynamics36=context.createGain();dynamics36.gain.value=focusLevel;
+      tensionBus=context.createGain();duck.connect(tensionBus).connect(dynamics36).connect(musicLevel).connect(master); refreshAir();
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
@@ -535,5 +541,5 @@ window.WhisperSound = (() => {
   function proximity(value){
     if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
   }
-  return { proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

@@ -193,11 +193,34 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       '<input aria-label="Событие партии" id="replay-step" type="range" min="0" max="' + events.length + '" value="0"></div>' +
       '<div id="view25"><select aria-label="Ракурс повтора" id="side25"><option value="all">Вся партия</option><option value="survivors">Глазами выживших</option><option value="monster">Глазами убийцы</option></select>'+
       '<button id="prev25" aria-label="Предыдущее действие">←</button><button id="next25" aria-label="Следующее действие">→</button><button id="fight25">К столкновению</button></div><div id="duel25" hidden></div>'+
-      '<div class="film-tools"><select id="film-rate" aria-label="Скорость повтора"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>' +
+      '<div class="film-tools"><select id="film-rate" aria-label="Скорость повтора"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>' +
       '<select aria-label="Перейти к событию" id="film-index"><option value="0">Начало партии</option>' +
       events.map((e,i) => '<option value="' + (i+1) + '">' + e.round + ' · ' + esc(e.text.slice(0,84)) + '</option>').join('') + '</select></div>' +
       '<details id="film-details"><summary>Состояние партии после действия</summary><div id="film-stats"></div></details>' +
       window.ledger.summary(s,esc)+'<div id="scores">' + table + '</div><small>Красный знак † — убийца. Показаны все перемещения, включая тайные. Шум учитывается за каждое срабатывание. Находки — открытые карты поиска.</small>');
+    const {rounds,notes,loot}=review36(report);
+    const jumps=rows=>rows.map(v=>'<button data-moment="'+v.step+'"><b>Р'+v.round+(v.actor?' · '+esc(v.actor):'')+'</b> '+esc(v.text)+
+       (v.discarded?.length?'<small>В сброс · '+esc(v.discarded.join(', '))+'</small>':'')+'</button>').join('');
+    // Archived and spectator replays have a report but no live player projection.
+    const last=events.slice().reverse().find(e=>e.snapshot)?.snapshot;
+    const final=report.outcome;
+    const progress=final?.gears??last?.progress??s.radio?.progress;
+    const gates=(final?.team||[]).filter(p=>p.hp&&!p.escaped&&p.room).map(h=>{
+      const owners=final.mapOwners||[];
+      const hero=actors.find(a=>a.id===h.id);
+      const hasMap=s.crossroads?owners.includes(hero?.name):owners.length>0;
+      const dist=id=>distance36(h.room,id,MANOR.neighbors,last?.barriers||s.barricades||[]);
+      const routes=[dist('k1'),...(hasMap?[dist('z5')]:[])].filter(n=>n!=null);
+      return esc(hero?.name||'Герой')+' · '+(routes.length?Math.min(...routes)+' шаг.':'проход закрыт');
+    });
+    const detail=$('#film-details');
+    detail.insertAdjacentHTML('beforebegin','<div id="seek36"><label>Раунд <select id="round36"><option value="0">Начало</option>'+
+       [...rounds].map(([r,n])=>'<option value="'+n+'">'+r+'</option>').join('')+'</select></label><button id="find36">К картам</button></div>'+
+       '<details id="loot36"><summary>Взятые, пропущенные и применённые карты · '+loot.length+'</summary>'+jumps(loot)+'</details>'+
+       '<details id="review36"><summary>Разбор решений · '+notes.length+'</summary><p>Другие доступные действия в момент выбора. Итог мог остаться прежним.</p>'+
+       (progress!=null?'<p>До ремонта · '+Math.max(0,5-progress)+' ⚙</p>':'')+
+       (gates.length?'<p>До ближайшего выхода по открытым дверям в конце партии, без учёта ключей и тайных ходов<br>'+gates.join('<br>')+'</p>':'')+
+       (jumps(notes)||'<p>Дополнительных вариантов не зафиксировано.</p>')+'</details>');
     window.attachChronicle?.(s);
     const slider = $('#replay-step'), play = $('#run-replay');
     const locate = id => { const r = roomById(id); return [r.x*413,r.y*320]; };
@@ -207,6 +230,9 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const event = events[slider.valueAsNumber-1], n = event?.step || 0;
       const side=$('#side25').value, mode=side==='monster', full=side==='all';
       const allowed=window.visibleMoment25(event,routes,side);
+      $('#round36').value=rounds.get(event?.round)||0;
+      $('#review36').hidden=$('#loot36').hidden=!full;
+      $('#find36').disabled=!full||!loot.length;
       const move=(full||(allowed&&event?.move))?routes[n-1]:null;
       const duel=$('#duel25');
       duel.hidden=!allowed||!event?.combat;
@@ -237,6 +263,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       }
       if(!allowed)$('#replay-caption').textContent='Раунд '+event.round+' · Скрыто для этой стороны';
       const path = move && walkFrames(move.route, locate(move.route[0]), locate(move.route.at(-1)), 1, 1);
+      const trace36=event?.move&&move&&line35(move.route,MANOR.rooms,MANOR.doorMarks).split(' ').map(p=>p.split(',').map(Number));
       const track = move ? '<polyline points="' + (path?.points || move.route.map(locate)).join(' ') + '" fill="none" stroke="#ffdb78" stroke-width="4" stroke-dasharray="7 3"/>' : '';
       const barriers = (snapshot?.barriers || []).map(edge => {
         const gate = MANOR.doorMarks[edge];
@@ -253,12 +280,19 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
         const pos = positions.get(a.id), [x,y] = locate(pos);
         const group = visible.filter(b => positions.get(b.id) === pos);
         const offset = (group.indexOf(a) - (group.length-1)/2)*21;
-        return '<g transform="translate(' + (x+offset) + ' ' + y + ')"><circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
+        let anim='';
+        if(trace36&&actor===a&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.matches('.economy,.still-manor')){
+          const points=trace36.map(([u,v])=>(u-x-offset)+' '+(v-y));points[points.length-1]='0 0';
+          anim='<animateTransform attributeName="transform" type="translate" additive="sum" values="'+points.join(';')+'" dur="'+(1.7/Number($('#film-rate').value))+'s" calcMode="paced"/>';
+        }
+        return '<g transform="translate(' + (x+offset) + ' ' + y + ')">'+anim+'<circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
           '" stroke="' + (actor === a ? '#ffdb78' : '#eee4cd') + '" stroke-width="2"/><text y="4" text-anchor="middle" fill="white" font-size="12">' + esc(a.id === 'killer' ? '†' : status?.hp === 0 ? '×' : a.name[0]) + '</text></g>';
       }).join('');
     }
     function stop() { clearInterval(replayTimer); replayTimer = null; play.textContent = 'Повтор'; }
     const seek25=i=>{stop();slider.value=i;frame()};
+    $('#round36').onchange=e=>seek25(+e.target.value);
+    $('#find36').onclick=()=>seek25((loot.find(v=>v.step>slider.valueAsNumber)||loot[0]).step);
     $('#prev25').onclick=()=>seek25(slider.valueAsNumber-1);
     $('#next25').onclick=()=>seek25(slider.valueAsNumber+1);
     $('#fight25').disabled=!events.some(e=>e.combat);

@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -1810,7 +1810,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2015,5 +2015,6 @@
   const screen33=window.installScreen33({getState:()=>state,me,isMonster,esc,roomById,character,toast});
   const evening=window.installEvening({getState:()=>state,me,esc,isMonster,socket,roomById,movePath,reachableRooms,toast,sound});
   const tactics=window.installTactics({getState:()=>state,me,isMonster,esc,roomById,canAct,pending:()=>pendingAction,doAction,cardRestriction,character,sound});
+  const detail36=window.installDetail36({getState:()=>state,me,isMonster,roomById,drops:hall.drops,sound,esc,character,closeup:evening.closeup});
   updateSoundButton(); renderConnections();
 })();

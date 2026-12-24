@@ -166,6 +166,9 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
      const v=$('#'+id).value;
      return '<label>'+label+'<input type="range" min="0" max="100" value="'+v+'" data-volume="'+id+'"><output>'+v+'%</output></label>';
    }).join('')+'</div><p><button id="mute35">'+(sound.enabled?'Выключить звук':'Включить звук')+'</button><button id="music35">Фоновая музыка · '+($('#music-btn').getAttribute('aria-pressed')==='true'?'вкл':'выкл')+'</button></p>'+
+   '<div class="config36"><label>Камера<select id="camera36"><option value="auto">Автоматическая</option><option value="tactical">Тактическая · без приближения</option><option value="film">Кинематографическая · все ходы</option></select></label>'+
+   '<label>Графика<select id="quality36">'+$('#quality22').innerHTML+'</select></label></div>'+
+   '<label><input type="checkbox" id="advice36"> Подсказки по снаряжению</label><label><input type="checkbox" id="mix36"> Динамическая громкость музыки</label>'+
    '<label><input id="warn35" type="checkbox" '+($('#guard29').checked?'checked':'')+'> Предупреждать о потере предметов и возможности побега</label>'+
    '<label><input id="clips35" type="checkbox" '+(localStorage.getItem('clips35')!=='0'?'checked':'')+'> Показывать важные события</label>'+
    '<p><button id="camera35">Камера и командные отметки</button><button id="layout35">'+(game.classList.contains('screen33')?'Все панели':'Весь экран')+'</button><button id="leave35">Покинуть игру</button></p>');
@@ -177,6 +180,15 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    $('#music35').onclick=()=>{$('#music-btn').click();preferences()};
    $('#warn35').onchange=()=>$('#guard29').click();
    $('#clips35').onchange=e=>{localStorage.setItem('clips35',Number(e.target.checked));if(!e.target.checked)stop()};
+   $('#camera36').value=localStorage.getItem('camera36')||'auto';
+   $('#camera36').onchange=e=>{localStorage.setItem('camera36',e.target.value);game.dataset.camera36=e.target.value;board.dispatchEvent(new Event('skip36'))};
+   const quality=$('#quality22');
+   $('#quality36').value=quality.value;
+   $('#quality36').onchange=e=>{quality.value=e.target.value;quality.dispatchEvent(new Event('input',{bubbles:true}));quality.dispatchEvent(new Event('change'))};
+   for(const id of ['advice36','mix36']){
+     const input=$('#'+id);input.checked=localStorage.getItem(id)!=='0';
+     input.onchange=()=>{localStorage.setItem(id,Number(input.checked));game.dispatchEvent(new Event('preferences36'))};
+   }
    $('#camera35').onclick=()=>{hide();options.click()};
    $('#layout35').hidden=!game.classList.contains('screen33')&&$('#open33').hidden;
    $('#layout35').onclick=()=>{hide();$(game.classList.contains('screen33')?'#exit33':'#open33').click()};

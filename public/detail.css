@@ -1,0 +1,47 @@
+#effect36[hidden],#duel36[hidden],#tip36[hidden],#review36[hidden],#loot36[hidden]{display:none!important}
+#effect36,#tip36{position:absolute;z-index:83;bottom:3%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#10201df5;border:1px solid #d5b370;color:#ffe8b1;padding:8px 13px;border-radius:8px;font:600 14px/1.35 system-ui;box-shadow:0 6px 25px #0007;pointer-events:none}
+#tip36{position:fixed;top:64px;bottom:auto;pointer-events:auto;font-size:13px;cursor:pointer;z-index:46}
+#game .map-room.aim36 .room-name,#game .aim36[data-seat33],#game .token.aim36{outline:2px solid #95f2ca!important;outline-offset:2px;background:#11352d!important;color:#efffea!important;box-shadow:0 0 16px #94ffcb99}
+#game .map-room.aim36 .room-code{color:inherit}
+#game .action-btn,#game .killer-card,#inventory .item-card{box-shadow:0 1px #e2c47a77,0 3px #4e402e,0 4px #b6996155,0 8px 11px #0005}
+#game:is(.screen33,.fixed33) #actions .action-btn:enabled:hover,#inventory .item-card:hover,#killer-hand .killer-card:enabled:hover{box-shadow:0 2px #b29666,0 4px #55452e,0 6px #b29666,0 14px 20px #0008}
+#game #film34:not([hidden]){pointer-events:auto;cursor:zoom-out}
+#film34 figcaption:after{content:"  ×";float:right;padding-right:6px}
+#duel36{position:fixed;top:17%;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse at 12% 0,#45241fd9,transparent 58%),linear-gradient(140deg,#191714fa,#10221ff5);border:1px solid #cdad76;border-radius:13px;box-shadow:0 20px 60px #000b;padding:15px;width:min(480px,91vw);max-height:48dvh;overflow:auto;box-sizing:border-box;color:#fff4d8;z-index:61;text-align:center}
+#duel36 header{display:grid;align-items:center;grid-template-columns:24% 1fr 24%;font:600 17px Georgia}
+#duel36 header b{display:block;color:#a6e3c9;margin-top:8px}
+#duel36 img{width:100%;height:clamp(54px,11vh,118px);object-fit:cover;object-position:center 25%;border-radius:8px;mask-image:linear-gradient(black 66%,transparent)}
+#duel36 p{margin:8px;font:13px system-ui}
+#duel36 footer{display:flex;flex-wrap:wrap;gap:6px}
+#duel36 button,#find36,#loot36 button,#review36 button{color:#ffe8b1;padding:9px;border:1px solid #9a845a;border-radius:6px;background:#182722;cursor:pointer;font:600 13px system-ui;flex:1}
+#duel36 button:hover,#duel36 button:focus-visible,#loot36 button:hover,#review36 button:hover{background:#453925;color:#fff6e2}
+#duel36 #hide36{position:absolute;right:5px;top:5px;font:20px/1 system-ui;padding:4px 8px}
+#seek36,.config36{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#seek36 select,.config36 select{background:#131e1b;color:#ffe6b1;border:1px solid #977e52;border-radius:6px;padding:7px;max-width:100%}
+.config36 label{display:grid;gap:6px;max-width:100%;font-size:13px}
+#loot36,#review36{margin:8px 0;padding:10px 12px;border:1px solid #957b504d;border-radius:7px;background:#101816}
+#loot36 summary,#review36 summary{color:#f4cd89;cursor:pointer}
+#loot36 button,#review36 button{display:block;text-align:left;width:100%;margin-top:5px;line-height:1.55;font-weight:400}
+#loot36 button b,#review36 button b{color:#89d4b8;margin-right:8px}
+#loot36 small{display:block;color:#e5ae9e}
+#room32 .request36{position:relative;aspect-ratio:413/320;margin:12px auto;width:min(100%,440px)}
+#room32 .request36 button{position:absolute;transform:translate(-50%,-50%);min-height:26px;margin:0;padding:3px 6px;font-size:12px}
+#room32 .request36 [aria-pressed=true]{background:#e8c277;color:#112620}
+#seats33 button[data-health36="1"]{border-left:3px solid #ae493a}
+#seats33 button[data-health36="1"] img{filter:sepia(.44) saturate(1.7)}
+#seats33 button[data-health36="0"] img{filter:grayscale(1);opacity:.43}
+#seats33 button[data-fear36="3"] img{outline:1px solid #e4a36a}
+#seats33 .head36{display:none;grid-row:span 3;width:100%;height:clamp(42px,7vh,81px);border-radius:4px;object-fit:cover}
+#seats33 button:has(.head36.live) img{display:none}
+#seats33 .head36.live{display:block}
+@media (prefers-reduced-motion:no-preference){
+#game:not(.still34) .deal36,#game:not(.still34) #actions .item-card.just-drawn{animation:deal36 .58s cubic-bezier(.15,.83,.3,1)}
+@keyframes deal36{from{transform:perspective(550px) translate(20px,-38px) rotateY(94deg) rotateZ(9deg);opacity:.1}to{transform:none;opacity:1}}
+body:not(.economy,.still-manor) #seats33 .fall36{animation:fall36 .95s both}
+@keyframes fall36{25%{box-shadow:inset 0 0 48px #c8482b}70%{transform:translateY(4px)}}
+body:not(.economy,.still-manor) #duel36 header img:first-child{animation:face36 .5s ease-out}
+body:not(.economy,.still-manor) #duel36 header img:last-child{animation:face36 .5s ease-out;--step:23px}
+@keyframes face36{from{opacity:0;transform:translateX(var(--step,-23px))}}
+}
+@media(max-width:600px){#duel36{top:12%;padding:10px;max-height:42dvh}#duel36 header{font-size:14px}#tip36{font-size:11px;top:50px;max-width:85vw}#effect36{font-size:11px}.mix35 label{grid-template-columns:74px minmax(0,1fr) 40px}.mix35 input{min-width:0}#tactics35 .map35 button{min-width:25px}#room32 .request36 button{padding:3px}}
+@media(min-width:2200px){#game.screen33.fan33 #actions>.action-btn{max-width:300px;font-size:18px}#game.screen33.fan33 #actions small,#seats33 small{font-size:15px}}

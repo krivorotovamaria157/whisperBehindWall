@@ -54,10 +54,20 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
    clearTimeout(noticeId);notice.textContent=msg;notice.hidden=false;
    noticeId=setTimeout(()=>notice.hidden=true,ms);
  }
+ const mode36=()=>localStorage.getItem('camera36')||'auto';
+ const following=()=>options.follow||mode36()==='film';
+ function skip36(){
+   clearTimeout(focusId);cinema.hidden=true;board.dispatchEvent(new Event('skip36'));
+ }
+ cinema.title='Закрыть крупный план';
+ cinema.onclick=skip36;
+ board.addEventListener('pointerdown',skip36);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')skip36()});
  function closeup(id,label,time=1700){
+   if(mode36()==='tactical')return;
    if(!motion()||!options.lens||!id||getState()?.paused||!board.classList.contains('volume'))return;
    clearTimeout(focusId);cap.textContent=label;
-   board.dispatchEvent(new CustomEvent('portrait34',{detail:{id,level:options.lens,time}}));
+   board.dispatchEvent(new CustomEvent('portrait34',{detail:{id,level:mode36()==='film'?3:options.lens,time}}));
    focusId=setTimeout(()=>cinema.hidden=true,time);
  }
  function preferences(){
@@ -255,7 +265,7 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
    if(s.paused||s.spectator){cinema.hidden=true;return}
    const h=me(),before=old.players.find(p=>p.id===h?.id);
    if(!h)return;
-   if(options.follow&&coop(s)&&!s.paused){
+   if(following()&&coop(s)&&!s.paused){
      const ally=s.players.find(p=>p.role==='survivor'&&p.id!==h.id&&p.id===s.actingHeroId&&p.controllerId!==s.controllerId);
      if(ally&&ally.id!==old.actingHeroId){
        tell(ally.characterName+' · '+(ally.acted?'Дополнительное действие':'Ход союзника'));
@@ -268,7 +278,7 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
    if(fight)return;
    const m=s.movement;
    if(h.id!==old.youId&&!isMonster())lastShot='';
-   if(m&&m.route.length>1&&(m.piece===h.id||m.piece==='killer'||options.follow)){
+   if(m&&m.route.length>1&&(m.piece===h.id||m.piece==='killer'||following())){
      closeup(m.piece,m.route.map(id=>roomById(id).name).join(' → '),1250+460*m.route.length);
    }else if(!isMonster()&&before?.inventory){
      const lost=before.inventory.find(c=>!h.inventory.some(v=>v.uid===c.uid));
@@ -282,5 +292,5 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
    items(old).forEach((item,i)=>{if(!now.some(c=>c.uid===item.uid))discard(document.querySelectorAll('#inventory .inventory-object .item-card')[i])});
    for(const c of old.hand||[])if(!s.hand?.some(v=>v.uid===c.uid))discard($('#killer-hand [data-card="'+CSS.escape(c.uid)+'"]'));
  }
- return {update,clear,beforeUpdate};
+ return {update,clear,beforeUpdate,closeup};
 };

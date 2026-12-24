@@ -116,7 +116,7 @@ const makeKillerDeck = character => shuffle(killerDeckLists[character].flatMap((
   Array.from({ length: count }, () => killerCard(kind))).filter(card => !card.unlockLevel));
 
 const survivorSounds = {
-  axe: 'axe', move: 'move', search: 'search', repair: 'repair', toolbox: 'repair', 'secret-step': 'secret-step',
+  axe: 'axe', barricade:'build', unbarricade:'break', move: 'move', search: 'search', repair: 'repair', toolbox: 'repair', 'secret-step': 'secret-step',
   exchange: 'exchange', loot: 'exchange', 'give-key': 'key', 'marco-resource': 'exchange',
   'clear-fear': 'calm', sedative: 'calm', herb: 'heal', bandage: 'heal', trap: 'trap',
   flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
@@ -1807,6 +1807,11 @@ function decisionNote(game,h,d){
      return note('ability','Оставался дополнительный переход с адреналином. Сохранить карту тоже можно.');
  }
  if(d.type!=='move'||!roomIds.has(d.roomId))return;
+ if(h.position===radio&&!game.radio.complete&&!game.radio.repairedThisRound&&!h.acted&&
+    (game.killerHidden||monster(game).position!==radio)){
+   const gears=Math.min(5-game.radio.progress,1+Number(h.skill==='mechanic')+Number(game.reward==='signal'));
+   return note('repair','Вместо ухода из С1 был доступен ремонт. Передатчик · '+game.radio.progress+' → '+(game.radio.progress+gears)+' из 5. Ремонт мог создать шум.');
+ }
  const limit=h.character==='william'?3:2;
  if(game.crossroads?h.keys>=3:game.keysFound>=5){
    const map=game.crossroads?has('map'):alive(game).some(p=>p.inventory.some(c=>c.kind==='map'));
@@ -1837,6 +1842,8 @@ function performAction(game,player,data,callback){
     const receiver=game.players.get(game.equipmentTargetId)||actor;
     const spent=data.type==='resolve-attack'?data.defenseItemId:data.type==='resolve-amulet'&&data.use?game.pendingAmulet?.itemId:data.type==='use-item'?data.itemId:null;
     const review=decisionNote(game,data.type==='choose-supply'?receiver:actor,data);
+    const used36=!game.simulation&&spent&&actor?.inventory?.find(c=>c.uid===spent)?.name;
+    const event36=game.report?.events.length;
     const offeredCards=[...game.supplyChoices];
     const offered = game.supplyChoices.map(c => c.name).join(', ');
     const found = actor?.pendingSearch;
@@ -1881,6 +1888,7 @@ function performAction(game,player,data,callback){
           }
         }
       }
+      if(result?.ok&&used36&&game.report?.events[event36])game.report.events[event36].spent36=used36;
       if(result?.ok&&review&&game.report?.events[review.step])game.report.events[review.step].review=review;
       if (typeof reply === 'function') reply(result);
     };

@@ -559,5 +559,5 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }
    return conversation(old,s,events);
  }
- return {update,clear,roomClick,inspectTargets};
+ return {update,clear,roomClick,inspectTargets,drops};
 };

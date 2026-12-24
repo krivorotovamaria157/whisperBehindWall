@@ -124,16 +124,27 @@ if(typeof window!=='undefined')window.installSession=({getState,me,isMonster,emi
     content.innerHTML='<label>Кому<select id="recipient32">'+seats(s)+'</select></label>'+
       '<label>Ваш герой<select id="source32">'+mine.map(h=>option(h.id,h.characterName)).join('')+'</select></label>'+
       '<label>Предложение<select id="kind32">'+(s.canTrade?option('control','Передать управление'):'')+
-      option('meet','Встретиться')+option('search','Искать предмет')+option('repair','Чинить передатчик')+option('item','Предложить предмет')+'</select></label><div id="args32"></div>'+
+      option('go','Иди сюда')+option('ammo','Передай мне патроны')+option('block','Поставь баррикаду')+option('exit','К выходу')+option('meet','Встретиться')+option('search','Искать предмет')+option('repair','Чинить передатчик')+option('item','Предложить предмет')+'</select></label><div id="args32"></div>'+
       '<p>Для маршрута используйте «Прогноз хода». Управление можно передать между ходами героев. Предложение действует до следующего изменения партии.</p><button id="send32">Предложить</button>';
     const to=$('#recipient32'),source=$('#source32'),kind=$('#kind32'),args=$('#args32'),submit=$('#send32');
     source.value=me().id;
     function fields(){
       const h=mine.find(v=>v.id===source.value),swap=kind.value==='control',item=kind.value==='item';
       const choices=swap?(mine.length>1?option('','Без обмена'):'')+s.players.filter(v=>v.controllerId===to.value).map(v=>option(v.id,v.characterName)).join(''):
-        item?h.inventory.map(c=>option(c.uid,c.name)).join(''):kind.value==='repair'?option('s1','С1 · Гостиная'):rooms();
+        item?h.inventory.map(c=>option(c.uid,c.name)).join(''):kind.value==='repair'?option('s1','С1 · Гостиная'):kind.value==='exit'?option('k1','К1 · Холл')+option('z5','З5 · Сад'):kind.value==='search'?MANOR.rooms.filter(r=>r.search).map(r=>option(r.id,r.code+' · '+r.name)).join(''):rooms();
       args.innerHTML=choices?'<label>'+(swap?'Герой взамен':item?'Предмет':'Комната')+'<select>'+choices+'</select></label>':'Нет предметов';
-      if(!swap&&!item&&kind.value!=='repair')args.querySelector('select').value=h.position;
+      if(!swap&&!item){
+        const select=args.querySelector('select');
+        if([...select.options].some(o=>o.value===h.position))select.value=h.position;
+        const map=document.createElement('div');map.className='plan34 request36';args.append(map);
+        for(const r of MANOR.rooms){
+          const n=document.createElement('button');n.textContent=r.code;n.type='button';
+          n.style.left=100*r.x+'%';n.style.top=100*r.y+'%';n.dataset.ask36=r.id;
+          n.disabled=![...select.options].some(o=>o.value===r.id);
+          n.onclick=()=>{select.value=r.id;select.onchange()};map.append(n);
+        }
+        select.onchange=()=>{for(const n of map.children)n.setAttribute('aria-pressed',String(n.dataset.ask36===select.value))};select.onchange();
+      }
       submit.disabled=!choices;
       submit.onclick=()=>send({kind:kind.value,to:to.value,hero:h.id,[swap?'swap':item?'item':'room']:args.querySelector('select').value});
     }

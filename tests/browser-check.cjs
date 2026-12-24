@@ -622,6 +622,10 @@ async function phase(page, text) {
   await simulator.press('End');
   assert.equal(await survivor.innerText('.guard-test output'),await simulator.getAttribute('max'));
   assert(game.pendingAttack);
+  await survivor.waitForSelector('#duel36 footer button');
+  assert.equal(await killer.locator('#duel36 footer button').count(),0);
+  await survivor.hover('#duel36 footer button');
+  assert.match(await survivor.innerText('#duel36 p'),/Нужно на кубиках|Не хватит даже максимального броска|Защита гарантирована/);
   assert.match(await survivor.locator('.defense-summary').innerText(), /сила атаки 10/);
   assert.match(await survivor.locator('[data-action="resolve-attack"] .defense-odds').innerText(), /Шанс 0%/);
   assert.equal(await killer.locator('.defense-summary').count(), 0);
@@ -691,6 +695,8 @@ async function phase(page, text) {
     assert.equal(await page.locator('.moments [data-moment]').count(),2);
     await page.locator('.moments [data-moment]').first().click();
     assert.match(await page.innerText('#replay-caption'),/атак/);
+    await page.selectOption('#film-rate','0.5');
+    assert.ok(await page.locator('#round36 option').count()>1);
     await page.selectOption('#film-rate','4');
     await page.locator('#replay-step').press('End');
     assert.match(await page.innerText('#replay-caption'),/Смертельное ранение/);

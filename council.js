@@ -53,6 +53,9 @@ function connect(socket,{locate,io,paused,broadcast,fail,token,roomIds,roomName}
       if(c)text=h.name+' предлагает предмет «'+c.name+'». Передача — отдельное действие.';
     }else if(d.kind==='route'&&Array.isArray(d.route)&&d.route.length>=2&&d.route.length<=5&&d.route.every((id,i)=>roomIds.has(id)&&(!i||neighbors[d.route[i-1]].includes(id)||passageExits[d.route[i-1]]?.includes(id)))&&d.route[0]===h.position){
       text=h.name+' предлагает маршрут · '+d.route.map(roomName).join(' → ');
+    }else if(['go','ammo','block','exit'].includes(d.kind)&&roomIds.has(d.room)){
+      const job={go:'Перейдите сюда',ammo:'Передайте мне патроны',block:'Поставьте баррикаду',exit:'Встречаемся у выхода'};
+      if(d.kind!=='exit'||['k1','z5'].includes(d.room))text=job[d.kind]+' · '+roomName(d.room);
     }else if(['repair','search','meet'].includes(d.kind)&&roomIds.has(d.room)){
       text=({repair:'Предлагаю ремонт',search:'Предлагаю поиск',meet:'Предлагаю встречу'})[d.kind]+' · '+roomName(d.room);
     }
