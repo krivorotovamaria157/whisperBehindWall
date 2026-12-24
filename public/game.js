@@ -261,7 +261,11 @@
     const count = state.difficulty - 1;
     $('#skill-help').textContent = !state.difficulty ? 'Базовые способности персонажей. Выберите уровень, чтобы добавить навыки.' :
       'Каждый герой тайно выбирает 1 из 2. ' + (count ? `Убийца выбирает ${count} из ${count * 2}. Его навыки видны всем.` : 'Убийца играет без навыков.');
-    $('#start-btn').disabled = (state.crossroads && state.lobbyPlayers.length !== 4) || !(state.lobbyPlayers.filter(p => p.role === 'monster').length === 1 && state.lobbyPlayers.some(p => p.role === 'survivor') && state.teamCharacters.length === 3 && state.lobbyPlayers.every(p => p.ready && p.connected));
+    const start = lobbyStart(state);
+    $('#start-guide').textContent = start.message;
+    $('#duel-role').style.outline = start.needsKiller ? '2px solid #e6bf78' : '';
+    $('#start-btn').disabled = !start.enabled;
+    $('#start-btn').textContent = start.confirmHost ? 'Готов и начать →' : 'Начать партию →';
     const catalog = isMonster() ? CONTENT.killers : CONTENT.survivors;
     $('#character-heading').textContent = isMonster() ? 'Выбор убийцы' : 'Команда выживших';
     const picker = $('#character-picker');
@@ -1798,7 +1802,7 @@
   $('#entry-form').addEventListener('submit', enterGame); $('#create-tab').addEventListener('click', () => setEntryMode('create')); $('#join-tab').addEventListener('click', () => setEntryMode('join'));
   $('#room-code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
   $('#ready-btn').addEventListener('click', async () => { const response = await emit('toggle-ready', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
-  $('#start-btn').addEventListener('click', async () => { const response = await emit('start-game', {}); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
+  $('#start-btn').addEventListener('click', async () => { const response = await emit('start-game', { ready: lobbyStart(state).confirmHost === true }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Ошибка'; });
   $$('[data-lobby-role]').forEach(button => button.addEventListener('click', async () => { $('#lobby-error').textContent = ''; const response = await emit('select-role', { role: button.dataset.lobbyRole }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Роль занята'; }));
   $('#character-picker').addEventListener('click', async event => { const button = event.target.closest('[data-character]'); if (!button || button.disabled) return; const response = await emit('select-character', { character: button.dataset.character }); if (!response?.ok) $('#lobby-error').textContent = response?.error || 'Персонаж недоступен'; else $('#lobby-error').textContent = ''; });
   $('#identity-card').addEventListener('click', event => { const button = event.target.closest('[data-hero]'); if (button) doAction('select-hero', { heroId: button.dataset.hero }); });

@@ -1557,6 +1557,10 @@ io.on('connection', socket => {
     const role = data?.role === 'monster' ? 'monster' : 'survivor';
     if (role === 'monster' && monster(game) && player.role !== 'monster') return fail(callback, 'Роль убийцы уже занята.');
     if (role === 'survivor' && player.role !== 'survivor' && controllers(game).length >= 3) return fail(callback, 'Уже три игрока на стороне выживших.');
+    if (player.role === role) {
+      if (typeof callback === 'function') callback({ ok: true });
+      return;
+    }
     player.role = role; player.ready = false; player.character = role === 'monster' ? 'butcher' : null;
     addLog(game, `${player.name} выбрал сторону: ${role === 'monster' ? 'убийца' : 'выжившие'}.`);
     if (typeof callback === 'function') callback({ ok: true }); broadcast(game);
@@ -1566,7 +1570,9 @@ io.on('connection', socket => {
     if (!game || game.status !== 'lobby') return fail(callback, 'Персонажа можно сменить только в лобби.');
     const catalog = player.role === 'monster' ? killerCatalog : survivorCatalog;
     if (typeof data?.character !== 'string' || !Object.hasOwn(catalog, data.character)) return fail(callback, 'Такого персонажа нет в базовом издании.');
-    if (player.role === 'monster') { player.character = data.character; player.ready = false; }
+    if (player.role === 'monster') {
+      if (player.character !== data.character) { player.character = data.character; player.ready = false; }
+    }
     else {
       const index = game.teamCharacters.indexOf(data.character);
       if (index >= 0) game.teamCharacters.splice(index, 1);
@@ -1617,7 +1623,7 @@ io.on('connection', socket => {
   });
   socket.on('start-game', (_data, callback) => {
     const { game, player } = locate(socket);
-    startMatch(game,player,callback);
+    startMatch(game,player,callback,_data?.ready === true);
   });
   // Fixed vocabulary and public room identifiers only. No tactics in competitive games.
   socket.on('sketch28',(data,ack)=>{
@@ -1706,17 +1712,20 @@ io.on('connection', socket => {
 if(!process.env.MANOR_SIM)server.listen(PORT, HOST, () => console.log(`Шёпот за стеной: http://localhost:${PORT}`));
 module.exports = { server, games, simulate };
 
-function startMatch(game,player,callback){
+function startMatch(game,player,callback,confirmHost = false){
     if (!game || game.hostId !== player.id || game.status !== 'lobby') return fail(callback, 'Только создатель комнаты может начать игру.');
     const killer = monster(game), teamControllers = controllers(game);
     if (game.crossroads && teamControllers.length !== 3) return fail(callback, 'Для «На распутье» нужны четыре игрока.');
     if (!killer || teamControllers.length < 1 || teamControllers.length > 3) return fail(callback, 'Нужны один убийца и 1–3 игрока на стороне выживших.');
-    if (![...game.users.values()].every(p => p.ready && p.connected)) return fail(callback, 'Все игроки должны быть готовы и на связи.');
+    const participants = [...game.users.values()];
+    const duel = confirmHost && participants.length === 2 && participants.every(p => !p.bot);
+    if (!participants.every(p => p.connected && (p.ready || (duel && p === player)))) return fail(callback, 'Все игроки должны быть готовы и на связи.');
     if (game.teamCharacters.length !== 3 || new Set(game.teamCharacters).size !== 3) return fail(callback, 'Выберите ровно трёх разных выживших.');
     if (game.teamCharacters.some(id => !teamControllers.includes(game.owners.get(id))) ||
         teamControllers.some(user => ![...game.owners.values()].includes(user)))
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
+    if (duel) player.ready = true;
     game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
