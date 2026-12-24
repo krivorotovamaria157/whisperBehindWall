@@ -1,5 +1,5 @@
 'use strict';
-window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toast,sound,canAct,pending,locateRoom,movePath,actionNoise}){
+window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toast,sound,canAct,pending,locateRoom,movePath,actionNoise,actionPrompt}){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const board=$('#manor-map'),game=$('#game'),inv=$('#inventory'),log=$('#history');
  const reduced=()=>document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -177,7 +177,11 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
  new MutationObserver(refresh).observe($('#map-rooms'),{childList:true});
  new MutationObserver(refresh).observe($('#actions'),{childList:true});
  const title=document.title;
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.title=title});
+ let blink;
+ function stopBlink(){clearInterval(blink);document.title=title}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)stopBlink()});
+ $('#toggle-chime').addEventListener('change',stopBlink);
+
  return (old,s)=>{
    const live=s.status==='playing'&&!s.editor;
    if(!live||old?.matchId!==s.matchId){
@@ -186,15 +190,22 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
    game.dataset.side=isMonster()?'hunter':'team';
    $('#signal').hidden=!live||s.spectator||isMonster()||!!s.crossroads;
    $('#draft').hidden=!live||isMonster()||!me()?.hp||!!me()?.escaped;
-   showDraft();if(!live)all('.tactical').forEach(n=>n.remove());if(s.status==='lobby')return;
+   showDraft();if(!live)all('.tactical').forEach(n=>n.remove());if(s.status==='lobby'){stopBlink();return}
    journal(s);bag();refresh();
-   const next=live&&!s.paused&&(canAct()||s.controlledIds.includes(s.pendingAttack?.currentTargetId))?s.phase+'-'+s.youId:'';
+   const next=live&&!s.paused&&actionPrompt(me(),canAct()).mine?[s.round,s.phase,s.youId,s.pendingAttack?.currentTargetId||'',s.pendingSearch?.uid||''].join('-'):'';
    if(next&&next!==turn&&turn!==null&&game.classList.contains('use-chime')){
      sound.play('ready');
-     if(document.hidden)document.title='Ваш ход · '+title;
+     stopBlink();
+     if(document.hidden){
+       document.title='Ваш ход · '+title;
+       if(!reduced())blink=setInterval(()=>{document.title=document.title===title?'Ваш ход · '+title:title},1100);
+     }
+     const id=isMonster()?'killer':s.pendingAttack?.currentTargetId||s.youId;
+     const piece=board.querySelector('.map-room [data-piece="'+CSS.escape(id)+'"]');
+     if(piece&&!reduced()){piece.classList.add('flagTurn32');setTimeout(()=>piece.classList.remove('flagTurn32'),1800)}
      const label=$('#action-heading');if(label&&!reduced())label.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:900});
    }
-   if(!next)document.title=title;
+   if(!next)stopBlink();
    turn=next;
  };
 };

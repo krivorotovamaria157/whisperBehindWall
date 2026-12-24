@@ -1,0 +1,37 @@
+#desk32:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#desk32 button,#inbox32 button,#room32 button,#pause-notice button{color:#f3d9a1;border:1px solid #b2976266;background:#17251f;border-radius:6px;padding:7px 10px;font-size:13px;cursor:pointer}
+#desk32 button:hover,#inbox32 button:hover,#room32 button:enabled:hover,#room32 #send32,#room32 #add32,#pause-notice button:hover{color:#151c19;background:#e4c185}
+#room32 button:disabled{opacity:.5;cursor:default}
+#room32{box-sizing:border-box;width:min(94vw,540px);max-height:88dvh;overflow:auto;color:#f8eaca;background:linear-gradient(130deg,#1d3129,#0c1616);border:1px solid #bc995d;border-radius:14px;padding:20px;box-shadow:0 12px 64px #000b}
+#room32::backdrop{background:#050908bf}
+#room32 header{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #ac925852;padding-bottom:14px}
+#room32 h2{color:#ffdaa0;font:600 23px Georgia,serif;margin:0}
+#room32 p,#room32 li,#room32 label{line-height:1.45;font-size:15px}
+#room32 label{display:grid;gap:5px;margin:12px 0;color:#d0c3a9}
+#room32 select{width:100%;min-width:0;background:#101b18;color:#fff4d6;border:1px solid #748272;border-radius:6px;padding:10px;font-size:16px}
+#inbox32:not([hidden]){display:flex;position:fixed;inset:10% auto auto 50%;transform:translateX(-50%);flex-wrap:wrap;z-index:5000;width:min(420px,92vw);gap:10px;background:#172a23;color:#f6dfa8;border:1px solid #dcb87d;padding:16px;border-radius:12px;box-shadow:0 12px 60px #000b}
+#inbox32 strong{width:100%}
+.screen32{aspect-ratio:413/320;overflow:hidden;margin-top:12px;border-radius:8px}
+.screen32 div{height:100%;position:relative;background:linear-gradient(#0003,#0003),url(/assets/official/manor-board.webp) center/100% 100%}
+.screen32 span{position:absolute;background:#122e27;color:#fff2ca;font:bold 11px Georgia;padding:2px 6px;border-radius:10px;translate:-50% -50%;box-shadow:0 1px 5px #000;border:1px solid #bba06c}
+.screen32 span.red32{background:#7d2c20}
+#caption32{min-height:4.5em}
+#inventory .delta32,#inventory .combo32,.history32{display:block;color:#ffdc94;font-size:13px;line-height:1.4;padding:7px;border-left:2px solid #c09a5e;background:#b98c3314}
+#inventory .item-controls .delta32{grid-column:1/-1;width:100%;box-sizing:border-box;font-family:Arial,sans-serif}
+#inventory .combo32{color:#a7e8d0;border-color:#75b9ad}
+#inventory .new-option .item-card{width:100%;max-width:320px}
+#game.paused32 .action-panel{opacity:.6}
+#game.paused32 #pause-notice{display:block;position:sticky;top:3px;z-index:400}
+@media(prefers-reduced-motion:no-preference){
+body:not(.still-manor,.economy) #manor-map[data-pressure32="2"] .blackout31{box-shadow:inset 0 0 30px #a71a1555;border-radius:50%}
+body:not(.still-manor,.economy) #manor-map[data-pressure32="3"] .air31{box-shadow:inset 0 0 45px #950e0e88}
+body:not(.still-manor,.economy) #manor-map[data-pressure32="3"] .lamp31{animation-duration:1.7s}
+}
+#desk32{justify-content:flex-start;margin:0}
+#desk32 button{min-height:32px}
+#desk32 button[hidden],#desk32[hidden],#inbox32[hidden],#reel32[hidden]{display:none!important}
+#local-actions .planLink32{color:#ffdc91}
+#game .swap-heading .new-option .inspect-item{display:none}
+#game .comboPiece32{outline:2px solid #8cc9a5;outline-offset:-3px}
+#game .flagTurn32{outline:2px solid #ffdf97;outline-offset:3px}
+.history32 ol{max-height:180px;overflow:auto}

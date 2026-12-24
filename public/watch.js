@@ -148,9 +148,12 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
  const breath=new Audio('/assets/breath28.wav');breath.loop=true;
  function mix(){
    const s=getState();
-   const danger=s?.status==='playing'&&!isMonster()&&!s.spectator?risk28(s,me()?.position,MANOR.neighbors):0;
+   const danger=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator?risk28(s,me()?.position,MANOR.neighbors):0;
    board.dataset.danger28=danger;
-   sound.proximity(danger);
+   const pressure=!s||s.status!=='playing'||s.paused?0:s.pendingAttack?3:Math.min(3,danger+
+     (!isMonster()&&(me()?.hp===1||me()?.fear>1)?1:0)+(s.radio.complete&&s.radio.countdown<=2?1:0));
+   board.dataset.pressure32=pressure;
+   sound.proximity(pressure);
    breath.volume=(s?.pendingAttack?.045:.085)*danger*sound.effectsVolume/100;
    if(document.hidden||!sound.enabled||!breath.volume)breath.pause();
    else if(breath.paused)breath.play().catch(()=>{});
@@ -221,7 +224,7 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
    if(report.open)report.close();
    clearTimeout(timer);arrival.hidden=status.hidden=analysis.hidden=plan.hidden=true;
    draftReset();plan.open=false;selected=key='';breath.pause();sound.proximity(0);
-   delete board.dataset.danger28;delete game.dataset.look28;
+   delete board.dataset.pressure32;delete board.dataset.danger28;delete game.dataset.look28;
  }
  function draftReset(){path=[];drafts.clear();lines.replaceChildren()}
  function update(old,s){

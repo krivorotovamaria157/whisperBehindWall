@@ -453,7 +453,8 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     if (old?.status!==s.status) {dialog.close();$('#ally-watch').hidden=true;}
     $('#rematch').hidden=!host;
     $('#pause-notice').hidden=!s.paused;
-    if (s.paused) $('#pause-notice').textContent='Пауза · ждём '+s.lobbyPlayers.filter(p=>!p.connected).map(p=>p.name).join(', ')+'. Вернитесь с того же браузера.';
+    if(s.pauseVote?.active)$('#pause-notice').textContent='Пауза по соглашению игроков.';
+    else if (s.paused) $('#pause-notice').textContent='Пауза · ждём '+s.lobbyPlayers.filter(p=>!p.connected).map(p=>p.name).join(', ')+'. Вернитесь с того же браузера.';
     $('#spectator-config').hidden=!host || s.status!=='playing';
     $('#audience-side option[value="team"]').disabled=isMonster() || s.crossroads;
     $('#watch-invite').hidden=!s.watch;

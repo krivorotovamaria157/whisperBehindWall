@@ -222,10 +222,10 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
   }
   if(s.status!=='playing')return;
   if(s.matchId!==lastMatch){goal=null;lastMatch=s.matchId;}
-  if(s.paused&&!s.approved){
+  if(s.paused&&!s.pauseVote?.active&&!s.approved){
    const b=document.createElement('button');b.textContent='Согласен на бота до возвращения игрока';
    b.onclick=()=>ask('approve-bot',{});$('#pause-notice').append(b);
-  }else if(s.paused)$('#pause-notice').append(' Ждём согласия остальных.');
+  }else if(s.paused&&!s.pauseVote?.active)$('#pause-notice').append(' Ждём согласия остальных.');
   $('#strategy').textContent=s.editor?'Редактор':'Тактика';
   if(s.editor&&!old?.editor)open('lab');
   else if(old?.editor&&!s.editor)dialog.close();

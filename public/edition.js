@@ -116,10 +116,11 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
  function hideMenu(){menu.hidden=true;}
  function contextMenu(anchor){
    const s=getState(),p=me();if(!p||s.status!=='playing'||s.editor)return;
+   if(s.paused)return;
    const box=anchor.getBoundingClientRect();
    menu.replaceChildren();
    const title=document.createElement('strong');title.textContent=p.characterName+' · '+roomName(p.position);menu.append(title);
-   const options=[...actions.querySelectorAll('button[data-action]:enabled'),...document.querySelectorAll('#inventory [data-item]:enabled,#inventory [data-give]:enabled')];
+   const options=[...(isMonster()&&!s.pendingHandDiscard?document.querySelectorAll('#killer-hand .killer-card:enabled'):[]),...actions.querySelectorAll('button[data-action]:enabled'),...document.querySelectorAll('#inventory [data-item]:enabled,#inventory [data-give]:enabled')];
    const button=(label,fn)=>{
      const el=document.createElement('button');el.textContent=label;el.onclick=()=>{hideMenu();fn();};menu.append(el);
    };
@@ -156,7 +157,12 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
        const hint=document.createElement('small');hint.textContent=node.querySelector('small').textContent;action.append(hint);
      }
    }
-   button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
+    if(!$('#plan32').hidden){
+      button('◇ Прогноз хода',()=>$('#plan32').click());
+      menu.lastElementChild.source25=$('#plan32');
+      menu.lastElementChild.className='planLink32';
+    }
+    button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
    button('Закрыть',hideMenu);
    menu.classList.remove('orbit25');
    const choices=Array.from(menu.querySelectorAll('button'));

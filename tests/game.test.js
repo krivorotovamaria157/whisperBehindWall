@@ -89,6 +89,59 @@ async function match(survivorCount = 1, options = {}) {
   for (const socket of [...survivors, killer]) await waitFor(socket, state => state?.status === 'playing');
   return { survivor: first, survivors, killer, code: created.code, token: created.token, game: games.get(created.code) };
 }
+test('Pause requires all seats, blocks moves and bot approval, then resumes',async()=>{
+ const m=await match(2),[a,b]=m.survivors,g=m.game;
+ const vote=(p,v)=>emit(p,'table-vote',{matchId:g.matchId,vote:v});
+ assert.equal((await vote(a,true)).ok,true);
+ await vote(a,true);await vote(b,true);assert.ok(!g.tablePaused);
+ await vote(b,false);await vote(m.killer,true);assert.ok(!g.tablePaused);
+ await vote(b,true);await waitFor(a,s=>s.paused&&s.pauseVote.active);
+ assert.equal((await emit(a,'game-action',{type:'move',roomId:'k2'})).ok,false);
+ assert.equal((await emit(a,'approve-bot')).ok,false);
+ await vote(b,'resume');await waitFor(a,s=>!s.paused);
+ assert.equal((await emit(a,'game-action',{type:'move',roomId:'k2'})).ok,true);
+});
+test('Hero handoff requires the named ally, preserves ownership and rejects replay',async()=>{
+ const m=await match(2),a=m.survivors.find(s=>s.latest.controlledIds.length===2),b=m.survivors.find(s=>s!==a);
+ const g=m.game,hero=a.latest.youId,h=g.players.get(hero);
+ const offer={matchId:g.matchId,hero,to:b.id,kind:'control'};
+ const incoming=new Promise(resolve=>b.once('council-card',resolve));
+ assert.equal((await emit(m.killer,'council-offer',offer)).ok,false);
+ assert.equal((await emit(a,'council-offer',offer)).ok,true);
+ const {id}=await incoming;assert.equal(h.controllerId,a.id);
+ const answer=p=>emit(p,'council-answer',{id,accept:true});
+ assert.equal((await answer(m.killer)).ok,false);assert.equal((await answer(a)).ok,false);
+ assert.equal((await answer(b)).ok,true);assert.equal((await answer(b)).ok,false);
+ assert.equal(h.controllerId,b.id);assert.equal(g.owners.get(h.character).id,b.id);
+ assert.equal((await emit(a,'game-action',{type:'select-hero',heroId:hero})).ok,false);
+ assert.equal((await emit(b,'game-action',{type:'select-hero',heroId:hero})).ok,true);
+});
+test('Consented exchange preserves a seat for each player and room history stays private',async()=>{
+ const m=await match(3),[a,b]=m.survivors,g=m.game;
+ const hero=a.latest.youId,swap=b.latest.youId;
+ const offer={matchId:g.matchId,hero,to:b.id,kind:'control',swap};
+ const incoming=new Promise(resolve=>b.once('council-card',resolve));
+ assert.equal((await emit(a,'council-offer',offer)).ok,true);
+ const {id}=await incoming;
+ assert.equal((await emit(b,'council-answer',{id,accept:true})).ok,true);
+ await waitFor(a,s=>s.youId===swap);
+ await waitFor(b,s=>s.youId===hero);
+ assert.deepEqual(a.latest.controlledIds,[swap]);
+ assert.equal((await emit(a,'game-action',{type:'move',roomId:'k2'})).ok,true);
+ await waitFor(b,s=>s.roomJournal?.k1?.length);
+ assert.equal(m.killer.latest.roomJournal,undefined);
+});
+test('One hero per seat requires an exchange, invalidated on a new action',async()=>{
+ const m=await match(3),[a,b,c]=m.survivors;
+ const offer={matchId:m.game.matchId,hero:a.latest.youId,to:b.id,kind:'control'};
+ assert.equal((await emit(a,'council-offer',offer)).ok,false);
+ const incoming=new Promise(resolve=>b.once('council-card',resolve));
+ assert.equal((await emit(a,'council-offer',{...offer,swap:b.latest.youId})).ok,true);
+ const {id}=await incoming;
+ await emit(c,'game-action',{type:'move',roomId:'k2'});
+ assert.equal((await emit(b,'council-answer',{id,accept:true})).ok,false);
+ assert.equal(m.game.players.get(offer.hero).controllerId,a.id);
+});
 function take(game, kind) {
   let index = game.equipmentDeck.findIndex(card => card.kind === kind);
   if (index >= 0) return game.equipmentDeck.splice(index, 1)[0];

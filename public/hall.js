@@ -156,6 +156,14 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    const actions=!s.spectator&&me()?.position===id?all('#actions button[data-action]:enabled').filter(n=>['repair','search','clear-fear','secret-step','unbarricade','use-special'].includes(n.dataset.action)):[];
    show('room',r.code+' · '+r.name,'<div class="detail24"><canvas width="840" height="420"></canvas></div><div class="row24">'+people.map(p=>'<span>'+portrait(p)+esc(p.characterName)+'</span>').join('')+'</div><p>'+esc(marks.join(' · '))+'</p><div id="near24"></div><div id="paths24"></div><div id="calls24"></div><div id="do24"></div>');
    panel.dataset.room=id;
+   const events=s.roomJournal?.[id]||[];
+   if(events.length){
+     const names={blood:'Ранение',wood:'Разбита баррикада',drawer:'Поиск',steps:'Проход',fight:'Стычка',shell:'Выстрел',lamp:'Разбита лампа',chair:'Перевёрнут стул',repair:'Ремонт'};
+     const timeline=document.createElement('details');timeline.className='history32';
+     timeline.innerHTML='<summary>История комнаты · '+events.length+'</summary><ol>'+
+       events.map(e=>'<li>Раунд '+e.round+' · '+esc(names[e.kind]||e.kind)+(e.count>1?' ×'+e.count:'')+'</li>').join('')+'</ol>';
+     body.querySelector('.detail24').after(timeline);
+   }
    if(!isMonster()&&!s.spectator&&['k1','z5','s1'].includes(id)){
      const list=document.createElement('section');list.className='check26';
      list.innerHTML=window.exit26(s,me(),id,esc);

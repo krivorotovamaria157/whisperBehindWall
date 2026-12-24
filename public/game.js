@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -294,7 +294,7 @@
   }
   const myHeroTurn = () => me()?.hp && !me().escaped && (!state.actingHeroId || state.actingHeroId === state.youId);
   function canAct() {
-    if (state?.status !== 'playing' || state.awaitingAmulet || state.maniacBarricades) return false;
+    if (state?.status !== 'playing' || state.paused || state.awaitingAmulet || state.maniacBarricades) return false;
     if (isMonster()) return state.phase === 'monster' && !state.pendingHandDiscard && !state.pendingAttack && !state.pendingRevealTarget;
     if (state.phase === 'equipment-target') return true;
     if (state.phase === 'equipment') return heroById(state.equipmentTargetId)?.controllerId === state.controllerId;
@@ -315,7 +315,7 @@
     }
     return isMonster() ? 'Завершите выбор в панели действий' : 'Ход убийцы';
   }
-  function canUseFreeAction() { return state?.status === 'playing' && !isMonster() && state.phase === 'survivors' && !state.pendingSearch && myHeroTurn() && !me().freeDone; }
+  function canUseFreeAction() { return state?.status === 'playing' && !state.paused && !isMonster() && state.phase === 'survivors' && !state.pendingSearch && myHeroTurn() && !me().freeDone; }
   function bandageTargets() {
     return state.players.filter(player => player.role === 'survivor' && player.position === me().position && player.hp === 1);
   }
@@ -1139,20 +1139,25 @@
     const hero = me();
     const incomingCard = supplyChoice===-2 ? state.pendingSearch : typeof supplyChoice==='number' ? state.supplyChoices[supplyChoice] : null;
     $('#inventory').innerHTML = `<div class="swap-heading">
-      ${incomingCard?'<div class="new-option">Новая карта · '+esc(incomingCard.name)+'<p>'+esc(incomingCard.text)+'</p></div>':''}
+      ${incomingCard?'<div class="new-option">Новая карта · '+cardFace(incomingCard)+'</div>':''}
       <strong>Рюкзак полон · ${esc(hero.characterName)} · ${hero.inventory.length}/${hero.maxSlots}</strong>
       <p>Чтобы взять «${esc(incoming)}», выберите одну карту для сброса.</p>
       <button type="button" data-cancel-swap aria-keyshortcuts="Escape">Назад без замены · Esc</button></div>
       <div class="inventory-items">${hero.inventory.map((card, index) =>
         `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">
+          ${incomingCard?'<small class="delta32">'+esc(compare32(hero,card,incomingCard))+'</small>':''}
           <button data-drop="${index}">Сбросить «${esc(card.name)}» и взять «${esc(incoming)}»</button>
         </div></div>`).join('')}</div>`;
   }
   function renderInventory() {
     if (isMonster()) { $('#inventory').innerHTML = ''; return; }
     if (supplyChoice !== null) return renderReplacement();
+    const kit=kit32(me().inventory);
+    const hint=kit.loaded?'Револьвер + патроны · защита +4, расходуются патроны':
+      me().inventory.some(c=>c.kind==='ammo')?'Для патронов нужен револьвер':
+      me().inventory.some(c=>c.kind==='revolver')?'Для выстрела нужны патроны':'';
     const colocated = state.players.filter(p => p.role === 'survivor' && p.id !== state.youId && p.hp && !p.escaped && p.position === me().position);
-    $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots}</div><div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${itemNoise(card) ? warning(itemNoise(card)) : ''}${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${colocated.map(target => `<button data-give="${card.uid}" data-recipient="${target.id}" ${!canUseFreeAction() || target.inventory.length >= target.maxSlots ? 'disabled' : ''}>Передать · ${esc(target.characterName)}</button>`).join('')}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
+    $('#inventory').innerHTML = `<div class="inventory-title">Карты активного героя · ${esc(me().characterName)} · ${me().inventory.length}/${me().maxSlots}</div>${hint?'<small class="combo32">'+hint+'</small>':''}<div class="inventory-items">${me().inventory.length ? me().inventory.map((card, index) => `<div class="inventory-object ${kit.loaded&&['revolver','ammo'].includes(card.kind)?'comboPiece32':''}">${cardFace(card, '', true)}<div class="item-controls">${['main', 'free'].includes(card.action) ? `<button data-item="${card.uid}" ${!canUseItem(card) ? 'disabled' : ''}>${itemNoise(card) ? warning(itemNoise(card)) : ''}${card.action === 'free' ? 'Применить' : 'Особое действие'}</button>` : ''}${colocated.map(target => `<button data-give="${card.uid}" data-recipient="${target.id}" ${!canUseFreeAction() || target.inventory.length >= target.maxSlots ? 'disabled' : ''}>Передать · ${esc(target.characterName)}</button>`).join('')}</div></div>`).join('') : '<span class="muted">Пусто</span>'}</div>`;
   }
   function effectiveType(card) { return card.kind === 'roar' && state.killerLevel >= 4 ? 'instant' : card.type; }
   function cardRestriction(card) {
@@ -1420,6 +1425,7 @@
   function actionPrompt(player, active) {
     const killer = isMonster();
     const prompt = (mine, label, waiting) => ({ mine: Boolean(mine), label: mine ? label : waiting });
+    if (state.paused) return prompt(false,'','Партия на паузе');
     if (state.status === 'ended') return prompt(false, '', 'Партия завершена');
     if (!killer && state.crossroads && (!player.hp || player.escaped)) return prompt(false, '', 'Вы наблюдаете');
     if (state.phase === 'skills') return prompt(state.drafts.length, 'Выберите навык', 'Игроки выбирают навыки');
@@ -1679,6 +1685,7 @@
   }
   function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
   async function doAction(type, extra = {}) {
+    if(state?.paused){toast('Партия на паузе');return false}
     if (!companion.confirmAction(type,extra)) return false;
     const commitCard=watch28.capture(type,extra);
     const effect=director.played(type,extra);
@@ -1760,6 +1767,7 @@
   socket.on('state', next => {
     director.halt();
     const before = state;
+    if(before?.status==='playing' && next.status==='playing' && next.youId!==before.youId)pendingAction=null;
     if (next.youId !== before?.youId || next.phase !== before?.phase || next.status !== before?.status || next.pendingSearch?.uid !== before?.pendingSearch?.uid) supplyChoice = null;
     state = next;
     if(interrupted){
@@ -1796,7 +1804,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1978,7 +1986,7 @@
   const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
   const edition=window.installEdition({actionNoise,itemNoise,socket,emit,getState:()=>state,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending:()=>pendingAction});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
-  const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise});
+  const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise,actionPrompt});
   const updateCast=window.installCast({roomById,sound});
   const house=window.installHouse({socket,emit,getState:()=>state,isMonster,me,esc,roomById,sound,movePath,walkFrames,pending:()=>pendingAction,sessionKey,toast,saveKey:companion.saveKey});
   const roundTools=window.installRound({socket,emit,getState:()=>state,sessionKey,esc,isMonster,me,roomById,toast,doAction,sound});
@@ -1993,6 +2001,7 @@
   const study=window.installStudy({getState:()=>state,me,isMonster,roomById,character,esc,socket,toast,doAction,canAct,pending:()=>pendingAction});
   const salon=window.installSalon({getState:()=>state,me,isMonster,canUseFreeAction,roomById,movePath,doAction,character,esc,socket,toast});
   const lantern=window.installLantern({getState:()=>state,me,character,heroStatus,isMonster,socket,roomById,movePath,drawPath,reachableRooms,actionNoise,itemNoise,pending:()=>pendingAction,esc});
+  const tableSession=window.installSession({getState:()=>state,me,isMonster,emit,socket,toast,esc,roomById,movePath});
   const atmosphere=window.installAtmosphere({getState:()=>state,isMonster,roomById,socket,emit,toast,me});
   const updateScenes = window.installScenes({inspectTargets:hall.inspectTargets, getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>

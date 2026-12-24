@@ -177,6 +177,7 @@ function clearBarrier(game, actor, edge) {
     const damage=game.doorDamage??={};
     damage[edge]=Math.min(4,(damage[edge]||0)+1);
   }
+  if(actor?.role==='monster'&&!game.simulation)(game.breaches??={})[edge]=game.round;
   record(game, actor, 'barriers');
   return true;
 }
@@ -363,6 +364,10 @@ function markFloor(game,room,kind){
   if(game.simulation||!roomIds.has(room))return;
   const marks=game.floorMarks??={};
   (marks[room]??={})[kind]=game.round;
+  const journal=game.roomJournal??={};
+  const rows=journal[room]??=[];
+  if(rows.at(-1)?.kind===kind&&rows.at(-1).round===game.round)rows.at(-1).count++;
+  else rows.push({kind,round:game.round,count:1});
 }
 function movePiece(game, actor, route) {
   actor.position = route[route.length - 1];
@@ -907,6 +912,7 @@ function repair(game, player, amount, tool = null) {
   if (game.reward === 'signal') amount++;
   if (game.crossroads && game.searchDeck.length) { player.pendingSearch = game.searchDeck.shift(); record(game, player, 'finds'); }
   const added = Math.min(amount, 5 - game.radio.progress);
+  markFloor(game,player.position,'repair');
   game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio, player, tool?'Ящик инструментов':'Ремонт'); record(game, player, 'gears', added);record(game,player,'repairs');
   if (game.radio.progress >= 5) {
     game.radio.complete = true; game.radio.countdown = 5;
@@ -1331,7 +1337,9 @@ function newGame(gameCode, player) {
       pendingHandDiscard: false, drawRemaining: 0
     };
 }
+const council=require('./council');
 function paused(game) {
+  if(game.status==='playing'&&game.tablePaused)return true;
   return game.status === 'playing' && [...game.users.values()].some(p => !p.connected && !p.proxy &&
     (p.role==='monster' || !game.crossroads || alive(game).some(h=>h.controllerId===p.id)));
 }
@@ -1543,6 +1551,7 @@ io.on('connection', socket => {
       previousSocket.leave(game.code);
       previousSocket.emit('session-replaced');
     }
+    council.resetVotes(game);
     game.users.delete(previousId); old.id = socket.id; delete old.proxy; for(const u of game.users.values())delete u.approved; old.connected = true; game.users.set(socket.id, old);
     if (game.players.has(previousId)) { game.players.delete(previousId); game.players.set(socket.id, old); }
     for (const hero of survivors(game)) if (hero.controllerId === previousId) hero.controllerId = socket.id;
@@ -1704,6 +1713,7 @@ io.on('connection', socket => {
   socket.on('disconnect', () => {
     const { game, player } = locate(socket); if (!game || !player) return;
     for(const u of game.users.values())delete u.approved; player.connected = false;
+    council.resetVotes(game);
     player.disconnectedAt = Date.now();
     if (games.has(game.code)) broadcast(game);
   });
@@ -1726,6 +1736,7 @@ function startMatch(game,player,callback,confirmHost = false){
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
     if (duel) player.ready = true;
+    game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
     game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
@@ -1810,7 +1821,7 @@ function decisionNote(game,h,d){
 }
 function performAction(game,player,data,callback){
     if (!game || !player || game.status !== 'playing') return fail(callback, 'Игра не идёт.');
-    if (paused(game)) return fail(callback,'Пауза до возвращения игроков.');
+    if (paused(game)) return fail(callback,game.tablePaused?'Партия на паузе.':'Пауза до возвращения игроков.');
     if(game.editing)return fail(callback,'Настройте сценарий.');
     // Record accepted choices missing from the public log. Never store raw socket payloads.
     const savePoint=branches.capture(game,player,data,token);
@@ -1981,7 +1992,9 @@ function project(game,player,movement){
       };
     });
     const view = {
+      breaches:isMonster?game.breaches:undefined,
       doorDamage:isMonster?undefined:game.doorDamage,
+      roomJournal:isMonster?undefined:game.roomJournal,
       floorMarks:isMonster?undefined:game.floorMarks,
       chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
@@ -1990,6 +2003,8 @@ function project(game,player,movement){
         return {round:f.round,hero:f.hero,name:f.name,status:!f.kept?'Пропущено':f.kind==='key'?'Подобран':owner?characterName(owner):f.used?'Использовано':'Сброшено'};
       }),
       ...variantView(game, player, killer),
+      pauseVote:council.pauseView(game,player),
+      canTrade:!isMonster&&!game.crossroads&&game.status==='playing'&&council.canTrade(game),
       paused:paused(game), matchId:game.matchId,
       watch:game.hostId===player.id ? game.watch : undefined,
       audience:game.watch?.side,
@@ -2169,6 +2184,7 @@ function evaluateTrial(game){
 }
 function setupEdition(socket){
   // Short-lived signals stay on the survivor channel, outside public snapshots and replays.
+  council.connect(socket,{locate,io,paused,broadcast,fail,token,roomIds,roomName});
   socket.on('map-ping',(data,ack)=>{
     const {game,player}=locate(socket);
     if(!game||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.editing)
@@ -2278,7 +2294,7 @@ function setupModes(socket) {
   });
   socket.on('approve-bot',(_,ack)=>{
     const {game,player}=locate(socket);
-    if(!game || !paused(game))return fail(ack,'Нет паузы.');
+    if(!game || game.tablePaused || !paused(game))return fail(ack,'Нет паузы для замены игрока.');
     player.approved=true;
     if([...game.users.values()].every(p=>!p.connected||p.bot||p.approved)) {
       for(const seat of game.users.values()) {
