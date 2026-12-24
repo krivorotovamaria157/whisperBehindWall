@@ -94,7 +94,7 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    const roster=heroes(s),free=roster.filter(h=>!h.acted);
    const names=roster.map(h=>[h.id,h.characterName.split(' ')[0]]);
    if(!rows.length)rows=free.map(h=>issue(s,h));
-   const messages=forecast38(s,rows,roomById);
+   const messages=forecast38(s,rows,roomById),alerts=warnings41(s,rows);
    const team=proposal?'<section><b>'+esc(proposal.name)+' · предложение</b>'+proposal.rows.map((r,i)=>'<p>'+(i+1)+'. '+esc(who(r.id))+' · '+verbs38[r.type]+' · '+r.path.map(code).join(' → ')+(r.type==='give'?' · '+esc(r.label)+' → '+esc(who(r.to)):'')+'</p>').join('')+
     Object.values(proposal.votes).map(v=>esc(v.name)+(v.yes?' ✓ ':' × ')).join(' ')+(proposal.owner!==s.controllerId?'<button data-vote="yes">Согласен</button><button data-vote="no">Другой план</button>':'')+'<button id="copy38">В черновик</button></section>':'';
    page('План раунда '+s.round,team+'<p>Черновик команды. Порядок задаётся стрелками. Каждый ход выполняется вручную. Прогноз учитывает перемещения, но не будущие находки и эффекты предметов.</p>'+
@@ -102,9 +102,9 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
      const h=roster.find(a=>a.id===r.id);if(!h)return '';
      const choices=MANOR.rooms.map(a=>[a.id,movePath(h.position,a.id,h.character==='william'?3:2)]).filter(([,p])=>p.length);
      return '<section data-row="'+i+'"><select aria-label="Исполнитель" data-actor40>'+opts(free.filter(a=>a.id===r.id||!rows.some(x=>x.id===a.id)).map(a=>[a.id,who(a.id)]),r.id)+'</select> <button data-up '+(i?'':'disabled')+'>↑</button><button data-down '+(i===rows.length-1?'disabled':'')+'>↓</button><button data-remove>Убрать</button><div><select aria-label="Действие" data-verb>'+opts(Object.entries(verbs38),r.type)+'</select>'+
-       (r.type==='move'?'<select aria-label="Назначение" data-dest>'+opts(choices.map(([id,path])=>[id,roomById(id).name+' · '+path.map(code).join(' → ')]),r.path.at(-1))+'</select>':r.type==='give'?'<select aria-label="Предмет" data-item38>'+opts([['','Предмет'],...h.inventory.map(c=>[c.uid,c.name])],r.item)+'</select><select aria-label="Получатель" data-to>'+opts([['','Кому'],...names.filter(([id])=>id!==h.id)],r.to)+'</select>':'')+'</div><small>'+messages[i]+'</small></section>';
+       (r.type==='move'?'<select aria-label="Назначение" data-dest>'+opts(choices.map(([id,path])=>[id,roomById(id).name+' · '+path.map(code).join(' → ')]),r.path.at(-1))+'</select>':r.type==='give'?'<select aria-label="Предмет" data-item38>'+opts([['','Предмет'],...h.inventory.map(c=>[c.uid,c.name])],r.item)+'</select><select aria-label="Получатель" data-to>'+opts([['','Кому'],...names.filter(([id])=>id!==h.id)],r.to)+'</select>':'')+'</div><small>'+messages[i]+'</small>'+(alerts[i]?'<small class="warn41">⚠ '+alerts[i]+'</small>':'')+'</section>';
     }).join('')+free.filter(h=>!rows.some(r=>r.id===h.id)).map(h=>'<button data-add="'+h.id+'">+ '+esc(h.characterName)+'</button>').join('')+
-    '<p><button id="send38" '+(!rows.length?'disabled':'')+'>Предложить команде</button> <output id="status38"></output></p><hr><select id="place38" aria-label="Отметка">'+opts(MANOR.rooms.map(r=>[r.id,r.code+' · '+r.name]),reaction)+'</select>'+[['danger','Опасно'],['go','Иду сюда'],['help','Нужна помощь']].map(([k,v])=>'<button data-react="'+k+'">'+v+'</button>').join(''),'plan');
+    '<p><button id="send38" '+(!rows.length?'disabled':'')+'>Предложить команде</button> <output id="status38"></output></p><hr><select id="place38" aria-label="Отметка">'+opts(MANOR.rooms.map(r=>[r.id,r.code+' · '+r.name]),reaction)+'</select><select id="gate41" aria-label="Дверь в комнату">'+opts(MANOR.neighbors[reaction].map(id=>[id,code(id)+' · '+roomById(id).name]),'')+'</select><button id="point41">Показать дверь</button>'+[['danger','Опасно'],['go','Иду сюда'],['help','Нужна помощь']].map(([k,v])=>'<button data-react="'+k+'">'+v+'</button>').join(''),'plan');
    for(const el of modal.querySelectorAll('[data-row]')){
      const i=+el.dataset.row,r=rows[i],h=roster.find(a=>a.id===r.id);
      el.onclick=e=>{
@@ -131,10 +131,22 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    $('#send38').onclick=()=>send({rows});
    if($('#copy38'))$('#copy38').onclick=()=>{rows=structuredClone(proposal.rows).filter(r=>free.some(h=>h.id===r.id));plan()};
    for(const b of modal.querySelectorAll('[data-vote]'))b.onclick=()=>send({reply:proposal.id,vote:b.dataset.vote});
-   $('#place38').onchange=e=>reaction=e.target.value;
+   $('#place38').onchange=e=>{reaction=e.target.value;plan()};
+   $('#point41').onclick=()=>send({door:{from:reaction,to:$('#gate41').value}});
    for(const b of modal.querySelectorAll('[data-react]'))b.onclick=()=>socket.emit('team-signal',{kind:b.dataset.react,path:[reaction],plan34:true},r=>{if(r?.ok)modal.close();else if($('#status38'))$('#status38').textContent=r?.error});
  }
  badge.onclick=plan;
+ socket.on('door41',d=>{
+   const s=getState();if(!coop(s)||s.matchId!==d.match||s.round!==d.round)return;
+   const xy=MANOR.doorMarks[[d.from,d.to].sort().join('|')];if(!xy)return;
+   const label=d.name+' · дверь '+code(d.from)+' ↔ '+code(d.to);
+   toast(label);if($('#status38'))$('#status38').textContent=label;
+   $('#doorPing41')?.remove();const ping=make('output','doorPing41',board);
+   ping.textContent='◎';ping.title=label;
+   ping.style.left=xy[0]/4.13+'%';ping.style.top=xy[1]/3.2+'%';
+   if(board.orbit39){const pin=board.querySelector('#layer39 [data-place="'+d.to+'"]');pin?.animate([{opacity:1},{opacity:.2},{opacity:1}],{duration:900,iterations:3});ping.hidden=true}
+   setTimeout(()=>ping.remove(),3400)
+ });
  socket.on('brief38',d=>{
    const s=getState();if(!coop(s)||s.matchId!==d.match||s.round!==d.round)return;
    proposal=d;badge.textContent='План · '+d.name+' · ✓ '+Object.values(d.votes).filter(v=>v.yes).length;badge.hidden=false;
@@ -238,7 +250,7 @@ if(typeof window!=='undefined')window.installBrief38=({getState,me,isMonster,soc
    const box=document.createElement('section');box.id='director38';
    $('#view25').after(box);
    box.innerHTML='<select id="track38" aria-label="Герой повтора">'+opts([['','Все герои'],...actors.map(a=>[a.id,a.name])],'')+'</select><button id="next38">Следующий ход героя</button><button id="gate38">Окно побега</button><button id="export38">Скачать повтор</button><small id="trace38"></small>';
-   window.film40(box,report,frames);
+   window.film40(box,report,frames);window.summary41(box,report,frames,seek);
    const track=$('#track38'),side=$('#side25'),slider=$('#replay-step');
    const jump=fn=>{
      const indices=frames.flatMap((f,i)=>fn(f,report.events[i])?[i+1]:[]);

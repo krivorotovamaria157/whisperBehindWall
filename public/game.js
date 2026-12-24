@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -280,7 +280,7 @@
     $('#character-hint').textContent = isMonster() ? 'У каждого убийцы своя сила, колода и пять уровней' : `Выбрано ${state.teamCharacters.length}/3 · ${full ? "Для замены сначала уберите одного героя" : "Выберите трёх героев"}`;
     const markup = Object.entries(catalog).map(([id, data]) => {
       const selected = isMonster() ? user.character === id : state.teamCharacters.includes(id);
-      return `<button class="character-card ${selected ? 'selected' : ''}" data-character="${id}" aria-pressed="${selected}" ${full && !selected ? "disabled" : ""}><span class="character-art"><img src="/assets/official/${data.portrait}.webp" alt=""></span>${selected ? '<span class="roster-check" aria-hidden="true">✓</span>' : ""}<span class="character-copy"><span class="character-title">${esc(data.title)}${isMonster() ? ` · сила ${data.strength}` : ''}</span><strong>${esc(data.name)}</strong><b>${esc(data.ability || 'Особая колода')}</b><small>${esc(data.text)}</small><em>${isMonster() ? (selected ? 'Выбран' : 'Выбрать') : selected ? 'В команде · убрать' : full ? 'Команда полна' : '+ В команду'}</em></span></button>`;
+      return `<button class="character-card ${selected ? 'selected' : ''}" data-character="${id}" aria-pressed="${selected}" ${full && !selected ? "disabled" : ""}><span class="character-art">${window.photo40(id)}</span>${selected ? '<span class="roster-check" aria-hidden="true">✓</span>' : ""}<span class="character-copy"><span class="character-title">${esc(data.title)}${isMonster() ? ` · сила ${data.strength}` : ''}</span><strong>${esc(data.name)}</strong><b>${esc(data.ability || 'Особая колода')}</b><small>${esc(data.text)}</small><em>${isMonster() ? (selected ? 'Выбран' : 'Выбрать') : selected ? 'В команде · убрать' : full ? 'Команда полна' : '+ В команду'}</em></span></button>`;
     }).join('');
     if (previousRoster !== markup) {
       previousRoster = markup;
@@ -1098,7 +1098,8 @@
       const kind=me()?.inventory?.find(c=>c.uid===type.split(':')[1])?.kind;
       tile=({ammo:12,revolver:12,axe:4,lantern:8,herb:5,toolbox:2,barricade:3})[kind]??tile;
     }
-    const artwork=window.etch37(action)||'<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
+    const art41=isMonster()&&['search','move','ghost-search','wild-repeat','panic-wound'].includes(action)?({butcher:6,maniac:7,ghost:8})[state.killerCharacter]:['move','search','repair','clear-fear','use-special','unbarricade'].indexOf(action);
+    const artwork=art41>=0?'<i class="art41" aria-hidden="true" style="--art41:'+art41%3*50+'% '+Math.floor(art41/3)*50+'%"></i>':window.etch37(action)||'<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
     if(!isMonster()&&['move','search','repair','clear-fear','use-special','unbarricade'].includes(action)){
       if(options.disabled&&me()?.acted)detail='Основное действие потрачено';
       else if(options.disabled&&action==='repair'&&state.radio.complete)detail='Передатчик уже работает';
@@ -1827,6 +1828,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
+    window.update41(before,next,sound);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2042,5 +2044,6 @@
   const immersive=window.installImmersive({getState:()=>state,me,isMonster,esc,roomById,sound,reachableRooms});
   const brief38=window.installBrief38({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,actionNoise,toast,sound});
   const board39=window.installBoard39({getState:()=>state,me,isMonster,socket,roomById,esc,movePath,toast});
+  window.installChapter41();
   updateSoundButton(); renderConnections();
 })();

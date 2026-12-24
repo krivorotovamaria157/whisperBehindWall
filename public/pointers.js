@@ -93,7 +93,11 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     node.classList.toggle('above', anchored && py > innerHeight - 52);
     const item = kind === 'item' && getState().players.flatMap(p => p.inventory || []).find(c => c.uid === id);
     const label = item ? item.name : kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
-    node.lastElementChild.textContent = name + (fallback || item || kind==='action' ? ' · ' + label : '');
+    const route=marker.data.route?.map(v=>MANOR.rooms.find(r=>r.id===v)?.code).join(' → ');
+    const choice=item?.name||kind==='action'&&actions[id];
+    if(choice&&choice!==marker.last41){marker.compare41=marker.last41;marker.last41=choice;marker.at41=performance.now()}
+    const prev=choice&&marker.compare41&&performance.now()-marker.at41<2200?marker.compare41+' → ':'';
+    node.lastElementChild.textContent=name+(route?' · '+route:choice?' · '+prev+choice:fallback?' · '+label:'');
     // Keep the tip on the target while fitting the name inside narrow viewports.
     const tag = node.lastElementChild;
     const width = tag.offsetWidth;

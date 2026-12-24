@@ -11,7 +11,14 @@ window.WhisperSound = (() => {
   const defaultVolume = 70;
   const savedVolume = Number(localStorage.getItem('whisper-music-volume') ?? defaultVolume);
   let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
-  let musicLevel, effectsLevel, tensionBus;
+  let musicLevel, effectsLevel, tensionBus, color41, trim41, phase41='menu';
+  function mix41(key){
+    phase41=key;
+    if(!color41)return;
+    const [cut,gain]=({menu:[18000,1],roam:[8800,.94],unknown:[3100,1.02],danger:[6700,1.07],duel:[5300,.74],key:[12600,1.05],escape:[16600,1.1],death:[1350,.72],leave:[6500,.85]})[key]||[14500,.89];
+    color41.frequency.setTargetAtTime(cut,context.currentTime,.7);
+    trim41.gain.setTargetAtTime(gain,context.currentTime,.45);
+  }
   let dynamics36,focusLevel=1;
   function focus36(level){
     focusLevel=level;
@@ -249,7 +256,7 @@ window.WhisperSound = (() => {
       musicLevel = context.createGain();
       musicLevel.gain.value = volume / defaultVolume;
       dynamics36=context.createGain();dynamics36.gain.value=focusLevel;
-      tensionBus=context.createGain();duck.connect(tensionBus).connect(dynamics36).connect(musicLevel).connect(master); refreshAir();
+      tensionBus=context.createGain();color41=context.createBiquadFilter();color41.type="lowpass";color41.Q.value=-4;trim41=context.createGain();mix41(phase41);duck.connect(tensionBus).connect(color41).connect(trim41).connect(dynamics36).connect(musicLevel).connect(master); refreshAir();
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
@@ -556,5 +563,5 @@ window.WhisperSound = (() => {
   function proximity(value){
     if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
   }
-  return { focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

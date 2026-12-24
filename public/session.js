@@ -92,6 +92,7 @@ if(typeof window!=='undefined')window.installSession=({getState,me,isMonster,emi
   const rooms=()=>MANOR.rooms.map(r=>option(r.id,r.code+' · '+r.name)).join('');
   const route=()=>[me().position,...plan.flatMap(x=>x.route.slice(1))];
   const codes=path=>path.map(id=>roomById(id).code).join(' → ');
+  let ready41=0;
   async function send(data){
     const r=await emit('council-offer',{...data,matchId:getState().matchId});
     if(!r?.ok){
@@ -99,7 +100,7 @@ if(typeof window!=='undefined')window.installSession=({getState,me,isMonster,emi
       if(!message){message=document.createElement('p');message.setAttribute('role','alert');content.append(message)}
       message.textContent=r?.error||'Нет ответа';return;
     }
-    modal.close();toast('Предложение отправлено на 30 секунд');
+    ready41=performance.now()+820;modal.close();toast('Предложение отправлено на 30 секунд');
   }
   vote.onclick=async()=>{
     const s=getState(),v=s.pauseVote;
@@ -145,7 +146,13 @@ if(typeof window!=='undefined')window.installSession=({getState,me,isMonster,emi
         }
         select.onchange=()=>{for(const n of map.children)n.setAttribute('aria-pressed',String(n.dataset.ask36===select.value))};select.onchange();
       }
-      submit.disabled=!choices;
+      submit.disabled=!choices||performance.now()<ready41;
+      if(choices&&submit.disabled){
+        const label=submit.textContent;
+        submit.textContent='Подождите…';
+        clearTimeout(submit.cool41);
+        submit.cool41=setTimeout(()=>{submit.textContent=label;submit.disabled=!args.querySelector('select')},Math.max(1,ready41-performance.now()));
+      }
       submit.onclick=()=>send({kind:kind.value,to:to.value,hero:h.id,[swap?'swap':item?'item':'room']:args.querySelector('select').value});
     }
     to.onchange=source.onchange=kind.onchange=fields;fields();
