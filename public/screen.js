@@ -78,7 +78,7 @@ if(typeof window!=='undefined')window.installScreen33=({getState,me,isMonster,es
     toggle.hidden=!desktop.matches||!playing;
     const on=!!(playing&&enabled&&desktop.matches&&!game.matches('.wide23,.map-only,.table29'));
     if(on===compact())return;
-    if(on){previousFocus=window.scrollY;side('hand')}
+    if(on){board.dispatchEvent(new Event('browse23'));previousFocus=window.scrollY;side('hand')}
     body.classList.toggle('fixed33',on);game.classList.toggle('screen33',on);
     if(!on){game.classList.remove('fold33','solo33','log33');if(s?.status==='playing')window.scrollTo({top:previousFocus||0,behavior:'instant'})}
     if(on){draw(s);requestAnimationFrame(()=>$('#map-center').click())}
