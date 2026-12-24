@@ -46,7 +46,7 @@ window.throwDice=(slot,values,ms,hit)=>{
     // Assign the server face to the upper side after the simulated throw.
     const facing=axes.map(a=>b.quaternion.vmult(a).z);
     const top=facing.indexOf(Math.max(...facing));
-    const cube=document.createElement('span');cube.className='physical-die';
+    const cube=document.createElement('span');cube.className='physical-die';cube.dataset.result=values[i];
     rotations.forEach((angle,j)=>{
       const side=document.createElement('span');
       side.style.transform=angle+' translateZ('+px*.5+'px)';
@@ -63,7 +63,7 @@ window.throwDice=(slot,values,ms,hit)=>{
     grab=[e.clientX,e.clientY];slot.setPointerCapture(e.pointerId);
   };
   slot.onpointerup=e=>{
-    if(!grab||launched)return;
+    if(!grab||launched||performance.now()>=start)return;
     const clamp=n=>Math.min(4,Math.max(-4,n/20));
     dice=simulate(values.length,{x:clamp(e.clientX-grab[0]),y:clamp(e.clientY-grab[1])});
     dice.forEach(({b},i)=>{
@@ -81,7 +81,10 @@ window.throwDice=(slot,values,ms,hit)=>{
     if(!launched&&t>0){slot.classList.remove('await-throw');launched=true;slot.onpointerup=slot.onpointerdown=null}
     dice.forEach(({frames,impacts},i)=>{
       if(impacts.length&&impacts[0]<=t*2.75){hit?.(i);impacts.shift()}
-      const [p,q]=frames[Math.round(t*(frames.length-1))];
+      const pos=t*(frames.length-1),j=Math.floor(pos),[a,r]=frames[j],[b,s]=frames[Math.min(j+1,frames.length-1)];
+      const p=a.clone(),q=r.clone();
+      a.lerp(b,pos-j,p);r.slerp(s,pos-j,q);
+      cubes[i].style.boxShadow='0 '+Math.max(1,p.z*2)+'px '+Math.min(9,p.z*2)+'px #16090799';
       const [axis,angle]=q.clone().toAxisAngle();
       cubes[i].style.transform='translate3d('+p.x*px+'px,'+p.y*px+'px,'+(p.z-.5)*px+'px) rotate3d('+axis.x+','+axis.y+','+axis.z+','+angle+'rad)';
     });

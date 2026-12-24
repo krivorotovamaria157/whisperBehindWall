@@ -131,7 +131,7 @@ if(typeof window!=='undefined')window.installFocus21=({socket,me,getState,isMons
  $('#reading').append(quality);
  const auto=quality.firstChild,info=quality.lastChild;auto.checked=localStorage.getItem('auto21')!=='0';
  auto.onchange=()=>{localStorage.setItem('auto21',auto.checked?'1':'0');board.classList.remove('lite21');info.textContent=''};
- board.addEventListener('quality21',()=>info.textContent=' · облегчённый режим');
+ board.addEventListener('quality21',()=>info.textContent=['',' · среднее качество',' · облегчённый режим'][board.dataset.auto33]||'');
  const fx=document.createElement('div');fx.className='weather21';board.append(fx);
  $('#cinema18').addEventListener('change',()=>{if(!cinema()){fx.hidden=true;action?.remove();board.classList.remove('clash21')}});
  let action;

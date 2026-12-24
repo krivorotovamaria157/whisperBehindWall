@@ -1,0 +1,96 @@
+#top33,#seats33,#foot33,#tab33,#away33[hidden],#progress33[hidden],#open33[hidden],.arena33{display:none!important}
+#open33{color:#ffe3a2;border-color:#967346}
+body.fixed33 .topbar{display:none!important}
+body.fixed33{overflow:hidden!important}
+#game.screen33{
+ --l:clamp(150px,14vw,214px);--r:clamp(238px,21vw,338px);--b:clamp(157px,20vh,204px);
+ --wood:linear-gradient(140deg,#1e2b27,#0f1716 80%);--g:#dcb879;
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;
+ display:block!important;background:radial-gradient(ellipse at 48% 35%,#304339,#0b1312 70%);z-index:18;isolation:isolate;overflow:clip
+}
+#game.screen33.solo33{--l:0px}
+#game.screen33.fold33{--r:0px}
+#game.screen33>:not(.game-layout,#top33,#seats33,#foot33,#pause-notice,#inbox32),
+#game.screen33 .game-layout>:not(.map-column,.action-panel),
+#game.screen33 .map-column>:not(#map-frame,#history),
+#game.screen33 #map-frame>:not(#map-viewport,#follow27,#progress33),
+#game.screen33 .action-panel>:is(#identity-card,#action-heading,#deck-dock,#fold,#plan-note),
+#game.screen33.fold33 .action-panel>:not(#actions),
+#game.screen33.solo33 #seats33,
+#game.screen33:is(.fold33,:not(.log33)) #history{display:none!important}
+#game.screen33 :is(.game-layout,.map-column){display:contents!important}
+#game.screen33 #map-frame{position:absolute!important;inset:56px var(--r) var(--b) var(--l)!important;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:none;background:none;overflow:hidden}
+#game.screen33 #map-viewport{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;display:grid!important;grid-template-columns:100%;place-items:center;overflow:auto!important;padding:0!important;background:none}
+#game.screen33 #manor-map{width:min(100%,calc((100dvh - 60px - var(--b))*1.290625))!important;height:auto!important;min-width:0!important;max-width:none!important;aspect-ratio:413/320;margin:0!important}
+#game.screen33 :is(#top33,#foot33,#seats33,.action-panel,#history){position:absolute!important;margin:0!important;box-sizing:border-box;background:var(--wood);border:1px solid #b4995b55;border-radius:0;max-height:none!important;min-height:0!important;transform:none!important;contain:none!important;backdrop-filter:none!important}
+#game.screen33 :is(#top33,#foot33,#tab33){display:flex!important;align-items:center;justify-content:space-between;gap:6px;z-index:8}
+#game.screen33 #top33{inset:0 0 auto;height:56px;padding:0 10px;color:var(--g)}
+#game.screen33 :is(#top33,#tab33,#foot33) button{font:600 clamp(11px,.88vw,14px) system-ui;min-height:32px;padding:5px 8px;white-space:nowrap;width:auto}
+#game.screen33 [hidden]{display:none!important}
+#goal33,#tool33{display:flex;align-items:center;gap:5px;flex-shrink:0}
+#goal33 span{padding:4px 7px;border-right:1px solid #756342;font:600 13px system-ui}
+#goal33 i{display:inline-block;width:8px;height:9px;margin-left:4px;border:1px solid #ae976c;border-radius:4px 4px 1px 1px}
+#goal33 i.gear33{border-radius:50%;border-style:dashed}
+#goal33 .lit{background:#ffcb6a;box-shadow:0 0 7px #fbb34188}
+#goal33 .gear33.lit{background:#7bebc3}
+#phase33{text-align:center;font:600 clamp(13px,1.15vw,19px) Georgia;line-height:1.1}
+#game.screen33 #seats33{display:flex!important;inset:56px auto var(--b) 0;width:var(--l);overflow:auto;flex-direction:column;gap:6px;padding:8px}
+#game.screen33.solo33 #seats33{display:none!important}
+#seats33 h3{margin:2px auto 5px;color:var(--g);letter-spacing:.1em}
+#seats33 button{background:#192520;flex:1 0 auto;display:grid;grid-template-columns:36% 1fr;gap:2px 6px;align-content:center;align-items:center;text-align:left;padding:6px;white-space:normal;color:#f1dfbd}
+#seats33 [aria-pressed=true],#tab33 [aria-pressed=true]{border-color:#edc171;background:linear-gradient(120deg,#594128,#222820);box-shadow:inset 0 0 12px #ecb45825;color:#ffe7bd}
+#seats33 img{width:100%;height:clamp(42px,7vh,81px);grid-row:span 3;object-fit:cover;object-position:50% 20%;border-radius:3px}
+#seats33 em{color:#ff8268;font:15px system-ui}
+#seats33 small{font:12px system-ui;color:#c5cfbf}
+#seats33 button>small:nth-child(n+5){grid-column:1/-1}
+#seats33 button.hunter33{background:linear-gradient(140deg,#552e2a,#201818)}
+#game.screen33 .action-panel{inset:56px 0 var(--b) auto!important;display:block!important;width:var(--r)!important;min-width:0!important;padding:0 8px 8px;overflow:auto!important;z-index:5}
+#game.screen33.fold33 .action-panel{padding:0;border:0}
+#game.screen33 #tab33{position:sticky;top:0;background:#17231f;padding:7px 0}
+#game.screen33 #history{inset:105px 0 var(--b) auto!important;width:var(--r);overflow:auto;z-index:6;padding:10px}
+#game.screen33 #foot33{inset:auto 0 calc(var(--b) - 33px);height:33px;padding:0 16px;justify-content:center;gap:24px;color:#edcc96;font:600 14px system-ui}
+#game.screen33 #actions{position:fixed!important;inset:auto 0 0!important;height:calc(var(--b) - 33px)!important;width:100vw!important;max-height:none!important;overflow:auto!important;background:#101917;padding:8px 3vw!important;display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;box-sizing:border-box;z-index:5}
+#game.screen33 #actions>*{max-width:440px;flex:1 1 200px}
+#game.screen33.fan33 #actions{flex-wrap:nowrap;align-items:stretch;background:radial-gradient(ellipse at center bottom,#374b3b,#101916);padding:12px 2vw 15px!important}
+#game.screen33.fan33 #actions .group-label{display:none!important}
+#game.screen33.fan33 #actions>.action-btn{position:relative;flex:1 1 0;min-width:0!important;min-height:0!important;height:auto!important;max-width:186px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px!important;gap:3px;transform:translateY(var(--lift33)) rotate(var(--tilt33));transform-origin:50% 100%;transition:transform .18s,box-shadow .18s;border-radius:9px;box-shadow:0 4px 9px #0008,inset 0 0 0 3px #caa56822;font-size:clamp(12px,1vw,16px)}
+#game.screen33.fan33 #actions>.action-btn:is(:hover,:focus-visible,.selected):enabled{transform:translateY(-7px);box-shadow:0 0 16px #f7c37366;border-color:#f1c47b;z-index:2}
+#game.screen33.fan33 #actions .art23{width:26px;height:26px;flex-shrink:0}
+#game.screen33.fan33 #actions small{font:11px/1.1 system-ui}
+#game.screen33.fan33 #actions kbd{position:absolute;right:5px;top:5px}
+#game.screen33 :is(#pause-notice,#inbox32){position:fixed;top:60px;left:25vw;width:50vw;z-index:10;background:#18211e}
+@media(max-width:1210px){#goal33 i{display:none}#goal33 span{font-size:11px}}
+@media(max-height:760px){#game.screen33.fan33 #actions .art23{display:none}#game.screen33.fan33 #actions>.action-btn{padding-top:17px!important}#seats33 h3{display:none}}
+#away33,#progress33{padding:12px 18px;border:1px solid #caae70;border-radius:7px;background:#12211df5;color:#f6e1ba;box-shadow:0 10px 24px #0009;font:14px/1.45 system-ui}
+#away33{position:fixed;right:2vw;top:10vh;z-index:110;width:min(380px,95vw);max-height:48vh;overflow:auto}
+#away33 button{float:right}#away33 ol{padding-left:18px;margin:6px}
+#progress33{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:32;pointer-events:none}
+#manor-map[data-exit33=ready] [data-room=z5]{box-shadow:inset 0 0 16px #ffda7c;outline:2px solid #ffda7c}
+#game[data-fear33="1"]{--fear33:.22}#game[data-fear33="2"]{--fear33:.47}#game[data-fear33="3"]{--fear33:.7}
+#game[data-fear33] #manor-map:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 6vw rgb(144 16 15 / var(--fear33,0))}
+.fx33{position:absolute;z-index:64;pointer-events:none;background:#231b13;color:#ffe5a0;border:2px solid #dcb779;border-radius:5px;transform:translate(-50%,-100%);padding:6px;font:bold 14px Georgia;animation:draw33 1.5s both}
+.fx33.heal,.fx33.shot{font-size:36px;color:#9fffd4;background:none;border:none;text-shadow:0 0 9px #11362f}
+.fx33.shot{color:#ffe7a4;animation:blast33 .6s both}
+.fx33.entry33{background:#371916;box-shadow:0 0 28px #d43e2c}
+.entry33.ghost{animation-name:mist33;background:#193c42;box-shadow:0 0 29px #aaf8ff}
+.entry33.maniac{animation-name:cut33}
+.entry33.butcher{animation-name:slam33}
+@keyframes draw33{0%{scale:.45;opacity:0}30%,65%{opacity:1}100%{opacity:0;margin-top:-30px}}
+@keyframes mist33{0%,100%{filter:blur(16px);opacity:0}45%{filter:none;opacity:1}}
+@keyframes cut33{0%{clip-path:polygon(0 100%,0 100%,0 100%)}40%{clip-path:polygon(0 100%,0 -100%,200% 100%)}100%{opacity:0}}
+@keyframes slam33{0%{translate:0 -80px;scale:1.5}23%,36%{translate:0 6px}30%,42%{translate:0 -3px}100%{opacity:0}}
+@keyframes blast33{0%{scale:.4}30%{scale:2}100%{scale:1.1;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+#game[data-fear33="3"] #actions .action-btn:enabled:not(:hover,:focus){animation:tremble33 4s infinite}
+@keyframes tremble33{82%,89%{translate:0}84%,87%{translate:1px}85%,88%{translate:-1px}}
+}
+body.fixed33 #scene:not([hidden]){bottom:calc(clamp(157px,20vh,204px) + 6px)}
+@media(min-height:650px) and (min-width:750px){
+#scene.duel #scene-body:has(.arena33.ready){position:relative;padding-top:calc(22vh + 8px);background-color:#121413}
+#scene.duel .arena33.ready{display:block!important;position:absolute;left:50%;top:0;transform:translateX(-50%);height:22vh;width:auto;border-radius:0 0 10px 10px;border:1px solid #c49a5e;pointer-events:none}
+}
+#game.screen33 :is(#top33,#tab33,#foot33) button:not([aria-pressed=true]){background:#1c2b26;color:#eed8ad;border:1px solid #826e46;border-radius:5px}
+#game.screen33 :is(#top33,#tab33,#foot33) button:hover{color:#fff;border-color:#ffc878}
+#seats33 button{border-radius:7px;border:1px solid #7e7559}
+#seats33 button:hover{border-color:#ffdc91}
+#game.screen33.fan33 #actions>.action-btn>span{text-align:center}

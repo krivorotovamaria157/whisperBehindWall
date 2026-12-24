@@ -53,6 +53,12 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
       '</div><div class="sum19">'+steps.filter(Boolean).map((text,i)=>'<span style="--i:'+i+'">'+esc(text)+'</span>').join('')+'</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
       '</p><strong>' + c.total + ' против ' + c.strength + ' · ' + verdict + '</strong></div>' + face(killer(s)));
+    if(target&&!scene.hidden&&scene.classList.contains('duel')){
+      const canvas=document.createElement('canvas');canvas.className='arena33';canvas.width=516;canvas.height=400;
+      canvas.setAttribute('aria-hidden','true');$('#scene-body').prepend(canvas);
+      $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,hero:target.character,killer:killer(s).character,
+        weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,duration:times[speed.value]+650}}));
+    }
     if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650,(i)=>sound.play('tap-die',0,i%2?.28:-.28));
   }
   function finale(s) {

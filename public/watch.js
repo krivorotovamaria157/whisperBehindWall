@@ -154,7 +154,8 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
      (!isMonster()&&(me()?.hp===1||me()?.fear>1)?1:0)+(s.radio.complete&&s.radio.countdown<=2?1:0));
    board.dataset.pressure32=pressure;
    sound.proximity(pressure);
-   breath.volume=(s?.pendingAttack?.045:.085)*danger*sound.effectsVolume/100;
+   const fear=s?.status==='playing'&&!s.paused&&!isMonster()&&!s.spectator?Math.min(3,me()?.fear||0):0;
+   breath.volume=Math.min(.28,(s?.pendingAttack?.045:.085)*Math.max(danger,fear*.75))*sound.effectsVolume/100;
    if(document.hidden||!sound.enabled||!breath.volume)breath.pause();
    else if(breath.paused)breath.play().catch(()=>{});
  }
