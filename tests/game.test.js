@@ -348,6 +348,11 @@ test('получатель экипировки выбран до вскрыти
   assert(!anna.inventory.some(card => card.uid === herb.uid));
   await waitFor(m.killer, state => state?.noises.some(noise => noise.roomId === 'z4'));
   assert.deepEqual(m.killer.latest.noises.map(noise => noise.roomId), ['z4']);
+  const team=await waitFor(m.survivor,state=>state?.phase==='monster');
+  assert.equal(team.teamNoise[0].reason,'Экипировка');
+  assert.equal(team.teamNoise[0].actor,marco.id);
+  assert.equal(m.killer.latest.teamNoise,undefined);
+  assert.equal(m.killer.latest.noises[0].reason,undefined);
 });
 
 test('Пустая колода экипировки пропускает раздачу и до вызова помощи, и после', async () => {
@@ -567,6 +572,9 @@ test('Уильям шумит на третьем шаге, Джонсон им�
   assert.deepEqual(m.killer.latest.noises, []);
   assert.equal(m.killer.latest.movement, undefined);
   assert.equal(william.position, 'z4'); assert.equal(m.game.noises[0].roomId, 'z4');
+  assert.equal(m.survivor.latest.teamNoise[0].reason,'Третий шаг');
+  assert.equal(m.killer.latest.teamNoise,undefined);
+  assert.equal(m.survivor.latest.frame26,m.killer.latest.frame26);
   johnson.position = 's1'; const toolbox = take(m.game, 'toolbox'); johnson.inventory = [toolbox];
   const socket = await selectHero(m, johnson);
   assert.equal(socket.latest.players.find(hero => hero.id === johnson.id).maxSlots, 6);

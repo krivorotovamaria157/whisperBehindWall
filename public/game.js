@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -653,9 +653,16 @@
     board.querySelectorAll('.map-room').forEach(room => room.remove());
     board.insertAdjacentHTML('afterbegin', markup);
     const pieces = new Map([...board.querySelectorAll('.map-room [data-piece]')].map(p => [p.dataset.piece,p]));
+    const tails=new Map();
     for (const copy of board.querySelectorAll('.moving-piece')) {
       const target = pieces.get(copy.dataset.piece);
-      if (animate && target && target.closest('.map-room').dataset.room === copy.dataset.destination) {
+      // Chain projected moves of the same piece without delaying authoritative state.
+      const id=copy.dataset.piece;
+      if(animate&&target&&movement?.piece===id&&movement.route[0]===copy.dataset.destination&&
+        movement.route.at(-1)!==copy.dataset.destination&&copy.travel26){
+        copy.dataset.destination=movement.route.at(-1);
+        tails.set(id,copy.travel26);
+      }else if (animate && target && target.closest('.map-room').dataset.room === copy.dataset.destination) {
         target.classList.add('in-transit');
       } else {
         copy.getAnimations().forEach(animation => animation.cancel());
@@ -682,6 +689,11 @@
       copy.style.height = to.height + 'px';
       board.append(copy);
       piece.classList.add('in-transit');
+      let release;
+      copy.travel26=new Promise(resolve=>{release=resolve});
+      const run=()=>{
+      if(!copy.isConnected){release();return}
+      copy.removeAttribute('data-wait26');
       let trail;
       if(walking)mansion.trail(walking.points,id==='killer'&&state.killerCharacter==='ghost',walking.duration);
       if (walking && route.length > 1) {
@@ -704,15 +716,19 @@
           const frame=gates[next];
           if(frame){
             const left=frame.offset*walking.duration-time;
-            if(left<160&&!copy.dataset.gate){
-              copy.dataset.gate=walking.points[frame.gate].join(',');
+            if(left<235&&!copy.dataset.gate){
+              const door=MANOR.doorMarks[edgeId(route[next],route[next+1])];
+              if(door&&(id!=='killer'||state.killerCharacter!=='ghost')){
+                copy.dataset.gate=walking.points[frame.gate].join(',');
+                copy.dataset.approach=walking.points[frame.gate-1].join(',');
+              }
               if(id!=='killer'||state.killerCharacter!=='ghost')mansion.door(MANOR.doorMarks[edgeId(route[next],route[next+1])]);
             }
             if(left<=0){
               const room=roomById(route[++next]);
               if($('#game').classList.contains('use-space')&&(id!=='killer'||state.killerCharacter!=='ghost'))
                 sound.play('floor-'+room.id,0,(room.x-.5)*1.3);
-              delete copy.dataset.gate;
+              delete copy.dataset.gate;delete copy.dataset.approach;
             }
           }
           if(next<gates.length)requestAnimationFrame(crossing);
@@ -732,8 +748,12 @@
         trail?.remove();
         copy.remove();
         const target = board.querySelector(`.map-room [data-piece="${CSS.escape(id)}"]`);
-        if (target?.closest('.map-room').dataset.room === destination) target.classList.remove('in-transit');
+        if (target?.closest('.map-room').dataset.room === destination&&!board.querySelector('.moving-piece[data-piece="'+CSS.escape(id)+'"]'))target.classList.remove('in-transit');
+        release();
       };
+      };
+      if(tails.has(id)){copy.dataset.wait26='';tails.get(id).then(run)}
+      else run();
     }
   }
 
@@ -1079,7 +1099,7 @@
     const pictogram = ['adrenaline', 'barricade', 'sword', 'shortSword', 'lantern'].includes(card.kind);
     const art = official[card.kind] ? `/assets/official/${official[card.kind]}.webp` : `/assets/items/${card.kind}.jpg`;
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
-    return `<div data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.engrave(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
+    return `<div data-object26="${esc(card.kind)}" data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${pictogram ? window.etching26(card.kind) : ''}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
   function renderPending() {
     if (state.pendingSearch) {
@@ -1770,7 +1790,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1962,6 +1982,7 @@
   const focus21=window.installFocus21({socket,me,getState:()=>state,isMonster,drawPath,canAct,pending:()=>pendingAction,doAction,roomById,esc,toast});
   const mansion=window.installMansion({getState:()=>state,me,isMonster,socket,esc,roomById,sound});
   const hall=window.installHall({getState:()=>state,me,character,esc,isMonster,socket,doAction,reachableRooms,targets:reachableRooms,canAct,pending:()=>pendingAction,toast,sound});
+  const salon=window.installSalon({getState:()=>state,me,isMonster,canUseFreeAction,roomById,movePath,doAction,character,esc,socket,toast});
   const lantern=window.installLantern({getState:()=>state,me,character,heroStatus,isMonster,socket,roomById,movePath,drawPath,reachableRooms,actionNoise,itemNoise,pending:()=>pendingAction,esc});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>

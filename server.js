@@ -176,16 +176,22 @@ function clearBarrier(game, actor, edge) {
   record(game, actor, 'barriers');
   return true;
 }
-function makeNoise(game, roomId, actor) {
+function makeNoise(game, roomId, actor, reason) {
   if (game.flare) return;
   if (actor) record(game, actor, 'noise');
+  // Keep the cause off public noise tokens. Even a repeated sound can give a hero away.
+  if(!game.simulation&&actor){
+    const history=game.teamNoise??=[];
+    history.unshift({round:game.round,roomId,actor:actor.id,reason,repeat:game.noises.some(n=>n.roomId===roomId)});
+    history.length=Math.min(32,history.length);
+  }
   if (!game.noises.some(noise => noise.roomId === roomId)) game.noises.push({ id: token().slice(0, 8), roomId });
 }
 function addFear(game, player, amount = 1) {
   for (let i = 0; i < amount && player.hp > 0; i++) {
     if (player.skill === 'calm' && !player.spent) { player.spent = true; continue; }
     if (player.fear >= 2) {
-      makeNoise(game, player.position, player);
+      makeNoise(game, player.position, player, 'Паника');
       if (!game.flare) addLog(game, `Паника выдала локацию: ${roomName(player.position)}.`, 'danger');
       if (monster(game).character === 'ghost' && game.killerLevel >= 3 && monster(game).hand.length >= 3) game.panicOffer = player.id;
     } else player.fear += 1;
@@ -432,6 +438,7 @@ function broadcast(game) {
   captureReplay(game);
   if (game.status === 'lobby') {balanceHeroes(game); for(const seat of game.users.values())if(seat.bot)seat.ready=true;}
   const movement = game.movement;
+  if(game.status==='playing')game.frame26=(game.frame26||0)+1;
   delete game.movement;
   const checkpoint = game.status==='playing' && vault ? vault.put(game) : undefined;
   if (game.status==='ended') {
@@ -443,6 +450,7 @@ function broadcast(game) {
     if (!player.connected) continue;
     if(player.bot)continue;
     const view=project(game,player,movement);
+    if(game.status==='playing')view.frame26=game.frame26;
     if (checkpoint) io.to(player.id).emit('checkpoint',{code:game.code,data:checkpoint});
     io.to(player.id).emit('state', view);
   }
@@ -894,7 +902,7 @@ function repair(game, player, amount, tool = null) {
   if (game.reward === 'signal') amount++;
   if (game.crossroads && game.searchDeck.length) { player.pendingSearch = game.searchDeck.shift(); record(game, player, 'finds'); }
   const added = Math.min(amount, 5 - game.radio.progress);
-  game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio, player); record(game, player, 'gears', added);record(game,player,'repairs');
+  game.radio.progress += added; game.radio.repairedThisRound = true; makeNoise(game, radio, player, tool?'Ящик инструментов':'Ремонт'); record(game, player, 'gears', added);record(game,player,'repairs');
   if (game.radio.progress >= 5) {
     game.radio.complete = true; game.radio.countdown = 5;
     game.rescueCall = `Последнюю шестерёнку установил персонаж ${characterName(player)} (${tool || 'основное действие «Ремонт»'}).`;
@@ -917,10 +925,10 @@ function useSurvivorItem(game, player, data, callback) {
     if (!target || target.hp >= 2) return fail(callback, 'У выбранной жертвы нет ранения.');
     target.hp += 1; if(target!==player)record(game,player,'heals');
     if (card.kind === 'bandage') target.fear = 0;
-    else makeNoise(game, player.position, player);
+    else makeNoise(game, player.position, player, 'Лечение');
   } else if (card.kind === 'camera') {
     if (player.character !== 'sofia') return fail(callback, 'Фотоаппарат может использовать только София.');
-    makeNoise(game, player.position, player);
+    makeNoise(game, player.position, player, 'Фотоаппарат');
   } else if (card.kind === 'sedative') {
     if (!player.fear) return fail(callback, 'У вас нет страха.');
     player.fear = 0;
@@ -932,7 +940,7 @@ function useSurvivorItem(game, player, data, callback) {
     game.flare = true; game.noises = [];
   } else if (card.kind === 'whiskey') {
     if (!(neighbors[player.position] || []).includes(data.roomId)) return fail(callback, 'Выберите соседнюю локацию для шума.');
-    makeNoise(game, data.roomId, player);
+    makeNoise(game, data.roomId, player, 'Бутылка виски');
   } else if (card.kind === 'barricade') {
     const result = placeBarricade(game, player.position, data.roomId, 'survivors', [...(data.relocateEdges || [])]); if (!result.ok) return fail(callback, result.error);
   } else if (card.kind === 'trap') {
@@ -976,7 +984,7 @@ function handleSurvivorAction(game, player, data, callback) {
       if (card.kind === 'key') gainKey(game, target);
       else { const result = receiveItem(game, target, card, data.drop); if (!result.ok) return fail(callback, result.error); }
     }
-    for (const card of game.supplyChoices) if (card.noise && game.reward !== 'decoy') makeNoise(game, target.position, target);
+    for (const card of game.supplyChoices) if (card.noise && game.reward !== 'decoy') makeNoise(game, target.position, target, 'Экипировка');
     for (const [index, card] of game.supplyChoices.entries()) if (index !== choice || choice < 0) game.itemDiscard.push(card);
     game.supplyChoices = [];
     if (typeof callback === 'function') callback({ ok: true, message: choice < 0 ? 'Карты сброшены.' : `Экипировка получена: ${target.name}.` });
@@ -991,7 +999,7 @@ function handleSurvivorAction(game, player, data, callback) {
       if (card.kind === 'key') gainKey(game, player);
       else { const result = receiveItem(game, player, card, data.drop); if (!result.ok) return fail(callback, result.error); }
     } else game.itemDiscard.push(card);
-    if (card.noise && !careful) makeNoise(game, player.position, player);
+    if (card.noise && !careful) makeNoise(game, player.position, player, 'Поиск');
     player.pendingSearch = null;
     return completeSurvivorAction(game, player, callback, `${data.keep ? 'Получено' : 'Сброшено'}: ${card.name}.${careful && card.noise ? ' Анна не создала шум.' : ''}`);
   }
@@ -1033,7 +1041,7 @@ function handleSurvivorAction(game, player, data, callback) {
     if (!route || route.length < 1 || route.length > limit + 1) return fail(callback, `Можно пройти только 0–${limit} доступные локации.`);
     if (route.length === 1 && player.character !== 'william') return fail(callback, 'Выберите другую локацию.');
     movePiece(game, player, route);
-    if (player.character === 'william' && route.length === 4) makeNoise(game, player.position, player);
+    if (player.character === 'william' && route.length === 4) makeNoise(game, player.position, player, 'Третий шаг');
     return completeSurvivorAction(game, player, callback, `${roomName(player.position)}.${route.length === 4 && !game.flare ? ' Третий шаг создал шум.' : ' Перемещение не создало шум.'}`);
   }
   if (type === 'clear-fear') {
@@ -1949,6 +1957,7 @@ function project(game,player,movement){
       traps: isMonster ? [] : [...game.traps], killerHidden: game.killerHidden,
       killerPosition: game.status === 'ended' || isMonster || !game.killerHidden ? killer?.position ?? null : null,
       lastKnownKillerPosition: game.lastKnownKillerPosition,
+      ...(!isMonster&&game.status==='playing'?{teamNoise:game.teamNoise||[]}:{}),
       noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
       flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
       supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],

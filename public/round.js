@@ -258,6 +258,18 @@ window.installRound=({socket,emit,getState,sessionKey,esc,isMonster,me,roomById,
      window.history.replaceState(null,'',location.pathname+'?room='+r.code);
      $('dialog#inspection')?.close();$('#companion')?.close?.();
    };
+   const preview=make('p','before26',panel);
+   const detail=()=>{
+     const point=fork.points[Number(pick.value)];
+     const e=s.report.events[point.step];
+     const who=s.report.actors.find(a=>a.id===point.piece);
+     preview.textContent='До решения · '+(who?.name||'Игрок')+' · '+roomName(point.room)+' · '+(e?.move?s.report.routes[e.step-1]?.route.map(roomName).join(' → '):e?.text||types[point.type]||point.type);
+   };
+   pick.onchange=()=>{seek.value=fork.points[Number(pick.value)].step;seek.dispatchEvent(new Event('input'));detail()};
+   const again=btn('retry26',$('#view25'),'Переиграть отсюда');
+   again.onclick=()=>{follow();detail();panel.open=true;start.scrollIntoView({block:'center'});start.focus({preventScroll:true})};
+   panel.ontoggle=()=>{if(panel.open){follow();detail()}};
+   seek.addEventListener('input',detail);
    $('#film-details').before(panel);
  };
  const observe=new MutationObserver(()=>{if(getState()?.status==='playing'&&($('#inventory .item-card:not([tabindex])')||$('#inventory .new-option')&&!$('.compare17')))bag(getState())});

@@ -156,6 +156,11 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    const actions=!s.spectator&&me()?.position===id?all('#actions button[data-action]:enabled').filter(n=>['repair','search','clear-fear','secret-step','unbarricade','use-special'].includes(n.dataset.action)):[];
    show('room',r.code+' · '+r.name,'<div class="detail24"><canvas width="840" height="420"></canvas></div><div class="row24">'+people.map(p=>'<span>'+portrait(p)+esc(p.characterName)+'</span>').join('')+'</div><p>'+esc(marks.join(' · '))+'</p><div id="near24"></div><div id="paths24"></div><div id="calls24"></div><div id="do24"></div>');
    panel.dataset.room=id;
+   if(!isMonster()&&!s.spectator&&['k1','z5','s1'].includes(id)){
+     const list=document.createElement('section');list.className='check26';
+     list.innerHTML=window.exit26(s,me(),id,esc);
+     body.querySelector('.detail24').after(list);
+   }
    const canvas=body.querySelector('canvas'),ctx=canvas.getContext('2d');
    const crop=img=>{
      if(!img.width)return;
@@ -323,7 +328,9 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  let lineTimer,lastLine=0,lastHunter=-Infinity,previousLine='',lastScene='',introMotion;
  function levels(){
    const base=sound.enabled&&!document.hidden?sound.effectsVolume/100:0;
-   voice.volume=base*$('#talk24').value/100;hunter.volume=base*.25;
+   voice.volume=base*$('#talk24').value/100;const s=getState();
+   hunter.volume=base*(s?.pendingAttack?.19:.25);
+   hunter.playbackRate=({ghost:.88,butcher:1.04,maniac:.95})[s?.killerCharacter]||1;
    if(!base||!$('#talk22').checked||!voice.volume)voice.pause();
    if(!base||!$('#hunter24').checked)hunter.pause();
  }
@@ -339,7 +346,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    if(!old||old.status!=='playing'||old.matchId!==s.matchId||s.spectator||s.editor||document.hidden)return false;
    levels();
    if($('#hunter24').checked&&hunter.volume&&performance.now()-lastHunter>10000&&
-     (s.pendingAttack&&!old.pendingAttack||isMonster()&&s.movement?.piece==='killer'||s.killerPosition&&!old.killerPosition)){
+     (s.phase==='monster'&&old.phase!=='monster'||s.pendingAttack&&!old.pendingAttack||isMonster()&&s.movement?.piece==='killer'||s.killerPosition&&!old.killerPosition)){
      const i=['ghost','butcher','maniac'].indexOf(s.killerCharacter);
      if(i>=0){lastHunter=performance.now();hunter.src='/assets/hunt24-'+i+'.wav';hunter.play().catch(()=>{})}
    }
