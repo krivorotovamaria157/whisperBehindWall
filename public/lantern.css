@@ -1,0 +1,71 @@
+/* Party rail */
+#crew25{display:flex;align-items:center;gap:6px;margin:2px 0 6px;max-width:100%;color:#e6c891}
+#crew25[hidden],#crew25:not([open])>div{display:none}
+#crew25 summary{cursor:pointer;padding:7px;font:600 12px system-ui}
+#crew25>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:1;min-width:0}
+#crew25 button{display:flex;align-items:center;text-align:left;gap:7px;min-width:0;padding:4px 7px;background:linear-gradient(110deg,#223932,#111d1d);color:#ffebc1;border:1px solid #536359;border-radius:6px}
+#crew25 button:is(.chosen,:hover){border-color:#e4b565;box-shadow:inset 3px 0 #e4b565}
+#crew25 img{width:37px;height:46px;object-fit:cover;object-position:50% 20%;border-radius:4px}
+#crew25 span{min-width:0;font:12px/1.35 system-ui}
+#crew25 :is(strong,small,em){display:block;font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crew25 em{font-style:normal;color:#ffbeac}
+#crew25 small{color:#c6d9cd;font-size:11px}
+#crew25 .intent25:not(:empty){color:#ffe27c}
+#crew25 button:has(.intent25:not(:empty)) small:not(.intent25){display:none}
+@media(max-width:850px){#crew25 img{display:none}#crew25{display:block}#crew25 button{padding:4px}#crew25 span{font-size:11px}}
+@media(min-width:1050px){
+ #game.wide23 .map-column:has(#crew25[open]:not([hidden])){display:grid;grid-template-columns:155px minmax(0,1fr);align-items:start;gap:10px;max-width:calc(165px + (100dvh - 255px)*1.29);margin:auto}
+ #game.wide23 #crew25[open]{display:block}
+ #game.wide23 #crew25>div{grid-template-columns:1fr}
+ #game.wide23 #crew25 button{min-height:74px}
+ #game.wide23 #crew25 small{white-space:normal}
+ #game.wide23 .map-column:has(#crew25[open]:not([hidden]))>*:not(#crew25){grid-column:2}
+ #game.wide23 #map-frame{width:100%}
+}
+#game:not(.wide23) #crew25{display:none}
+#survivor-list [role=button]{cursor:pointer;min-width:0}
+#survivor-list [role=button]:is(:focus-visible,:hover){outline:1px solid #d5b674}
+#survivor-list .kit25,#survivor-list [data-intent25]::after{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c1ddcb;font:11px/1.5 system-ui}
+#survivor-list [data-intent25]::after{content:attr(data-intent25);color:#ffd988}
+#survivor-list [data-intent25] .kit25{display:none}
+/* Token actions */
+#local-actions.orbit25:not([hidden]){display:flex;position:fixed;flex-direction:column;justify-content:center;transform:translate(-50%,-50%);width:170px;height:150px;padding:12px;overflow:visible;text-align:center;border-radius:24px;background:#10221ff7;box-shadow:0 0 0 90px #0910108a,0 6px 40px #000b}
+#local-actions.orbit25 hr,#local-actions.orbit25 small:not(.cost21){display:none}
+#local-actions.orbit25 button:is(.act18,.tool18){position:absolute;left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);width:132px;min-height:59px;font:600 12px/1.2 system-ui;background:#1a302c;color:#ffe4ae;border:1px solid #bc9e68;border-radius:14px;text-align:center;padding:6px}
+#local-actions.orbit25 button:is(:hover,:focus-visible){background:#673e28;z-index:2;outline:2px solid #ffdc8c}
+#local-actions.orbit25 strong{font:600 12px system-ui}
+#local-actions.orbit25 button:not(.act18,.tool18){padding:4px;font-size:11px}
+#local-actions.orbit25 .cost21{font-size:10px;line-height:1.2}
+.goal25,#cost25{position:absolute;pointer-events:none;z-index:65;background:#0a2524f5;border:1px solid #7ad4bc;color:#c5ffed;border-radius:12px;padding:3px 7px;font:600 12px system-ui;box-shadow:0 3px 12px #000a}
+.goal25{transform:translate(-50%,8px)}
+.goal25.loud{color:#ffdd77;border-color:#efb047}
+#cost25{left:50%;top:auto;bottom:6px;transform:translateX(-50%);text-align:center;max-width:94%;width:max-content}
+/* Public attack cues stay local to the revealed room. */
+.attack25{position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:62;pointer-events:none}
+.attack25 i{position:absolute;inset:0;border-radius:50%;animation:veil25 1.3s both}
+.attack25 i:nth-child(2){animation-delay:.08s;left:14%}
+.attack25 i:last-child{animation-delay:.14s;left:28%}
+.attack25.ghost i{box-shadow:inset 0 0 24px #97f9ff;filter:blur(3px)}
+.attack25.maniac i{border-right:4px solid #ffcc9b;filter:drop-shadow(0 0 5px red);animation-name:slash25}
+.attack25.butcher i{inset:42% 0;border:4px dashed #ffbf78;box-shadow:0 0 12px #ff5300;animation-name:saw25}
+@keyframes veil25{from{transform:scale(1.7);opacity:0}55%{opacity:1}to{transform:scale(.3);opacity:0}}
+@keyframes slash25{from{transform:rotate(-140deg);opacity:0}35%{opacity:1}to{transform:rotate(120deg);opacity:0}}
+@keyframes saw25{0%,100%{opacity:0;transform:rotate(-50deg) scaleX(.5)}35%,55%{opacity:1;transform:rotate(24deg)}40%,50%{transform:rotate(19deg) translateY(3px)}}
+.roll22[data-cut]{position:relative;overflow:hidden}
+.roll22[data-cut] .cut25{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#fff4d0;background:linear-gradient(transparent,#070c10);padding:10px;font:600 16px Georgia}
+#view25,#duel25:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:6px}
+#view25 select{width:auto;max-width:100%}
+#view25 button{padding:6px 10px}
+#duel25 i{background:#ffedc8;color:#302119;border-radius:5px;padding:6px 10px;font:bold 16px Georgia}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) #duel25 i{animation:dice25 .4s calc(var(--d)*80ms) both}
+ body:not(.economy,.still-manor) .roll22[data-cut] .cut25{animation:title25 2.8s both}
+ .roll22:is([data-cut=garden],[data-cut=escape]) .exit22{animation:away25 3s both}
+ .roll22[data-cut=rescue] .last-shot{animation:headlights25 3s both}
+ .roll22[data-cut=shared] .exit22{animation:away25 2.6s reverse}
+}
+@keyframes away25{to{transform:translate(15px,-12px) scale(.7);opacity:.2}}
+@keyframes headlights25{50%{filter:brightness(1.65)}}
+@keyframes title25{0%,24%{opacity:0;transform:translateY(12px)}60%,100%{opacity:1;transform:none}}
+body:is(.economy,.still-manor) .roll22[data-cut] *{animation:none!important}
+@keyframes dice25{from{transform:perspective(120px) rotateX(175deg) translateY(-10px);opacity:0}}

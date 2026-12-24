@@ -178,6 +178,8 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       ' с</p><div id="route-film"><svg viewBox="0 0 413 320" aria-hidden="true"></svg></div>' +
       '<p id="replay-caption" role="status"></p><div class="replay-control"><button id="run-replay">Повтор</button>' +
       '<input aria-label="Событие партии" id="replay-step" type="range" min="0" max="' + events.length + '" value="0"></div>' +
+      '<div id="view25"><select aria-label="Ракурс повтора" id="side25"><option value="all">Вся партия</option><option value="survivors">Глазами выживших</option><option value="monster">Глазами убийцы</option></select>'+
+      '<button id="prev25" aria-label="Предыдущее действие">←</button><button id="next25" aria-label="Следующее действие">→</button><button id="fight25">К столкновению</button></div><div id="duel25" hidden></div>'+
       '<div class="film-tools"><select id="film-rate" aria-label="Скорость повтора"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>' +
       '<select aria-label="Перейти к событию" id="film-index"><option value="0">Начало партии</option>' +
       events.map((e,i) => '<option value="' + (i+1) + '">' + e.round + ' · ' + esc(e.text.slice(0,84)) + '</option>').join('') + '</select></div>' +
@@ -189,10 +191,22 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
     let currentFrame;
     const snapshots = events.map(e => currentFrame = e.snapshot || currentFrame);
     function frame() {
-      const event = events[slider.valueAsNumber-1], n = event?.step || 0, move = routes[n-1];
+      const event = events[slider.valueAsNumber-1], n = event?.step || 0;
+      const side=$('#side25').value, mode=side==='monster', full=side==='all';
+      const allowed=window.visibleMoment25(event,routes,side);
+      const move=(full||(allowed&&event?.move))?routes[n-1]:null;
+      const duel=$('#duel25');
+      duel.hidden=!allowed||!event?.combat;
+      duel.replaceChildren();
+      if(!duel.hidden){
+        const c=event.combat;
+        duel.innerHTML='<strong>'+esc(c.target||'Защита')+'</strong>'+c.dice.map((v,i)=>'<i style="--d:'+i+'">'+esc(String(v))+'</i>').join('')+'<b>'+esc(String(c.total))+' / '+esc(String(c.strength))+' · '+(c.defended?'Отбито':'Прорыв')+'</b>';
+      }
+      $('#prev25').disabled=!slider.valueAsNumber;
+      $('#next25').disabled=slider.valueAsNumber>=events.length;
       $('#film-index').value = slider.value;
       const snapshot = snapshots[slider.valueAsNumber-1];
-      $('#film-stats').textContent = snapshot ? [
+      $('#film-stats').textContent = mode ? 'Уровень '+(snapshot?.level??1)+' · Источники шума '+(snapshot?.noises?.map(id=>roomById(id).code).join(', ')||'—') : snapshot ? [
         'Уровень убийцы ' + snapshot.level + ' · Передатчик ' + snapshot.progress + '/5 · Баррикады ' + snapshot.barriers.length +
           (s.crossroads ? '' : ' · Ключи ' + snapshot.keys),
         ...snapshot.team.map(p => actors.find(a=>a.id===p.id).name + ' · ' +
@@ -206,25 +220,44 @@ window.installScenes = function ({ getState, esc, character, roomById, cardFace,
       if (event && !event.move) {
         const c = event.combat;
         $('#replay-caption').textContent = 'Раунд ' + event.round + ' · ' + event.text +
-          (c ? ' Кубики [' + c.dice.join(', ') + '] · Бонус +' + (c.itemBonus+c.trapBonus) + ' ' + c.used.join(' · ') : '');
+          (c && full ? ' Кубики [' + c.dice.join(', ') + '] · Бонус +' + (c.itemBonus+c.trapBonus) + ' ' + c.used.join(' · ') : '');
       }
+      if(!allowed)$('#replay-caption').textContent='Раунд '+event.round+' · Скрыто для этой стороны';
       const path = move && walkFrames(move.route, locate(move.route[0]), locate(move.route.at(-1)), 1, 1);
       const track = move ? '<polyline points="' + (path?.points || move.route.map(locate)).join(' ') + '" fill="none" stroke="#ffdb78" stroke-width="4" stroke-dasharray="7 3"/>' : '';
       const barriers = (snapshot?.barriers || []).map(edge => {
         const gate = MANOR.doorMarks[edge];
         return gate ? '<path stroke="#f98943" stroke-width="4" transform="translate('+gate[0]+' '+gate[1]+') rotate('+gate[2]+')" d="M-9-3L9 3M-9 3L9-3"/>' : '';
       }).join('');
-      $('#route-film svg').innerHTML = barriers + track + actors.map(a => {
+      const visible=actors.filter(a=>full||(mode?a.id==='killer':a.id!=='killer'||!(event?.move&&routes[n-1]?.hidden||snapshot?.hidden)));
+      const noise=mode?(snapshot?.noises||[]).map(id=>{
+        const [x,y]=locate(id);
+        return '<circle cx="'+x+'" cy="'+y+'" r="14" fill="#ffc15442" stroke="#ffd774" stroke-width="2"/>';
+      }).join(''):'';
+      $('#route-film svg').innerHTML = barriers + noise + track + visible.map(a => {
         const status = snapshot?.team.find(p=>p.id===a.id);
         if (status?.escaped) return '';
         const pos = positions.get(a.id), [x,y] = locate(pos);
-        const group = actors.filter(b => positions.get(b.id) === pos);
+        const group = visible.filter(b => positions.get(b.id) === pos);
         const offset = (group.indexOf(a) - (group.length-1)/2)*21;
         return '<g transform="translate(' + (x+offset) + ' ' + y + ')"><circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
           '" stroke="' + (actor === a ? '#ffdb78' : '#eee4cd') + '" stroke-width="2"/><text y="4" text-anchor="middle" fill="white" font-size="12">' + esc(a.id === 'killer' ? '†' : status?.hp === 0 ? '×' : a.name[0]) + '</text></g>';
       }).join('');
     }
     function stop() { clearInterval(replayTimer); replayTimer = null; play.textContent = 'Повтор'; }
+    const seek25=i=>{stop();slider.value=i;frame()};
+    $('#prev25').onclick=()=>seek25(slider.valueAsNumber-1);
+    $('#next25').onclick=()=>seek25(slider.valueAsNumber+1);
+    $('#fight25').disabled=!events.some(e=>e.combat);
+    $('#fight25').onclick=()=>{
+      const i=events.findIndex((e,j)=>j>=slider.valueAsNumber&&e.combat);
+      seek25(1+(i<0?events.findIndex(e=>e.combat):i));
+    };
+    $('#side25').onchange=()=>{
+      const side=$('#side25').value;
+      for(const [i,e] of events.entries())$('#film-index').options[i+1].textContent=e.round+' · '+(window.visibleMoment25(e,routes,side)?e.text.slice(0,84):'Скрыто');
+      stop();frame();
+    };
     stop(); frame();
     play.disabled = slider.disabled = !events.length;
     $('#film-index').onchange = e => { stop(); slider.value = e.target.value; frame(); };

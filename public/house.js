@@ -87,7 +87,7 @@ window.installHouse=({socket,emit,getState,isMonster,me,esc,roomById,sound,moveP
    if(!on){stage?.(null,false);return}
    try{
      if(!stage){
-       loading??=import('/stage.mjs?v=10').then(m=>m.makeStage(board,angle,fallback));
+       loading??=import('/stage.mjs?v=11').then(m=>m.makeStage(board,angle,fallback));
        stage=await loading;
      }
      stage(getState(),stageOn());
@@ -314,6 +314,7 @@ window.closingShot=theme=>{
  const gate='<rect x="58" y="12" width="103" height="100" fill="#ffe5ab"/>'+
    repeat(2,i=>'<g class="leaf side'+i+'"><path fill="#392923" d="M'+(58+i*51)+' 12h51v100h-51z"/><path d="M'+(65+i*51)+' 18h37v85h-37z" fill="#5b3a23" stroke="#996139"/></g>');
  const shots={
+   shared:'<path fill="#d89152" d="M0 0H110V110H0Z"/><path fill="#341624" d="M110 0H220V110H110Z"/><path fill="#151c23" d="M0 105L110 40L220 105Z"/><circle fill="#fff3ca" cx="69" cy="33" r="20"/>',
    escape:gate+repeat(5,i=>'<g transform="translate('+(65+i*22)+' 64)"><g class="bolt" style="--j:'+i+'"><circle r="6" fill="none" stroke="#ffda73" stroke-width="3"/><path d="M0 5V24H6M0 19H5" stroke="#ffda73" stroke-width="3"/></g></g>'),
    garden:'<path fill="#efb575" d="M5 92Q92 -40 210 92Z"/><circle fill="#fff5aa" cx="113" cy="48" r="20"/><path fill="#12291d" d="M0 110V24L25 1L58 89L80 58L112 110L147 43L160 65L189 0L220 39V110Z"/><g class="gate">'+repeat(10,i=>'<path stroke="#091819" stroke-width="5" d="M'+(50+12*i)+' 22v88"/>')+'<path d="M46 35H165M46 74H165" stroke="#110e08" stroke-width="5"/></g>',
    rescue:'<g class="rescue-car"><path d="M26 92V67L53 55L65 23H151L169 55L193 67V92Z" fill="#1e3239"/><rect x="94" y="15" width="32" height="9" fill="#f3644d"/><path d="M63 53L72 30H144L157 53Z" fill="#668594"/>'+repeat(2,i=>'<circle cx="'+(55+i*110)+'" cy="72" r="12" fill="#ffffdd"/><path fill="#ffffcc55" d="M'+(55+i*110)+' 67l-67 43h134Z"/>')+'</g>',

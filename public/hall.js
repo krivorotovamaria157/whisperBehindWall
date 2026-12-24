@@ -236,7 +236,11 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      const small=document.createElement('small');small.textContent=n.querySelector('.card-reason,.card-kind,small')?.textContent||'';
      if(n.querySelector('.noise-warning'))label.prepend('▲ ');
      b.append(small);
-     b.disabled=!!n.disabled;b.draggable=!b.disabled;proxy.set(b,n);
+     b.source25=n;
+      if(n.dataset.action)b.dataset.preview25=n.dataset.action;
+      const uid=n.dataset.pointerItem||n.querySelector('[data-pointer-item]')?.dataset.pointerItem||n.closest('[data-drag]')?.dataset.drag;
+      if(uid)b.dataset.pointerItem=uid;
+      b.disabled=!!n.disabled;b.draggable=!b.disabled;proxy.set(b,n);
    }
  }
  new MutationObserver(deal).observe($('.action-panel'),{childList:true,subtree:true});

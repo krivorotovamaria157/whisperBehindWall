@@ -84,14 +84,15 @@ if(typeof window!=='undefined')window.installFocus21=({socket,me,getState,isMons
    const h=s.players.find(v=>v.id===d.actor&&v.controllerId===d.playerId);
    if(!h)return hide();
    const c=d.kind==='item'&&h.inventory?.find(v=>v.uid===d.id);
-   const name=d.kind==='action'&&({move:'Перемещение',repair:'Ремонт',search:'Поиск',unbarricade:'Разобрать баррикаду','clear-fear':'Снять страх','secret-step':'Тайный проход'})[d.id];
+   const recipient=d.receiver&&s.players.find(p=>p.id===d.receiver)?.characterName;
+   const name=d.kind==='action'&&({'use-special':'Особое действие',escape:'Отступление','finish-free':'Завершить ход',move:'Перемещение',repair:'Ремонт',search:'Поиск',unbarricade:'Разобрать баррикаду','clear-fear':'Снять страх','secret-step':'Тайный проход'})[d.id];
    const path=d.route?.length>1&&d.route.map(label).join(' → ');
    if(!c&&!name&&!path)return hide();
-   const key=[d.actor,d.kind,d.id,d.click,path].join('/');
+   const key=[d.actor,d.kind,d.id,d.click,path,recipient].join('/');
    if(key!==watchKey){
      watchKey=key;watch.hidden=false;
      watch.innerHTML='<small>'+esc(h.characterName)+(d.click?' · выбирает':' · рассматривает')+'</small>'+
-      (c?window.engrave(c.kind):'')+'<b>'+esc(c?.name||name||path)+'</b><span>'+esc(c?.text||(path?roomById(d.route.at(-1)).name:'Решение ещё можно изменить'))+'</span>';
+      (c?window.engrave(c.kind):'')+'<b>'+esc(c?.name||name||path)+'</b><span>'+esc(recipient?'Передать → '+recipient:c?.text||(path?roomById(d.route.at(-1)).name:'Решение ещё можно изменить'))+'</span>';
    }
    clearTimeout(timer);timer=setTimeout(hide,2200);
  });

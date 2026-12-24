@@ -52,7 +52,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   const $ = sel => document.querySelector(sel);
   const board = $('#manor-map'), view = $('#map-viewport'), game = $('#game');
   const panel = $('#table-controls'), signals = $('#team-tools'), pathText = $('#signal-path');
-  const commands = { go:'Иду сюда', help:'Нужна помощь', danger:'Опасность', ammo:'Нужны патроны',
+  const commands = { go:'Иду сюда',door:'Дверь между комнатами', help:'Нужна помощь', danger:'Опасность', ammo:'Нужны патроны',
     reserve:'Оставьте мне',meet:'Встречаемся',remove:'Сниму баррикаду',cancel:'Снять метку',repair:'Чиню передатчик', noise:'Будет шум', item:'Нужен предмет' };
   const still = () => document.body.matches('.still-manor,.economy') || matchMedia('(prefers-reduced-motion:reduce)').matches;
   const settings = { print:true, camera:true, score:true, figures:true, follow:true, hints:true, economy:false, compact:false, history:false };
@@ -100,7 +100,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   function reset() {
     roomAccess();
     path = []; draft?.remove(); board.classList.remove('planning');
-    pathText.textContent = 'Выберите на карте до 6 соседних комнат.';
+    pathText.textContent = command.value==='door'?'Выберите комнаты с общей дверью.':'Нажмите или проведите по соседним комнатам (до 6).';
     $('#send-signal').disabled = true;
   }
   function finish() { signals.open = false; reset(); }
@@ -125,7 +125,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
     const id = e.target.closest('[data-room]')?.dataset.room;
     if (!id) return;
     if (path.at(-1) === id) path.pop();
-    else if (path.length >= 6 || (path.length && !MANOR.neighbors[path.at(-1)].includes(id)))
+    else if (path.length >= (command.value==='door'?2:6) || (path.length && !MANOR.neighbors[path.at(-1)].includes(id)))
       return toast('Добавьте соседнюю комнату или начните маршрут заново.');
     else path.push(id);
     draft?.remove();
@@ -133,8 +133,38 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
     pathText.textContent = summary(path) || 'Выберите комнату';
     $('#send-signal').disabled = !path.length;
   },true);
+  // Drag across adjacent rooms with a mouse or pen. Touch users can tap in order.
+  let ink;
+  const redraw=()=>{
+    draft?.remove();draft=drawPath(path,'ally-route');
+    pathText.textContent=summary(path)||'Выберите комнату';
+    $('#send-signal').disabled=!path.length;
+  };
+  board.addEventListener('pointerdown',e=>{
+    if(!signals.open||e.button!==0||e.pointerType==='touch')return;
+    const id=e.target.closest('.map-room')?.dataset.room;
+    if(id)ink={id,started:false};
+  },true);
+  board.addEventListener('pointermove',e=>{
+    if(!ink||!signals.open||!(e.buttons&1))return;
+    const id=document.elementFromPoint(e.clientX,e.clientY)?.closest('.map-room')?.dataset.room;
+    const last=ink.started?path.at(-1):ink.id;
+    if(!id||!MANOR.neighbors[last].includes(id))return;
+    if(!ink.started){path=[last];ink.started=true}
+    if(id===path.at(-2))path.pop();
+    else if(path.length<(command.value==='door'?2:6))path.push(id);
+    redraw();
+  },true);
+  window.addEventListener('pointerup',()=>{if(ink?.started){
+    const block=e=>{e.preventDefault();e.stopImmediatePropagation()};
+    board.addEventListener('click',block,{capture:true,once:true});
+    setTimeout(()=>board.removeEventListener('click',block,true),0);
+  }ink=null},true);
+  window.addEventListener('pointercancel',()=>ink=null);
+  command.onchange=()=>{reset();board.classList.add('planning');if(command.value==='door')pathText.textContent='Выберите комнаты с общей дверью.'};
   $('#send-signal').onclick = () => {
     if (!path.length || !socket.connected) return;
+    if(command.value==='door'&&path.length!==2)return toast('Укажите две комнаты по сторонам двери.');
     socket.timeout(4000).emit('team-signal',{kind:command.value,path}, (err,r) => {
       if (err || !r?.ok) return toast(r?.error || 'Нет ответа от сервера.');
       finish();
@@ -151,7 +181,11 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
     signalMark = document.createElement('span');
     signalMark.className = 'team-mark ' + data.kind;
     signalMark.textContent = data.kind === 'danger' ? '!' : '⚑';
-    signalMark.style.left = pos.x*100 + '%'; signalMark.style.top = pos.y*100 + '%';
+    if(data.kind==='door'){
+      const gate=MANOR.doorMarks[[...data.path].sort().join('|')];
+      if(gate){signalMark.textContent='↔';signalMark.style.left=gate[0]/4.13+'%';signalMark.style.top=gate[1]/3.2+'%'}
+    }
+    signalMark.style.left ||= pos.x*100 + '%'; signalMark.style.top ||= pos.y*100 + '%';
     board.append(signalMark);
     msg.hidden = false;
     msg.textContent = data.sender + ' · ' + commands[data.kind] + ' · ' + summary(data.path) + ' · ' + pos.name;
@@ -293,7 +327,7 @@ window.installTable = function({ socket, getState, roomById, isMonster, me, move
   return function update(old,s) {
     anchor=null;hint.hidden=true;
     const playing=s.status==='playing';
-    signals.hidden=!playing || isMonster() || s.crossroads;
+    signals.hidden=!playing || isMonster() || s.crossroads || !!s.spectator;
     if (signals.hidden || old?.code !== s.code) { finish(); clearSignal(); }
     game.dataset.hunter=s.killerCharacter || '';
     sound.setHunter(s.killerCharacter, s.phase==='monster');

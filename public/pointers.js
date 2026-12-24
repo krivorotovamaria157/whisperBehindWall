@@ -24,7 +24,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       trailing = setTimeout(() => send(event), 56 - (now - last));
       return;
     }
-    const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-give],[data-drag],[data-pointer-item],[data-item],[data-supply],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
+    const el = event.target.closest('#manor-map,[data-move-to],[data-hero],[data-team-hero],[data-give],[data-drag],[data-pointer-item],[data-item],[data-supply],[data-preview25],[data-action],#killer-hand,.payment,#survivor-list,.action-panel,#history');
     if (!el) return hide();
     const d = el.dataset;
     let kind, id;
@@ -36,6 +36,8 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       kind = 'hero'; id = d.hero || d.teamHero;
     } else if (d.give || d.drag || d.pointerItem || d.item || d.supply !== undefined) {
       kind = 'item'; id = d.give || d.drag || d.pointerItem || d.item || state.supplyChoices[d.supply]?.uid;
+    } else if(d.preview25){
+      kind='action';id=d.preview25;
     } else if (d.action) {
       kind = 'action'; id = d.action;
     } else {

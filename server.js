@@ -123,7 +123,7 @@ const survivorSounds = {
 };
 function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId, teamRoom) {
   if (game.report && game.report.seconds === undefined) {
-    const event = { round: game.round, text, step: game.report.routes.length, cue:sound };
+    const event = { round: game.round, text, step: game.report.routes.length, cue:sound, audience };
     if (sound === 'combat') event.combat = { ...game.lastCombat };
     game.report.events.push(event);
   }
@@ -541,7 +541,7 @@ const expiry = setInterval(() => {
 expiry.unref();
 server.once('close', () => clearInterval(expiry));
 function endGame(game, winner, reason) {
-  if (game.report) game.report.events.push({ round: game.round, step: game.report.routes.length, text: reason });
+  if (game.report) game.report.events.push({ round: game.round, step: game.report.routes.length, audience:'all', text: reason });
   if (game.report) game.report.seconds = Math.floor((Date.now() - game.report.started) / 1000);
   game.status = 'ended'; game.phase = 'ended'; game.winner = winner; game.endReason = reason;
   game.pendingAmulet = null;
@@ -1611,7 +1611,7 @@ io.on('connection', socket => {
     const { game, player } = locate(socket);
     const path = data?.path;
     if (!player || player.role !== 'survivor' || game.status !== 'playing' || game.crossroads ||
-        !['go','help','danger','ammo','repair','noise','item','meet','reserve','remove','cancel'].includes(data?.kind) ||
+        (data?.kind==='door'&&path?.length!==2) || !['door','go','help','danger','ammo','repair','noise','item','meet','reserve','remove','cancel'].includes(data?.kind) ||
         !Array.isArray(path) || path.length < 1 || path.length > (data.kind==='go'?15:6) ||
         path.some((id,i) => !roomIds.has(id) || (i && !neighbors[path[i-1]].includes(id) && !(data.kind==='go' && passageExits[path[i-1]]?.includes(id)))))
       return fail(ack, 'Укажите комнату или цепочку соседних комнат.');
@@ -1788,7 +1788,7 @@ function performAction(game,player,data,callback){
         const description = labels[data.type];
         if (description && Object.hasOwn(labels,data.type)) {
           const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
-          const entry = {round, step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
+          const entry = {round, audience:actor.role==='monster'?'monster':'survivors', step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
           if (data.type==='choose-supply') {
             entry.discarded=offeredCards.filter(c=>c!==choice).map(c=>c.name);
             entry.offeredMap=offeredCards.some(c=>c.kind==='map');

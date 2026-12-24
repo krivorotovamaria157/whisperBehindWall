@@ -139,7 +139,8 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
        }
      });
      const action=menu.lastElementChild;
-     action.className=item?'tool18':'act18';
+     action.source25=node;
+      action.className=item?'tool18':'act18';
      const type=node.dataset.action||'';
      const noise=node.dataset.give?'':item?itemNoise(item):actionNoise(type);
      const cost=node.dataset.give?'Передача · доп.':item?item.action==='free'?'Дополнительное':'Основное':
@@ -157,6 +158,22 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
    }
    button('К панели действий',()=>$('#game').classList.contains('map-only')?$('#sheet').click():$('.action-panel').scrollIntoView({block:'start'}));
    button('Закрыть',hideMenu);
+   menu.classList.remove('orbit25');
+   const choices=Array.from(menu.querySelectorAll('button'));
+   if(anchor.matches('.token')&&choices.length>2&&choices.length<=10&&innerWidth>=500&&innerHeight>=450){
+     menu.classList.add('orbit25');
+     const ring=choices.slice(0,-2);
+     ring.forEach((b,i)=>{
+       const a=2*Math.PI*i/ring.length;
+       b.style.setProperty('--x',Math.round(Math.sin(a)*165)+'px');
+       b.style.setProperty('--y',Math.round(-Math.cos(a)*147)+'px');
+       b.title=b.source25.title||b.textContent;
+     });
+     menu.hidden=false;
+     menu.style.left=Math.max(238,Math.min(innerWidth-238,box.left+box.width/2))+'px';
+     menu.style.top=Math.max(202,Math.min(innerHeight-202,box.top+box.height/2))+'px';
+     choices[0].focus({preventScroll:true});return;
+   }
    menu.hidden=false;menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,box.right+4))+'px';
    menu.style.top=Math.max(6,Math.min(innerHeight-menu.offsetHeight-6,box.top-22))+'px';
    menu.querySelector('button').focus({preventScroll:true});

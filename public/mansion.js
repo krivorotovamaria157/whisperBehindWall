@@ -152,7 +152,9 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
      ambient.src='/assets/amb'+idx+'.wav';
    }
    if(panNode)panNode.pan.value=game.classList.contains('use-space')?(roomById(id).x-.5)*1.25:0;
-   ambient.volume=(idx===3?.07:.14)*(s.radio.complete||s.keysFound>=4?1.32:1)*sound.effectsVolume/100;
+   const near=!isMonster()&&s.killerPosition&&(s.killerPosition===id||MANOR.neighbors[id]?.includes(s.killerPosition));
+   const pressure=pressure25(s,me(),isMonster(),near);
+   ambient.volume=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*sound.effectsVolume/100;
    if(ambient.paused)ambient.play().catch(()=>{});
  }
  document.addEventListener('pointerdown',()=>{if(panContext?.state==='suspended')panContext.resume().catch(()=>{});if(ambient?.paused)ambience()});
@@ -344,7 +346,12 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    function stop(){clearTimeout(endTimer);roll.hidden=true;roll.replaceChildren();btn.textContent='Показать финал'}
    btn.onclick=()=>{
      if(!roll.hidden)return stop();
+     roll.dataset.cut=theme;
      roll.innerHTML=picture.replace('</svg>',actors+'</svg>');
+     const title=document.createElement('b');
+     title.className='cut25';
+     title.textContent=({escape:'За порогом',garden:'Тропа через сад',evacuation:'Путь свободен',rescue:'Фары в тумане',shared:'По разные стороны двери',maniac:'Маска в окне',ghost:'Тени остались',butcher:'Мотор замолкает'})[theme]||'';
+     roll.append(title);
      roll.hidden=false;btn.textContent='Скрыть финал';
      if(animated())endTimer=setTimeout(stop,3500);
    };

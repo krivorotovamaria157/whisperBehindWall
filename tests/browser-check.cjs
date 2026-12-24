@@ -685,6 +685,14 @@ async function phase(page, text) {
     assert.ok(await page.locator('#film-index option').count()>4);
     await page.click('#film-details summary');
     await page.waitForSelector('#route-film polyline',{state:'attached'});
+    await page.selectOption('#side25','monster');
+    assert.equal(await page.locator('#route-film circle[r="11"]').count(),1);
+    assert.equal(await page.locator('#route-film polyline').count(),0);
+    await page.click('#fight25');
+    assert.ok(await page.locator('#duel25 i').count());
+    await page.selectOption('#side25','survivors');
+    await page.click('#prev25');await page.click('#next25');
+    await page.selectOption('#side25','all');
     await page.click('#autopsy summary');
     assert.match(await page.innerText('#autopsy'),/Остаток поиска/);
     await page.click('#perspective16');

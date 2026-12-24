@@ -166,7 +166,8 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
       (p.position===s.killerPosition||MANOR.neighbors[s.killerPosition]?.includes(p.position)));
     const pulse=live&&!isMonster()&&s.players.some(p=>p.id===s.youId&&p.hp===1&&!p.escaped);
     sound.setPulse(pulse);
-    lastTension=!live?0:threat?3:urgent||close?2:wound?1:0;
+    const late=live&&s.round>=8;
+    lastTension=!live?0:threat||close&&pulse?3:urgent||close||late&&wound?2:wound||late?1:0;
     sound.setTension($('#pref-score').checked?lastTension:0);
     if(!live){document.querySelectorAll(".played-face,.omen").forEach(el=>el.remove());return;}
     encounter(s);

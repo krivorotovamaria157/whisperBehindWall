@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -489,7 +489,7 @@
   // Let the browser pan touch gestures. Capture mouse drags only after the click threshold.
   let pan = null;
   mapView.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || !event.target.closest('#manor-map')) return;
+    if ($('#team-tools').open || event.pointerType !== 'mouse' || event.button !== 0 || !event.target.closest('#manor-map')) return;
     if (mapView.scrollWidth <= mapView.clientWidth && mapView.scrollHeight <= mapView.clientHeight) return;
     pan = { id: event.pointerId, x: event.clientX, y: event.clientY, left: mapView.scrollLeft, top: mapView.scrollTop };
   });
@@ -1676,6 +1676,11 @@
       const doors=openDoors(hero.position);
       if(doors.length===1)return doAction(action.type,{...action,roomId:doors[0]});
     }
+    // Only collapse choices initiated by a player. Card payment and optional decisions stay explicit.
+    if(!pendingAction && ['move','escape','use-item','wild-repeat'].includes(action.type)){
+      const choices=reachableRooms(action);
+      if(choices.length===1 && !(action.type==='move'&&choices[0]===currentPosition()))return doAction(action.type,{...action,roomId:choices[0]});
+    }
     pendingAction = pendingAction?.type === action.type && pendingAction?.cardId === action.cardId ? null : action; supplyChoice = null; renderMap(); renderActions();
     if (pendingAction && reachableRooms().length) jumpToSection('map-frame');
   }
@@ -1765,7 +1770,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1957,6 +1962,7 @@
   const focus21=window.installFocus21({socket,me,getState:()=>state,isMonster,drawPath,canAct,pending:()=>pendingAction,doAction,roomById,esc,toast});
   const mansion=window.installMansion({getState:()=>state,me,isMonster,socket,esc,roomById,sound});
   const hall=window.installHall({getState:()=>state,me,character,esc,isMonster,socket,doAction,reachableRooms,targets:reachableRooms,canAct,pending:()=>pendingAction,toast,sound});
+  const lantern=window.installLantern({getState:()=>state,me,character,heroStatus,isMonster,socket,roomById,movePath,drawPath,reachableRooms,actionNoise,itemNoise,pending:()=>pendingAction,esc});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);
