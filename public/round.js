@@ -111,14 +111,21 @@ window.installRound=({socket,emit,getState,sessionKey,esc,isMonster,me,roomById,
          art.append(face,c.kind==='ammo'?'Выстрел · одна коробка патронов':c.name+(c.persistent?' · останется у вас':' · в сброс'));
        }
        const bonus=base+(c?.defense||0),n=d.diceCount;
-       let sums=[0];for(let i=0;i<n;i++)sums=sums.flatMap(v=>[v,v+1,v+2]);
-       const odds=Math.round(100*sums.filter(v=>v+bonus>=s.killerStrength).length/sums.length);
+       const {wins,total,need,pct:odds}=odds21(n,bonus,s.killerStrength);
        $('#math17').textContent='Кубики × '+n+' + '+bonus+' против '+s.killerStrength+' · шанс защиты '+odds+'%. '+(c?.text||'Предметы останутся у вас.');
+       const note=document.createElement('strong');
+       const risk=hero.hp>1?'ранение':s.crossroads?'гибель героя':'гибель героя и поражение команды';
+       note.textContent='Страх '+hero.fear+' · сумма на кубиках от '+need+' · '+wins+' из '+total+' исходов. '+(wins===total?'Успех гарантирован.':'При провале — '+risk+'.');
+       $('#math17').append(note);
        all('.weapons17 button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===selection)));
      }
      for(const c of [null,...choices]){
        const b=document.createElement('button');b.value=c?.uid||'';
        b.textContent=c?(c.kind==='ammo'?'Револьвер и патроны':c.name)+' +'+c.defense:'Без предмета';
+       const value=odds21(d.diceCount,base+(c?.defense||0),s.killerStrength).pct;
+       const row=document.createElement('span');row.className='rate21';
+       row.innerHTML='<meter min="0" max="100" value="'+value+'"></meter> '+value+'%';
+       b.append(row);
        b.onclick=()=>select(c);$('.weapons17').append(b);
      }
      select(choices.find(c=>c.uid===selection));

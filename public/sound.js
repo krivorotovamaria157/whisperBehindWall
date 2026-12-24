@@ -10,7 +10,10 @@ window.WhisperSound = (() => {
   const defaultVolume = 70;
   const savedVolume = Number(localStorage.getItem('whisper-music-volume') ?? defaultVolume);
   let volume = Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : defaultVolume;
-  let musicLevel, effectsLevel;
+  let musicLevel, effectsLevel, tensionBus;
+  function combatMix(active){
+    if(tensionBus&&context)tensionBus.gain.setTargetAtTime(active?.47:1,context.currentTime,active?.13:.63);
+  }
   const savedEffects = Number(localStorage.getItem('whisper-effects-volume') ?? 100);
   let effectsVolume = Number.isFinite(savedEffects) ? Math.min(100, Math.max(0, savedEffects)) : 100;
   function setEffectsVolume(value) {
@@ -231,7 +234,7 @@ window.WhisperSound = (() => {
       duck = context.createGain();
       musicLevel = context.createGain();
       musicLevel.gain.value = volume / defaultVolume;
-      duck.connect(musicLevel).connect(master); refreshAir();
+      tensionBus=context.createGain();duck.connect(tensionBus).connect(musicLevel).connect(master); refreshAir();
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
@@ -508,5 +511,5 @@ window.WhisperSound = (() => {
       case 'select': rings([560], .1, .125, .04); break;
     }
   }
-  return { setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

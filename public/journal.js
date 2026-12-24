@@ -166,7 +166,7 @@ window.installJournal=({getState,me,isMonster,esc,roomById,toast,doAction,sessio
      moves.sort((a,b)=>a.at(-1).localeCompare(b.at(-1))||a.length-b.length);
      for(const route of moves){
        const roomId=route.at(-1);
-       add(route.map(code).join(' → ')+' · '+(route.length===4?'▲ шум':'тихо'),'move',{roomId,route},{main:true,to:roomId});
+       add(route.map(code).join(' → ')+' · '+(route.length===4&&!s.flare?'▲ шум':'тихо'),'move',{roomId,route},{main:true,to:roomId});
      }
    }
    const usable=movable&&queue.length<8&&queue.at(-1)?.type!=='search';

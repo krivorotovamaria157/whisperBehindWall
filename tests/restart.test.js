@@ -46,7 +46,17 @@ test('После перезапуска игра восстанавливает�
   const guest=await accepted(b,'join-game',{name:'Игрок 2',role:'monster',code:host.code});
   await accepted(a,'toggle-ready');await accepted(b,'toggle-ready');
   await accepted(a,'start-game');
+  // A queued lobby update can precede this action's acknowledgement under load.
+  // Wait for the accepted move and its matching checkpoint before restarting.
+  const arrived=new Promise(resolve=>{
+    function moved(s){
+      if(!s.players.some(p=>p.role==='survivor'&&p.position==='k2'))return;
+      a.off('state',moved);resolve();
+    }
+    a.on('state',moved);
+  });
   await accepted(a,'game-action',{type:'move',roomId:'k2'});
+  await arrived;
   const backup=a.backup;
   assert.ok(backup && !backup.includes(host.token));
   const hero=a.state.players.find(p=>p.position==='k2').id;

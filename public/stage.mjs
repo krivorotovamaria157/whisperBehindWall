@@ -191,6 +191,19 @@ export function makeStage(board,angle,onLost){
  const aura=new T.PointLight(0xffa442,0,45,1.8);scene.add(aura);
  const sparks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffc15e}),14);
  sparks.frustumCulled=false;scene.add(sparks);
+ const chandeliers=[[49,136],[147,58],[184,224]].map(([x,y])=>{
+   const pivot=group(scene,x,-y,28);
+   box(pivot,brass,0,0,-6,.48,.48,12);
+   for(let i=0;i<4;i++){
+     const a=i*Math.PI/2,dx=5*Math.cos(a),dy=5*Math.sin(a);
+     box(pivot,brass,dx/2,dy/2,-12,Math.abs(dx)+.7,Math.abs(dy)+.7,.7);
+     box(pivot,ivory,dx,dy,-10.7,.9,.9,2.4);
+     ball(pivot,new T.MeshBasicMaterial({color:0xffe6a1}),dx,dy,-9,.52,.52,1);
+   }
+   const spill=new T.Mesh(pool,new T.MeshBasicMaterial({map:halo,color:0xffb467,transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending}));
+   spill.position.set(x,-y,.4);scene.add(spill);
+   return {pivot,spill,x,y};
+ });
  const props=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.86,map:timber}),furniture.length);
  furniture.forEach(([x,y,z,w,d,h,c],i)=>{props.setMatrixAt(i,new T.Matrix4().makeScale(w,d,h).setPosition(x,y,z));props.setColorAt(i,new T.Color(c))});
  props.castShadow=props.receiveShadow=true;scene.add(props);
@@ -296,6 +309,21 @@ export function makeStage(board,angle,onLost){
        ball(elbow,face,-sign*.68,-.46,-2.63,.43,.48,.64);
      }
    }
+   const detail=group(head);
+   if(!killer){
+     for(const side of [-1,1]){
+       ball(detail,ivory,side*.92,-2.14,.13,.48,.17,.29);
+       ball(detail,ink,side*.9,-2.32,.15,.22,.11,.235);
+       ball(detail,ivory,side*.9+.07,-2.42,.24,.065,.04,.06);
+       box(body,coat,side*1.05,-2.04,5.25,1.24,.42,2.9).rotation.y=side*.51;
+     }
+     if(id==='anna')for(let i=0;i<3;i++)box(body,ivory,0,-2.16,2+i*1.1,.35,.3,.34);
+     if(id==='johnson')for(let i=-1;i<=1;i++)box(body,steel,i*.84,3.6,2.6,.39,.45,2.4);
+     if(id==='sofia'){box(body,ink,-1.34,-2.64,2.45,2.14,.7,1.6);ball(body,steel,-1.35,-3,2.5,.57,.45,.57)}
+     if(id==='marco'){box(body,ivory,0,3.99,2.35,.48,.36,1.68);box(body,ivory,0,4,2.35,1.68,.37,.48)}
+   }
+   if(id==='butcher')for(let i=-1;i<=1;i++)box(detail,ink,i*.55,-3.11,-1,.21,.25,.78);
+   if(weapon==='revolver'){ball(hand,steel,0,-1.35,.58,.82,.94,.88);box(hand,steel,0,-3.55,.72,.69,2,.68)}
    const dressing=group(body);
    if(!killer){
      for(const side of [-1,1])box(body,oak,side*1.94,-1.62,3,.52,.45,5.1).rotation.y=side*.16;
@@ -303,23 +331,34 @@ export function makeStage(board,angle,onLost){
      box(dressing,ivory,0,-2.24,3.8,5,.36,1.6).rotation.y=-.44;
      box(dressing,0xb0201e,.35,-2.5,4,1.15,.22,1.2);
    }
-   return {plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   return {detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
+ let slow=0;
  let active=false,state,last=0,raf,prevAngle,size='',visible=true;
  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)start()});
  observer.observe(board);
  const boardNode=document.querySelector('#game');
- const still=()=>document.body.matches('.economy,.still-manor')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const motionPref=matchMedia('(prefers-reduced-motion:reduce)');
+ const still=()=>document.body.matches('.economy,.still-manor')||motionPref.matches;
  function tick(time){
    raf=0;if(!active||!visible||document.hidden||boardNode.classList.contains('hidden'))return;
    start();
    if(time-last<(still()?62:32))return;
+   const interval=time-last;
+   if(!still()&&interval<350&&document.querySelector('#auto21')?.checked){
+     slow=interval>55?Math.min(24,slow+2):Math.max(0,slow-1);
+     if(slow>=24&&!board.classList.contains('lite21')){
+       board.classList.add('lite21');board.dispatchEvent(new Event('quality21'));slow=0;
+     }
+   }else slow=0;
+   const lite=board.classList.contains('lite21');
    last=time;
    const bounds=board.getBoundingClientRect();if(!bounds.width)return;
-   const dim=board.clientWidth+'x'+board.clientHeight;
+   const dim=board.clientWidth+'x'+board.clientHeight+':'+lite;
    if(dim!==size){
-     renderer.setPixelRatio(Math.min(2,Math.max(1.25,devicePixelRatio),2304/board.clientWidth));renderer.setSize(board.clientWidth,board.clientHeight,false);size=dim;
+     renderer.shadowMap.enabled=!lite;
+     renderer.setPixelRatio(Math.min(lite?1:2,Math.max(1.25,devicePixelRatio),2304/board.clientWidth));renderer.setSize(board.clientWidth,board.clientHeight,false);size=dim;
    }
    const tilt=Number(angle.value)*Math.PI/180;
    if(tilt!==prevAngle){
@@ -333,7 +372,14 @@ export function makeStage(board,angle,onLost){
 
    const storm=Math.min(1,state.round/9),flash=now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
    // A scenic silhouette follows a fixed clock, independent of hidden movement.
-   atmosphere(now,storm);
+   atmosphere(lite?0:now,storm);
+   if(lite)rain.visible=dust.visible=false;
+   for(const [i,l] of chandeliers.entries()){
+     const sway=weather.checked&&!still()?Math.sin(now*1.38+i)*(.075+.07*storm):0;
+     l.pivot.rotation.y=sway;l.pivot.rotation.x=sway*.4;
+     l.spill.position.x=l.x-24*sway;l.spill.material.opacity=.32+.04*Math.sin(now*8+i);
+     l.pivot.visible=!lite;
+   }
    const pass=now%35;
    shadow.visible=pass>31&&pass<34;
    shadow.position.x=131+(pass-31)*5;
@@ -385,6 +431,7 @@ export function makeStage(board,angle,onLost){
        f.yaw+=Math.atan2(Math.sin(target-f.yaw),Math.cos(target-f.yaw))*.18;
      }
      f.x=x;f.y=y;spots.push({x,y});
+     f.detail.visible=!lite;
      f.root.visible=b.width>0;f.root.scale.setScalar(scale);f.root.rotation.z=f.yaw;
 
      const jitter=Math.sin(now*6+id.length)*.07;
@@ -403,6 +450,11 @@ export function makeStage(board,angle,onLost){
      const idle={sofia:1.9,anna:2.1,johnson:1.1,william:1.6,marco:1.35,maniac:.76,butcher:1,ghost:.82}[id]||1;
      f.head.rotation.z=Math.sin(now*idle+id.length)*.23+(p.fear||0)*.35*Math.sin(now*4);
      f.head.rotation.x=walking?0:.1*Math.sin(now*idle)+(p.hp===1?.28:0);
+     if(walking&&!isHunter){
+       f.head.rotation.y=Math.cos(beat)*.058;
+       f.body.rotation.z=Math.sin(beat)*({anna:.14,william:.24,johnson:.09,marco:.126,sofia:.17}[id]||.12);
+       f.body.position.z=8+Math.cos(beat*2)*.21;
+     }else{f.head.rotation.y=0;f.body.rotation.z=0;f.body.position.z=8}
      f.body.rotation.y=walking&&p.hp===1?.15*Math.sin(beat):jitter*.35;
      if(f.phantom&&!still()){
        if(walking&&!f.flying)f.takeoff=now;
@@ -505,6 +557,7 @@ export function makeStage(board,angle,onLost){
      w.mesh.material=block?faded:mat(0x70472e);w.cap.material=block?faded:mat(0xbf9055);
    }
    const gate=board.querySelector('.moving-piece[data-gate]')?.dataset.gate;
+   for(const l of chandeliers)if(l.pivot.visible&&spots.some(p=>Math.hypot(p.x-l.x,p.y-l.y)<16))l.pivot.visible=false;
    for(const d of leaves){
      const open=spots.some(p=>Math.hypot(d.x-p.x,d.y-p.y)<13)||gate===d.x+','+d.y;
      d.pivot.rotation.z+=((open?1.5:0)-d.pivot.rotation.z)*(still()?1:open?.46:.14);

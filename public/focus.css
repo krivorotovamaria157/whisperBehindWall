@@ -1,0 +1,61 @@
+.map-caption .map-tools{flex-wrap:wrap}
+@media(max-width:600px){#game .map-caption .map-tools .map-zoom{padding-inline:7px;min-height:38px}}
+#trace21[hidden],#route21[hidden],#watch21[hidden],.weather21[hidden]{display:none!important}
+#route21{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;background:#102725;color:#f6dfa6;border:1px solid #826e45;border-radius:8px;position:sticky;top:3px;z-index:15}
+#route21 output{flex:1 1 11rem;font:600 14px/1.35 system-ui}
+#route21 button{min-height:40px;padding:7px 12px;border:1px solid #c6ad75;color:#ffdf9a;background:#20291f;border-radius:6px}
+#route21 #go21:enabled,#trace21[aria-pressed=true]{background:#e8c67f;color:#17221e}
+#route21 :disabled{opacity:.52}
+.tracking21 .map-room.next21{background:#56ddc32b!important;cursor:crosshair}
+.tracking21 .map-room.next21 .room-name{outline:2px solid #88f7d8}
+.tracking21 .map-room:not(.next21) .room-name{opacity:.68}
+.tracking21 .walk-trail.user21{animation:none;stroke:#ffdc87;stroke-width:4;stroke-dasharray:none;opacity:1;filter:drop-shadow(0 1px 2px black)}
+#watch21{position:absolute;z-index:17;right:9px;bottom:40px;width:min(254px,53%);border:1px solid #957e53;border-radius:10px;padding:10px;background:linear-gradient(120deg,#1d3532fa,#101c1df7);color:#f9e5be;pointer-events:none;box-shadow:0 6px 16px #0007;font:14px/1.4 system-ui}
+#watch21 small,#watch21 b,#watch21 span{display:block}
+#watch21 small,.match21,.pair21 small{color:#8fe3c7;font:600 12px/1.4 system-ui;display:block}
+#watch21 b{font:600 18px/1.4 Georgia,serif;margin:4px 0}
+#watch21 .etch{width:100%;height:64px;color:#edc684}
+#game .pair21{border-color:#7cbd99}.partner21{outline:3px solid #96ffce!important}
+#game .item-card,#game .killer-card{box-shadow:inset 0 0 0 2px #22190e22,inset 0 0 12px #29120a29,0 3px 0 #594730,0 6px 12px #0004}
+#game .item-art,#game .killer-card>.etch{background-blend-mode:normal;filter:contrast(1.09) saturate(.94);border-radius:5px}
+#game .killer-card>.etch{background:radial-gradient(ellipse at center,#ac75333a,transparent 71%),repeating-linear-gradient(123deg,#b68d4c0d 0 1px,transparent 1px 4px);border-block:1px solid #ba94513d}
+#game .item-copy{background-image:repeating-linear-gradient(101deg,#60422208 0 1px,transparent 1px 3px)}
+#game .killer-card:focus-visible,#game .item-card:focus-within{outline:2px solid #f5cb81;outline-offset:1px}
+#local-actions .cost21{font:600 11px/1.4 system-ui;color:#b8e4d7;display:block}
+#local-actions .cost21.loud{color:#ffd26e}
+.weapons17 .rate21{display:block;font:600 13px/1.4 system-ui;margin-top:5px}
+.weapons17 .rate21 meter{width:70px;max-width:45%;margin-right:5px}
+#math17 strong{display:block;color:#ffda8b}
+.weather21{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;border-radius:inherit}
+.weather21:before,.weather21:after{content:'';position:absolute;inset:0;opacity:0}
+[data-haunt=ghost] .weather21:before{background:radial-gradient(ellipse at 42% 65%,transparent 42%,#87def74f);mix-blend-mode:screen}
+[data-haunt=maniac] .weather21:before{background:repeating-linear-gradient(109deg,#05010b55 0 5%,transparent 5% 13%);mask-image:linear-gradient(black,transparent 55%)}
+[data-haunt=butcher] .weather21:before{background:radial-gradient(ellipse,transparent 45%,#da4a155e)}
+.prop21{position:absolute;pointer-events:none;z-index:16;width:clamp(74px,13%,132px);color:#ffe5a0;filter:drop-shadow(0 2px 4px #120801);animation:tool21 1s both}
+.prop21 .etch{width:100%;height:auto;background:radial-gradient(ellipse,#091511cc,transparent 75%)}
+.prop21 b,.prop21 i,.prop21 em{position:absolute;font:bold 29px Georgia;bottom:15%;right:15%}
+.prop21.toolbox b{animation:wheel21 .94s linear both}.prop21.toolbox i{right:1%;font-size:20px;animation:wheel21 .94s linear reverse}
+.prop21.revolver i{background:#fff6c2;box-shadow:0 0 13px 8px #ffbf3e;border-radius:50%;width:9px;height:9px;bottom:60%;right:24%;animation:flash21 1s both}
+.prop21.revolver em{width:5px;height:12px;background:#f9b555;border:1px solid #79501b;animation:shell21 .7s .25s both}
+.prop21.bandage b,.prop21.herb b{color:#92ffbd;animation:lift21 1s both}
+@keyframes lift21{to{translate:0 -32px;opacity:0}}
+@keyframes flash21{0%,24%,42%,100%{opacity:0}30%{opacity:1}}
+@keyframes shell21{0%{translate:-24px -8px;opacity:0}32%{translate:6px -34px;opacity:1}78%{translate:22px 10px;rotate:390deg}100%{translate:29px 5px;rotate:520deg}}
+@keyframes wheel21{to{rotate:220deg}}
+@keyframes tool21{0%{opacity:0;transform:translate(-50%,-55%) scale(.6)}22%,64%{opacity:1;transform:translate(-50%,-98%) scale(1)}100%{opacity:0;transform:translate(-50%,-144%) scale(.9)}}
+@keyframes haunt21{0%,100%{opacity:0}26%,62%{opacity:.87}}
+@keyframes creep21{from{transform:translateX(-20%) scale(1.45)}to{transform:translateX(15%) scale(1.45)}}
+@keyframes impact21{30%,67%{translate:2px 1px}42%,76%{translate:-2px -1px}}
+@keyframes turn21{0%{transform:perspective(700px) rotateY(-100deg) translateY(-12px);opacity:0}55%{opacity:1}100%{transform:perspective(700px) rotateY(0)}}
+@keyframes lunge21{0%,100%{translate:0}42%{translate:-19% 0;scale:1.1}60%{translate:-8% 0}}
+@keyframes recoil21{0%,40%,100%{translate:0}57%{translate:-12% 2%;rotate:-5deg}}
+@media(prefers-reduced-motion:no-preference){
+body:not(.economy,.still-manor):has(#cinema18:checked) #game .just-drawn{animation:turn21 .46s ease-out both}
+body:not(.economy,.still-manor):has(#cinema18:checked) #scene.duel img:last-of-type{animation:lunge21 .72s both}
+body:not(.economy,.still-manor):has(#cinema18:checked) #scene.duel.danger img:first-of-type{animation:recoil21 .72s both}
+.clash21 .weather21:before{animation:haunt21 1.4s both}
+.clash21[data-haunt=maniac] .weather21:before{animation:haunt21 1.55s both,creep21 1.55s both}
+.clash21[data-haunt=butcher] .weather21:before{animation:haunt21 .95s both,impact21 .25s 3}
+.clash21[data-haunt=butcher] .dollhouse{animation:impact21 .24s 2}
+}
+@media(max-width:600px){#watch21{font-size:12px;padding:7px}#watch21 b{font-size:15px}#watch21 .etch{height:42px}#route21 output{flex-basis:100%}}

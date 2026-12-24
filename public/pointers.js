@@ -47,11 +47,13 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const x = fraction((event.clientX - box.left) / box.width);
     const y = fraction((event.clientY - box.top) / box.height);
     const hovered = d.moveTo || event.target.closest('.map-room.reachable')?.dataset.room;
-    const preview = hovered && !state.crossroads && user.role === 'survivor' &&
+    const trace=el.id==='manor-map'&&el.dataset.trace?.split(',');
+    const draft=trace&&hovered&&route21(trace,hovered,3,state.barricades,MANOR.neighbors)||trace;
+    const preview = draft?.length>1 ? draft.at(-1) : hovered && !state.crossroads && user.role === 'survivor' &&
       document.querySelector('#route-list [data-move-to="' + CSS.escape(hovered) + '"]') ? hovered : undefined;
     last = now;
     visible = true;
-    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click, preview, receiver:d.recipient });
+    (click ? socket : socket.volatile).emit('game-pointer', { kind, id, x, y, click, preview, draft, receiver:d.recipient });
   }
   document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') send(e); }, true);
   document.addEventListener('pointerdown', e => { if (e.button === 0) send(e, true); }, true);

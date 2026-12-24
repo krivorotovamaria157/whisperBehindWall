@@ -1669,6 +1669,28 @@ test('Inventory requests can be declined by allies only and cannot spoof a card'
  assert.ok((await emit(a,'map-ping',{reply:packet.id,decline:true})).ok);
  const reply=await result;assert.equal(reply.declined.length,1);assert.deepEqual(reply.confirmed,[]);
 });
+test('Teammate route preview accepts actual detours and rejects invented links',async()=>{
+ const m=await match(2),[a,b]=m.survivors;
+ const point=draft=>new Promise(resolve=>{
+   b.once('game-pointer',resolve);
+   a.emit('game-pointer',{kind:'map',x:.4,y:.3,click:true,preview:'k2',draft});
+ });
+ const route=['k1','k3','k2'];
+ assert.deepEqual((await point(route)).route,route);
+ assert.equal((await point(['k1','z4','k2'])).route,undefined);
+ m.game.barricades.set('k1|k3','monster');
+ assert.equal((await point(route)).route,undefined);
+});
+test('Trading away half a working revolver is reviewed only after the game',async()=>{
+ const m=await match(),h=m.game.players.get('hero-anna');
+ h.inventory=[{uid:'i500',kind:'ammo',name:'Патроны'},{uid:'i501',kind:'revolver',name:'Револьвер'}];
+ const seat=await selectHero(m,h);
+ assert.ok((await emit(seat,'game-action',{type:'exchange',itemId:'i500',targetId:'hero-william'})).ok);
+ assert.equal(h.acted,false);
+ assert.equal(m.game.players.get('hero-william').inventory.at(-1).uid,'i500');
+ assert.ok(m.game.report.events.some(e=>e.review?.kind==='trade'));
+ assert.equal(m.killer.latest.report,undefined);
+});
 test('Postgame route advice uses the board as it was before the move',async()=>{
  const m=await match(1),h=m.game.players.get('hero-anna');
  m.game.keysFound=5;h.position='k2';

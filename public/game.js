@@ -43,7 +43,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if (id !== 'game') { night.clear();studio.clear();focus21.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -95,6 +95,7 @@
 
   // Only react to changes in this player's projection. A fresh snapshot is silent.
   function playChanges(before, next) {
+    sound.combatMix(!!next.pendingAttack&&next.status==='playing');
     if (!before || before.code !== next.code || before.controllerId !== next.controllerId) return;
     if (next.status === 'lobby') {
       if (before.lobbyPlayers.length !== next.lobbyPlayers.length) sound.play('ready');
@@ -146,13 +147,15 @@
       if (cue === 'wound' && delays.has('roar')) delay = Math.max(delay, delays.get('roar') + .8);
       delays.set(cue, delay);
       // Only spatialize a source present in this team's state.
-      const actor = next.players.find(p => p.id === next.log.find(e => e.actorId && !previousIds.has(e.id))?.actorId);
+      const source=next.log.find(e=>e.sound===cue&&!previousIds.has(e.id));
+      const actor=next.players.find(p=>p.id===source?.actorId);
       const noise = next.noises.find(n => !before.noises.some(old => old.id === n.id));
       const origin = cue === 'noise' ? noise?.roomId :
         ['victory','defeat','round','level','plan','radio','countdown'].includes(cue) ? null :
-        next.movement?.route.at(-1) || actor?.position || (next.phase === 'monster' ? next.killerPosition : null);
-      const pan = origin ? (roomById(origin).x - .5) * 1.65 : 0;
+        source?.room || actor?.position || next.movement?.route.at(-1) || (next.phase === 'monster'||['gunshot','defend','dice','steel'].includes(cue) ? next.killerPosition : null);
       const ear=me()?.position;
+      const relative=ear&&$('#game').classList.contains('use-space');
+      const pan=origin?(roomById(origin).x-(relative?roomById(ear).x:.5))*1.65:0;
       const path=ear&&origin?movePath(ear,origin,15,true):[];
       const walls=path.filter((r,i)=>i&&next.barricades.includes(edgeId(path[i-1],r))).length;
       const spatial=ear&&origin&&$('#game').classList.contains('use-space')?{steps:Math.max(0,path.length-1),walls,room:origin}:null;
@@ -1744,7 +1747,7 @@
     edition.update(before,next);
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
-    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);
+    roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -1919,7 +1922,7 @@
   const companion = window.installCompanion({socket,emit,getState:()=>state,me,isMonster,roomById,esc,toast,doAction,movePath,turnHint,canAct,sound});
   const director=window.installDirector({getState:()=>state,me,isMonster,esc,roomById,sound,character});
   const expansion=window.installExpansion({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,walkFrames,sound});
-  const edition=window.installEdition({socket,emit,getState:()=>state,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending:()=>pendingAction});
+  const edition=window.installEdition({actionNoise,itemNoise,socket,emit,getState:()=>state,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending:()=>pendingAction});
   const updateTable = window.installTable({ socket, getState: () => state, roomById, isMonster, me, movePath, drawPath, turnToken, toast, sound, itemNoise, actionNoise });
   const updatePlay=window.installPlay({socket,emit,getState:()=>state,me,isMonster,esc,roomById,toast,sound,canAct,pending:()=>pendingAction,locateRoom,movePath,actionNoise});
   const updateCast=window.installCast({roomById,sound});
@@ -1928,6 +1931,7 @@
   const night=window.installNight({socket,getState:()=>state,me,isMonster,roomById,esc,itemNoise,movePath,walkFrames,locateRoom});
   const journal=window.installJournal({getState:()=>state,me,isMonster,esc,roomById,toast,doAction,sessionKey,emit,pending:()=>pendingAction,cancelTarget,canAct,socket});
   const studio=window.installStudio({getState:()=>state,me,isMonster,esc,roomById,itemNoise,actionNoise,movePath,pending:()=>pendingAction,sound});
+  const focus21=window.installFocus21({socket,me,getState:()=>state,isMonster,drawPath,canAct,pending:()=>pendingAction,doAction,roomById,esc,toast});
   const updateScenes = window.installScenes({ getState: () => state, esc, character, roomById, cardFace, walkFrames, sound });
   window.installGamePointers(socket, () => state, () =>
     ['vanish', 'fatal', 'threat', 'stalk'].includes(state.hand?.find(card => card.uid === pendingAction?.cardId)?.kind), drawPath);

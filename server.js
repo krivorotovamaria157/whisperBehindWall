@@ -501,7 +501,11 @@ function sharePointer(socket, data) {
   }
   if (!hunter && !game.crossroads && ['map','room'].includes(kind) && roomIds.has(data.preview) && game.phase === 'survivors') {
     const hero = game.players.get(player.activeHeroId);
-    if (hero && !hero.acted) pointer.route = pathBetween(game, hero.position, data.preview, hero.character === 'william' ? 3 : 2);
+    if (hero && !hero.acted){
+      const max=hero.character==='william'?3:2;
+      if(allowedPath(game,hero,data.draft,data.preview,max))pointer.route=data.draft;
+      else if(!data.draft)pointer.route=pathBetween(game,hero.position,data.preview,max);
+    }
   }
   for (const user of game.users.values()) {
     if (user !== player && user.connected && user.role === 'survivor')
@@ -543,6 +547,11 @@ function endGame(game, winner, reason) {
   game.pendingAmulet = null;
   game.pendingAttack = null; game.pendingRevealTarget = null;
   addLog(game, reason, winner === 'survivors' ? 'good' : 'danger');
+}
+function allowedPath(game,hero,route,to,limit){
+  return Array.isArray(route)&&route.length>0&&route.length<=limit+1&&route[0]===hero.position&&
+    route.at(-1)===to&&new Set(route).size===route.length&&
+    route.every((id,i)=>roomIds.has(id)&&(!i||neighbors[route[i-1]].includes(id)&&!game.barricades.has(edgeId(route[i-1],id))));
 }
 function pathBetween(game, start, destination, limit, ignoreBarricades = false) {
   if (!roomIds.has(destination)) return null;
@@ -1016,15 +1025,13 @@ function handleSurvivorAction(game, player, data, callback) {
   if (type === 'move') {
     const limit = player.character === 'william' ? 3 : 2;
     const route = data.route===undefined ? pathBetween(game, player.position, data.roomId, limit) : data.route;
-    if(data.route!==undefined && (!Array.isArray(route)||route.length>limit+1||route[0]!==player.position||
-        route.at(-1)!==data.roomId||new Set(route).size!==route.length||
-        route.some((id,i)=>!roomIds.has(id)||i&&(!neighbors[route[i-1]].includes(id)||game.barricades.has(edgeId(route[i-1],id))))))
+    if(data.route!==undefined&&!allowedPath(game,player,route,data.roomId,limit))
       return fail(callback,'Маршрут недоступен. Проверьте двери и баррикады.');
     if (!route || route.length < 1 || route.length > limit + 1) return fail(callback, `Можно пройти только 0–${limit} доступные локации.`);
     if (route.length === 1 && player.character !== 'william') return fail(callback, 'Выберите другую локацию.');
     movePiece(game, player, route);
     if (player.character === 'william' && route.length === 4) makeNoise(game, player.position, player);
-    return completeSurvivorAction(game, player, callback, `${roomName(player.position)}.${route.length === 4 ? ' Третий шаг создал шум.' : ' Перемещение не создало шум.'}`);
+    return completeSurvivorAction(game, player, callback, `${roomName(player.position)}.${route.length === 4 && !game.flare ? ' Третий шаг создал шум.' : ' Перемещение не создало шум.'}`);
   }
   if (type === 'clear-fear') {
     if (!player.fear) return fail(callback, 'У вас нет жетонов страха.');
@@ -1693,10 +1700,30 @@ function decisionNote(game,h,d){
      return note('defense',best.name+' давал больше защиты. Разница +'+(best.defense-(used?.defense||0))+' при том же броске.');
  }
  if(game.phase!=='survivors')return;
+ if(d.type==='exchange'){
+   const item=h.inventory.find(v=>v.uid===d.itemId);
+   const target=alive(game).find(v=>v.id===d.targetId);
+   if(item&&target){
+     const offers=k=>target.inventory.some(c=>c.kind===k);
+     const pair=item.kind==='ammo'?'revolver':item.kind==='revolver'?'ammo':null;
+     if(pair&&has(pair)&&!offers(pair)&&h.inventory.filter(c=>c.kind===item.kind).length===1)
+       return note('trade','Передача разделила револьвер и патроны. Сохранить +4 можно было, оставив обе карты у одного героя.');
+     if(item.kind==='lantern'&&h.character==='sofia'&&passageExits[h.position]?.length)
+       return note('trade','Перед передачей фонаря София могла воспользоваться тайным проходом без основного действия. Тогда для обмена потребовалась бы новая встреча.');
+     if(item.kind==='toolbox'&&h.character==='johnson'&&game.radio.progress<3&&!game.radio.complete)
+       return note('trade','Ящик у Джонсона даёт три шестерёнки вместо двух. Альтернатива — оставить ящик инженеру.');
+   }
+ }
  if(d.type==='finish-free'){
    if(has('sedative')&&h.fear)return note('ability','Можно было снять страх транквилизатором до конца хода.');
    if(h.character==='sofia'&&has('lantern')&&passageExits[h.position]?.length)
      return note('ability','София с фонарём могла пройти в '+roomName(passageExits[h.position][0])+' дополнительным действием.');
+   if(!game.crossroads){
+     const ally=alive(game).find(a=>a!==h&&a.position===h.position&&a.inventory.length<maxSlots(a)&&
+       (has('ammo')&&!has('revolver')&&a.inventory.some(i=>i.kind==='revolver')||
+        has('revolver')&&!has('ammo')&&a.inventory.some(i=>i.kind==='ammo')));
+     if(ally)return note('trade','В этой комнате '+characterName(ally)+' мог получить комплект для защиты +4. Передача не требует основного действия.');
+   }
    if(has('adrenaline')&&neighbors[h.position].some(id=>!game.barricades.has(edgeId(h.position,id))))
      return note('ability','Оставался дополнительный переход с адреналином. Сохранить карту тоже можно.');
  }
@@ -1709,6 +1736,10 @@ function decisionNote(game,h,d){
      const path=choices.sort((a,b)=>a.length-b.length)[0];
      if(path.length>1)return note('route','До выхода можно было дойти за этот ход. '+path.map(roomName).join(' → ')+'. Условия проверяются в начале раунда.'+(game.crossroads?'':' Для побега нужна вся команда.'));
    }
+ }
+ if(h.character==='william'&&d.route?.length===4&&!game.flare){
+   const quiet=pathBetween(game,h.position,d.roomId,2);
+   if(quiet)return note('route','До той же цели был тихий путь без третьего шага. '+quiet.map(roomName).join(' → ')+'.');
  }
  if(h.character==='sofia'&&passageExits[h.position]?.includes(d.roomId)&&has('lantern'))
    return note('ability','Тайный ход с фонарём позволял Софии сохранить основное действие.');

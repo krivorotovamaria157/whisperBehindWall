@@ -1,5 +1,5 @@
 'use strict';
-window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending}){
+window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMonster,me,esc,roomById,toast,sessionKey,sound,walkFrames,pending}){
  const $=sel=>document.querySelector(sel);
  const board=$('#manor-map'),view=$('#map-viewport'),actions=$('#actions');
  const roomName=id=>roomById(id).code+' · '+roomById(id).name;
@@ -140,6 +140,16 @@ window.installEdition=function({socket,emit,getState,isMonster,me,esc,roomById,t
      });
      const action=menu.lastElementChild;
      action.className=item?'tool18':'act18';
+     const type=node.dataset.action||'';
+     const noise=node.dataset.give?'':item?itemNoise(item):actionNoise(type);
+     const cost=node.dataset.give?'Передача · доп.':item?item.action==='free'?'Дополнительное':'Основное':
+       isMonster()?['move','search'].includes(type)?'1 действие':'':type==='secret-step'&&p.character==='sofia'&&p.inventory.some(c=>c.kind==='lantern')?'Дополнительное':
+       ['move','search','repair','unbarricade','clear-fear','secret-step'].includes(type)?'Основное':'';
+     if(cost||noise){
+       const meta=document.createElement('small');meta.className='cost21'+(noise?' loud':'');
+       meta.textContent=[cost,noise?'▲ '+noise:cost&&!isMonster()?'Тихо':''].filter(Boolean).join(' · ');
+       action.append(meta);
+     }
      if(node.querySelector('svg'))action.prepend(node.querySelector('svg').cloneNode(true));
      if(node.querySelector('small')){
        const hint=document.createElement('small');hint.textContent=node.querySelector('small').textContent;action.append(hint);

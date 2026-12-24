@@ -54,8 +54,8 @@ window.installManor = function({getState,roomById,sound,isMonster,me}) {
       String(Math.min(3,fear+Number(hero.hp===1))) : '0';
     if ($('#game').dataset.stress!=='0') pulse=setInterval(()=>{
       if (!document.hidden && $('#stress-pref').checked && !$('#game').classList.contains('hidden') && !reduce())
-        sound.play(fear>=2?'breath':'heartbeat');
-    },fear>=2?5400:7800);
+        sound.play(hero.hp===1?'heartbeat':fear>=2?'breath':'heartbeat');
+    },hero.hp===1?4600:fear>=2?5400:7800);
     if (s.status!=='playing') return;
     const radio=$('.transmitter');
     radio.hidden=s.radio.progress===null;

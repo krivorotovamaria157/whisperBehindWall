@@ -602,6 +602,8 @@ async function phase(page, text) {
   await survivor.click('#arena-open');
   await survivor.waitForSelector('#arena17[open]');
   assert.match(await survivor.innerText('#math17'),/шанс защиты/);
+  assert.match(await survivor.innerText('#math17 strong'),/0 из 9 исходов/);
+  assert.equal(await survivor.locator('#arena17 .rate21 meter').count(),await survivor.locator('#arena17 .weapons17 button').count());
   await survivor.click('#roll17');
   await survivor.waitForSelector('#scene.duel:not([hidden])');
   assert.equal(await survivor.locator('.faceoff.impact .actor').count(),2);
