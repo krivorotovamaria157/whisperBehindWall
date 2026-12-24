@@ -12,7 +12,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
   }
   settings();
   speed.onchange = () => { localStorage.setItem('whisper-scenes', speed.value); settings(); };
-  $('#skip-scene').onclick = closeScene;
+  $('#skip-scene').onclick = ()=>{closeScene();document.querySelectorAll('.faceoff.impact').forEach(n=>n.remove())};
   const face = actor => actor ? '<img alt="" src="/assets/official/' + character(actor).portrait + '.webp">' : '';
   const hero = (s,id) => s.players.find(p => p.id === id);
   const killer = s => s.players.find(p => p.role === 'monster');
@@ -226,6 +226,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     const locate = id => { const r = roomById(id); return [r.x*413,r.y*320]; };
     let currentFrame;
     const snapshots = events.map(e => currentFrame = e.snapshot || currentFrame);
+    let focus38;
     function frame() {
       const event = events[slider.valueAsNumber-1], n = event?.step || 0;
       const side=$('#side25').value, mode=side==='monster', full=side==='all';
@@ -285,12 +286,14 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
           const points=trace36.map(([u,v])=>(u-x-offset)+' '+(v-y));points[points.length-1]='0 0';
           anim='<animateTransform attributeName="transform" type="translate" additive="sum" values="'+points.join(';')+'" dur="'+(1.7/Number($('#film-rate').value))+'s" calcMode="paced"/>';
         }
-        return '<g transform="translate(' + (x+offset) + ' ' + y + ')">'+anim+'<circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
+        return '<g data-actor38="'+esc(a.id)+'" transform="translate(' + (x+offset) + ' ' + y + ')">'+anim+'<circle r="11" fill="' + (a.id === 'killer' ? '#a92f20' : '#17352c') +
           '" stroke="' + (actor === a ? '#ffdb78' : '#eee4cd') + '" stroke-width="2"/><text y="4" text-anchor="middle" fill="white" font-size="12">' + esc(a.id === 'killer' ? '†' : status?.hp === 0 ? '×' : a.name[0]) + '</text></g>';
       }).join('');
+      focus38?.();
     }
     function stop() { clearInterval(replayTimer); replayTimer = null; play.textContent = 'Повтор'; }
     const seek25=i=>{stop();slider.value=i;frame()};
+    focus38=window.replay38(report,seek25,s);
     $('#round36').onchange=e=>seek25(+e.target.value);
     $('#find36').onclick=()=>seek25((loot.find(v=>v.step>slider.valueAsNumber)||loot[0]).step);
     $('#prev25').onclick=()=>seek25(slider.valueAsNumber-1);

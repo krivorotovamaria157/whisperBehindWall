@@ -78,6 +78,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    '<nav>'+[[isMonster()?'hunt':'route',isMonster()?'Охота':'Маршрут'],...(!isMonster()?[['bag','Рюкзаки']]:[]),['options','Настройки']].map(([key,label])=>'<button data-tab="'+key+'" aria-pressed="'+(page===key)+'">'+label+'</button>').join('')+'</nav>'+html;
    pane.querySelector('[data-close]').onclick=hide;
    pane.querySelectorAll('[data-tab]').forEach(n=>n.onclick=()=>open(n.dataset.tab));
+   window.tools38(pane);
    if(!pane.open)pane.showModal();
  }
  pane.addEventListener('close',()=>{mode='';route=[];selectedItem=''});
@@ -174,7 +175,7 @@ if(typeof window!=='undefined')window.installTactics=({getState,me,isMonster,esc
    '<label><input id="warn35" type="checkbox" '+($('#guard29').checked?'checked':'')+'> Предупреждать о потере предметов и возможности побега</label>'+
    '<label><input id="clips35" type="checkbox" '+(localStorage.getItem('clips35')!=='0'?'checked':'')+'> Показывать важные события</label>'+
    '<p><button id="camera35">Камера и командные отметки</button><button id="layout35">'+(game.classList.contains('screen33')?'Все панели':'Весь экран')+'</button><button id="leave35">Покинуть игру</button></p>');
-   window.options37(pane);
+   window.options37(pane);window.settings38(pane);
    for(const n of pane.querySelectorAll('[data-volume]'))n.oninput=()=>{
      const src=$('#'+n.dataset.volume);src.value=n.value;src.dispatchEvent(new Event('input',{bubbles:true}));
      n.nextElementSibling.textContent=n.value+'%';

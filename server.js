@@ -1683,6 +1683,7 @@ io.on('connection', socket => {
     io.to(target.id).emit('crew-reminder');
     if(typeof ack==='function')ack({ok:true});
   });
+  require('./briefing')(socket,{locate,io,roomIds,neighbors,fail});
   socket.on('team-signal', (data, ack) => {
     const { game, player } = locate(socket);
     const path = data?.path;
@@ -2343,8 +2344,8 @@ function setupModes(socket) {
   });
 }
 
-function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroads=false}={}) {
-  const a=botSeat('survivor',level),k=botSeat('monster',level,hunter);
+function simulate({hunter='ghost',level=2,huntLevel=level,team,plans=false,difficulty=0,crossroads=false}={}) {
+  const a=botSeat('survivor',level),k=botSeat('monster',huntLevel,hunter);
   const game=newGame('SIM0',a);
   Object.assign(game,{simulation:true,study35:true,plans,difficulty,crossroads});
   game.users.set(k.id,k);
@@ -2354,10 +2355,19 @@ function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroa
   for(const u of game.users.values())u.ready=true;
   let r;
   startMatch(game,a,v=>r=v);
-  while(r?.ok&&game.status==='playing'&&game.round<=120&&(game.botSteps||0)<3000)r=botStep(game);
+  let opportunity=false,checked=0;
+  while(r?.ok&&game.status==='playing'&&game.round<=120&&(game.botSteps||0)<3000){
+    if(game.phase==='monster'&&checked!==game.round){
+      checked=game.round;
+      const people=alive(game);
+      opportunity||=crossroads?people.some(p=>p.keys>=3&&(p.position===entrance||p.position===secret&&p.inventory.some(c=>c.kind==='map'))):
+        !!(game.keysFound>=5&&people.length&&(people.every(p=>p.position===entrance)||people.every(p=>p.position===secret)&&people.some(p=>p.inventory.some(c=>c.kind==='map'))));
+    }
+    r=botStep(game);
+  }
   const keysReady=crossroads?survivors(game).some(p=>p.keys>=3):game.keysFound>=5;
   return {winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
-    finds:game.finds||[],keysReady,radioReady:game.radio.complete,
+    finds:game.finds||[],opportunity,keysReady,radioReady:game.radio.complete,
     declined:game.finds?.some(f=>f.kind==='map'&&!f.kept),
     neverOffered:!game.finds?.some(f=>f.kind==='map'),
     wonWithKeys:keysReady&&game.winner==='survivors',wonAfterRadio:game.radio.complete&&game.winner==='survivors',

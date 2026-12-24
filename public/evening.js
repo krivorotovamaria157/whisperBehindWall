@@ -65,7 +65,7 @@ if(typeof window!=='undefined')window.installEvening=({getState,me,esc,isMonster
  document.addEventListener('keydown',e=>{if(e.key==='Escape')skip36()});
  function closeup(id,label,time=1700){
    if(mode36()==='tactical')return;
-   if(!motion()||!options.lens||!id||getState()?.paused||!board.classList.contains('volume'))return;
+   if(['personal','free'].includes(board.dataset.view38)||!motion()||!options.lens||!id||getState()?.paused||!board.classList.contains('volume'))return;
    clearTimeout(focusId);cap.textContent=label;
    board.dispatchEvent(new CustomEvent('portrait34',{detail:{id,level:mode36()==='film'?3:options.lens,time}}));
    focusId=setTimeout(()=>cinema.hidden=true,time);

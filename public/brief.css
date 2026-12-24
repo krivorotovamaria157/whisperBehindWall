@@ -1,0 +1,61 @@
+#brief38{width:min(720px,95vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;color:#f6e8cd;background:radial-gradient(ellipse at 30% 0,#223630,#101918 75%);border:1px solid #ad8b59;border-radius:12px;box-shadow:0 20px 70px #000b;padding:0 18px 18px;font:15px/1.45 system-ui}
+#brief38::backdrop{background:#030908aa}
+#brief38 header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;font:23px Georgia,serif;color:#f3d097;padding:10px 0;background:#1a2a25;z-index:2}
+#brief38 section{margin:8px 0;border:1px solid #8e81584a;border-left:3px solid #dfb86e;padding:10px;background:#0a141384;border-radius:7px}
+#brief38 p{margin:6px 0;color:#d9ddcc}
+#brief38 :is(a,small,output),#trace38{color:#f1ce86;font-size:14px}
+#brief38 :is(button,select),#director38 :is(button,select){min-height:36px;width:auto;max-width:100%;margin:3px;padding:5px 10px;font-size:14px}
+#brief38 select,#director38 select{background:#182521;color:#f8eccf;border:1px solid #968052}
+#brief38 #send38{background:#e2bf7c;color:#16140f}
+#director38{display:flex;align-items:center;flex-wrap:wrap;margin:6px 0}#trace38{width:100%;padding:5px}
+#badge38{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:81;background:#203829;color:#f9dd91;max-width:76vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:32px;padding:4px 10px;box-shadow:0 2px 9px #0008}
+#tactics35 nav{flex-wrap:wrap}
+#view38{position:fixed;top:65px;right:12px;z-index:77;width:min(34vw,480px);margin:0;border-radius:10px;box-shadow:0 10px 34px #000a;background:radial-gradient(ellipse,#38372b,#0d1817);border:1px solid #cbad78;overflow:hidden}
+#view38.free{width:min(56vw,72vh,850px)}
+#view38.personal{pointer-events:none}
+#view38.compact38{width:min(28vw,250px)}
+#shrink38{pointer-events:auto;position:absolute;right:43px;top:5px;min-height:30px;padding:3px 11px;background:#0d171ce3}
+#pile38[data-role="ghost"] #face38{background:radial-gradient(ellipse,#366075,#0a1922);box-shadow:0 0 25px #90d9ff7d}
+#pile38[data-role="butcher"] #face38{background:linear-gradient(120deg,#594739,#31241e);outline:2px solid #ca9165;outline-offset:-6px}
+#pile38[data-role="maniac"] #face38{background:repeating-linear-gradient(130deg,#6e1d18 0 3px,#531612 3px 11px)}
+#lens38{width:100%;height:auto;display:block;touch-action:none}
+.free #lens38{cursor:grab}.free #lens38:active{cursor:grabbing}
+#caption38{color:#ffe8b6;padding:6px;text-align:center;background:#101917;font:13px system-ui}
+#closeLens38{pointer-events:auto;position:absolute;right:5px;top:5px;min-height:30px;padding:3px 11px;background:#0d171ce3}
+#pile38{position:fixed;z-index:85;pointer-events:none;top:25%;left:calc(50% - 65px);width:130px;min-height:156px;box-sizing:border-box;display:grid;place-content:center;color:#fff4d8;background:radial-gradient(ellipse at 40% 15%,#44685d,#101e1c);border:4px double #d5b276;border-radius:10px;box-shadow:-2px 2px #c7b999,-4px 4px #473427,-6px 6px #b19d7f,0 12px 26px #000b;text-align:center;font:bold 17px Georgia;padding:8px}
+#pile38{transform-style:preserve-3d}
+#pile38.hunt #face38{background:radial-gradient(ellipse,#813e32,#241417)}
+#pile38.gear #face38{background:radial-gradient(ellipse,#795737,#28201a)}
+#game.cards38 .killer-card,#game.cards38 .action-btn{transform-style:preserve-3d}
+#game.cards38 :is(.killer-card,.action-btn):enabled:hover{background-image:linear-gradient(112deg,transparent 0%,#ffe8a722 var(--light38,50%),transparent 100%)}
+#face38,#back38{backface-visibility:hidden;border-radius:8px;display:grid;align-content:center;position:absolute;inset:0;padding:5px}
+#back38{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#141c22a6 0 2px,transparent 2px 6px),radial-gradient(ellipse,#836038,#281e1a);font-size:52px;color:#edca86;outline:1px solid #d5b276;outline-offset:-6px}
+#pile38.gear #back38{background-color:#6e5334}
+#pile38.hunt #back38{background:repeating-radial-gradient(ellipse,#67261b 0 3px,#431b1c 3px 6px)}
+#brief38 :is(button,select){background-color:#213930;color:#ffdf9f;border:1px solid #8e7854;border-radius:5px}
+#brief38 button:disabled{opacity:.42}
+#brief38 button:hover:enabled{background-color:#355244}
+#brief38 .zoom24{margin:8px auto;max-height:210px;overflow:auto;text-align:center}
+#face38:before{content:'⚿';font-size:36px;color:#edcc8f;padding-bottom:14px}
+#pile38.gear{background:radial-gradient(ellipse,#795737,#28201a)}
+#pile38.gear #face38:before{content:'⚙'}
+#pile38.hunt{background:radial-gradient(ellipse,#813e32,#241417)}
+#pile38.hunt #face38:before{content:'†'}
+#pile38[hidden],#view38[hidden],#badge38[hidden]{display:none!important}
+#game.cards38 :is(.killer-card,.action-btn,.item-card,.palmCard24){transition:rotate .16s ease,filter .16s ease,box-shadow .16s ease;box-shadow:0 2px #a38a5e,0 3px #241b13,0 6px 12px #0005}
+#game.cards38 :is(.killer-card,.action-btn,.item-card,.palmCard24):hover{filter:brightness(1.09);box-shadow:inset 0 2px #ffe2a553,inset 0 -7px 17px #e6c89118,0 4px #ba9a66,0 9px 16px #0009}
+#game.cards38 :is(.killer-card,.action-btn,.item-card,.palmCard24):hover:after{background-image:linear-gradient(112deg,transparent 5%,#fff5cd26 var(--light38,50%),transparent 90%)}
+#game[data-hunt38=ghost]{--hunt38:#a5e9fb;--depth38:#132d3b}
+#game[data-hunt38=maniac]{--hunt38:#fe9379;--depth38:#421719}
+#game[data-hunt38=butcher]{--hunt38:#efc599;--depth38:#3c2920}
+#game[data-hunt38]:not([data-hunt38=""]) :is(#top33,#foot33,.killer-card,.palmCard24){background-color:var(--depth38);border-color:var(--hunt38);box-shadow:inset 0 -8px 28px var(--depth38);color:var(--hunt38)}
+#game[data-hunt38]:not([data-hunt38=""]) #phase-title{color:var(--hunt38)}
+#game.cards38[data-hunt38=ghost] .killer-card:hover{filter:drop-shadow(0 0 6px #8cddea)}
+#game.cards38[data-hunt38=maniac] .killer-card:hover{rotate:-2deg}
+#game.cards38[data-hunt38=butcher] .killer-card:hover{box-shadow:inset 0 0 0 3px #947759,0 5px 0 #442d1f}
+#manor-map .dollhouse{box-shadow:inset 0 0 40px rgb(135 28 9 / var(--dread38,0))}
+#manor-map.unlock38 [data-room=k1],#manor-map.garden38 [data-room=z5]{outline:2px solid #ffd47c;outline-offset:3px}
+#manor-map.rescue38{animation:rescue38 3.8s ease-in-out infinite}
+@keyframes rescue38{0%,100%{box-shadow:-9px 0 23px #9dcaff48}50%{box-shadow:10px 0 25px #ff887143}}
+@media(max-width:700px){#view38.free{width:min(91vw,54vh)}#view38.personal{width:47vw}#caption38{font-size:11px}#brief38{padding:0 10px 14px}#brief38 section{padding:6px}}
+@media(prefers-reduced-motion:reduce){#manor-map.rescue38{animation:none}}

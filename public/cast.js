@@ -45,7 +45,7 @@
    }
    if(turns.length)actor.animate([...turns,{...turns.at(-1),offset:1}],{duration:walk.duration,delay:160,fill:'both'});
    const board=document.querySelector('#manor-map');
-   for(let i=1;i<walk.points.length;i+=2){
+   for(const {gate:i} of walk.frames.filter(f=>f.gate)){
      const [a,b]=walk.points[i],door=Object.values(MANOR.doorMarks).find(d=>d[0]===a&&d[1]===b);
      if(!door)continue;
      const n=document.createElement('i');n.className='oak-door';n.setAttribute('aria-hidden','true');
@@ -108,7 +108,9 @@
      const weapon=combat&&combat.used?.join(' ');
      const prop=weapon&&(/револьвер/i.test(weapon)?'gun':/меч/i.test(weapon)?'blade':/топор/i.test(weapon)?'hammer':'shield');
      const shot=place(roomById(site),'faceoff '+(combat?'impact':'approach'),rig(target.character,combat&&!combat.defended?'hurt':'guard',prop||'shield')+rig(s.killerCharacter,combat?'strike':'ready'));
-     show(shot,1550);
+     // Keep the map impact aligned with the chosen combat speed.
+     if(combat)board.querySelectorAll('.faceoff:not(:last-child)').forEach(n=>{if(n!==shot)n.remove()});
+     show(shot,combat?({film:4050,normal:2600,fast:1700}[$('#scene-speed').value]||1550):1550);
    };
  };
 })();

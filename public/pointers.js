@@ -18,7 +18,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const state = getState();
     if (!socket.connected || state?.status !== 'playing') return;
     const user = state.lobbyPlayers.find(p => p.id === state.controllerId);
-    if (!user?.pointing || !event.target.closest('#game') || event.target.closest('textarea,input,dialog,#deduction-panel')) return hide();
+    if (localStorage.getItem("cursors38")==="0" || !user?.pointing || !event.target.closest('#game') || event.target.closest('textarea,input,dialog,#deduction-panel')) return hide();
     const now = performance.now();
     if (!click && now - last < 55) {
       trailing = setTimeout(() => send(event), 56 - (now - last));
@@ -91,7 +91,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     node.classList.toggle('above', anchored && py > innerHeight - 52);
     const item = kind === 'item' && getState().players.flatMap(p => p.inventory || []).find(c => c.uid === id);
     const label = item ? item.name : kind === 'action' && Object.hasOwn(actions, id) ? actions[id] : labels[kind];
-    node.lastElementChild.textContent = name + (fallback || item ? ' · ' + label : '');
+    node.lastElementChild.textContent = name + (fallback || item || kind==='action' ? ' · ' + label : '');
     // Keep the tip on the target while fitting the name inside narrow viewports.
     const tag = node.lastElementChild;
     const width = tag.offsetWidth;
@@ -110,6 +110,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       node.className = 'remote-pointer ' + user.role;
       node.setAttribute('aria-hidden', 'true');
       node.innerHTML = '<svg width="21" height="25" viewBox="0 0 21 25"><path d="M1 1L19 14 11 15 6 23Z" stroke="#131714" stroke-width="1.5" fill="currentColor"/></svg><span></span>';
+      if(user.role==='survivor')node.style.color=['#ffe19b','#8cf3cf','#aebaff'][state.lobbyPlayers.filter(p=>p.role==='survivor').indexOf(user)%3];
       document.body.append(node);
       const occupied = new Set([...markers.values()].map(m => m.slot));
       let slot = 0;
@@ -138,6 +139,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
       setTimeout(() => ring.remove(), 480);
     }
   });
+  window.addEventListener('cursors38',()=>markers.forEach((_,id)=>remove(id)));
   const refresh = () => markers.forEach(place);
   window.addEventListener('scroll', refresh, true);
   window.addEventListener('resize', refresh);

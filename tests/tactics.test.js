@@ -56,10 +56,10 @@ test('Planning pairs reserve both cards before spending the rest',()=>{
 });
 test('Simulation report reconciles every team and bot level',()=>{
  const data=require('../public/balance.json'),all=data['Все'];
- assert.equal(all.n,200000);
+ assert.equal(all.n,500000);
  const teams=Object.keys(data).filter(k=>k.includes(' / '));
  assert.equal(teams.length,10);
- for(const keys of [teams,['Боты 1','Боты 2','Боты 3'],['ghost','maniac','butcher']])
+ for(const keys of [teams,Object.keys(data).filter(k=>/^В\d У\d$/.test(k)),['Охотник 1','Охотник 2','Охотник 3'],['Боты 1','Боты 2','Боты 3'],['ghost','maniac','butcher']])
    assert.equal(keys.reduce((n,k)=>n+data[k].n,0),all.n);
  for(const g of Object.values(data)){
    assert.equal(g.stalled,0);

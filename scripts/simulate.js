@@ -11,12 +11,13 @@ for(const hunter of ['ghost','butcher','maniac'])
 for(const team of teams)
 for(let difficulty=0;difficulty<=4;difficulty++)
 for(let flags=0;flags<4;flags++)
+for(let huntLevel=1;huntLevel<=3;huntLevel++)
 for(let level=1;level<=3;level++){
  const plans=!!(flags&1),crossroads=!!(flags&2);
- cases.push({hunter,team,plans,difficulty,crossroads,level,flags});
+ cases.push({huntLevel,hunter,team,plans,difficulty,crossroads,level,flags});
 }
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
-const count=200000, workers=5;
+const count=500000, workers=5;
 const items={};
 if(isMainThread){
  Promise.all(Array.from({length:workers},(_,i)=>new Promise((resolve,reject)=>{
@@ -55,7 +56,7 @@ for(let i=workerData;i<count;i+=workers){
      a.shown++;if(item.kept){a.taken++;if(item.used)a.used++;if(r.winner==='survivors')a.won++}
    }
  }
- for(const key of ['Все',hunter,...team,team.join(' / '),'Навыки '+difficulty,'Боты '+level,['Классика','Планы','На распутье','Оба варианта'][flags]]){
+ for(const key of ['Все',hunter,...team,team.join(' / '),'Навыки '+difficulty,'Боты '+level,'Охотник '+opts.huntLevel,'В'+level+' У'+opts.huntLevel,['Классика','Планы','На распутье','Оба варианта'][flags]]){
   const g=groups[key]??={n:0,hall:0,garden:0,radio:0,offered:0,empty:0,lossAfterEmpty:0,monster:0,survivors:0,shared:0,rounds:0,steps:0,map:0,escapes:0,stalled:0,plans:0,rewards:0};
   g.n++;g.capped=(g.capped||0)+stopped;
   if(r.error){g.stalled++;continue;}
@@ -63,6 +64,8 @@ for(let i=workerData;i<count;i+=workers){
   for(const field of ['hall','garden','radio','offered'])if(r[field])g[field]++;
   for(const name of ['keysReady','radioReady','declined','wonWithKeys','wonAfterRadio','neverOffered'])
     g[name]=(g[name]||0)+Number(!!r[name]);
+  g.atGate=(g.atGate||0)+Number(r.opportunity);
+  g.missedGate=(g.missedGate||0)+Number(r.opportunity&&!r.hall&&!r.garden);
   if(r.exhausted){g.empty++;if(r.winner==='monster')g.lossAfterEmpty++}
   if(r.escaped||r.hall||r.garden)g.escapes++;
   if(r.plan)g.rewards++;
