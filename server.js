@@ -1631,9 +1631,21 @@ io.on('connection', socket => {
       return fail(ack,'Проверьте героя и маршрут.');
     if(Date.now()<(socket.data.sketchAt||0))return fail(ack,'Подождите секунду.');
     socket.data.sketchAt=Date.now()+850;
-    const message={round:game.round,sender:player.name,hero:data.hero,path:data.path,task:data.task,
+    const revision=token().slice(0,12);
+    game.draft29={revision,round:game.round};
+    const message={revision,round:game.round,sender:player.name,hero:data.hero,path:data.path,task:data.task,
       item:data.task==='request'?itemCatalog[data.item].name:null};
     for(const u of game.users.values())if(u.role==='survivor'&&u.connected)io.to(u.id).emit('sketch28',message);
+    if(typeof ack==='function')ack({ok:true});
+  });
+  socket.on('approve29',(revision,ack)=>{
+    const {game,player}=locate(socket);
+    if(!player||player.role!=='survivor'||game.status!=='playing'||game.crossroads||
+        !game.draft29||game.draft29.round!==game.round||game.draft29.revision!==revision||
+        socket.data.approved29===revision)return fail(ack,'План изменился или уже принят.');
+    socket.data.approved29=revision;
+    for(const u of game.users.values())if(u.role==='survivor'&&u.connected)
+      io.to(u.id).emit('approve29',{revision,id:player.id,name:player.name});
     if(typeof ack==='function')ack({ok:true});
   });
   socket.on('crew-reminder',(id,ack)=>{
@@ -1920,6 +1932,7 @@ function performAction(game,player,data,callback){
             const effect = data.type === 'use-item' ? usedItem?.kind : data.type;
             if(['axe','unbarricade','search'].includes(effect))markFloor(game,hero.position,effect==='search'?'drawer':'wood');
             addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect], hero.id);
+            if(usedItem&&data.type==='use-item')game.log[0].prop29=usedItem.kind;
           }
           advanceSurvivors(game);
           if (hero.freeDone || game.phase !== 'survivors') game.actingHeroId = null;

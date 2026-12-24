@@ -56,6 +56,7 @@ if(typeof window!=='undefined')window.installWatch28=({pending,getState,me,isMon
    }
    const svg='<svg viewBox="0 0 413 320" preserveAspectRatio="none">'+paths.join('')+(plan.open?trace(path,'white',true):'')+'</svg>';
    lines.innerHTML=svg;
+   window.drawPlans29?.(s,drafts,lines);
    $('#chart28 .ink').innerHTML=svg;
    $('#route28').textContent=path.map(code).join(' → ')||'Отметьте комнаты на схеме';
    $('#notes28').innerHTML=rows.join('');

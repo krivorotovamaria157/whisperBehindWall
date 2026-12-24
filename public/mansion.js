@@ -133,7 +133,26 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
  $('#mix-effects').addEventListener('input',()=>{ambience();if(speaking)speaking.volume=.55*sound.effectsVolume/100});
  const rooms=$('#rooms23');rooms.checked=localStorage.getItem('rooms23')!=='off';
  rooms.onchange=()=>{localStorage.setItem('rooms23',rooms.checked?'on':'off');ambience()};
- function quiet(){ambient?.pause();ambientRoom=-1}
+ let distant,farPan,filter29,source29;
+ function quiet(){ambient?.pause();distant?.pause();ambientRoom=-1}
+ function far29(s,id){
+   if(!panNode||!game.classList.contains('use-space')){distant?.pause();return}
+   const ally=!isMonster()&&!s.crossroads&&s.players.find(p=>p.role==='survivor'&&p.hp&&!p.escaped&&p.position&&p.position!==id);
+   const from=ally?.position||(id==='k1'?'s1':'k1');
+   const strength=acoustics29(s,id,from,MANOR);
+   if(!distant){
+     distant=new Audio();distant.loop=true;farPan=panContext.createStereoPanner();
+     filter29=panContext.createBiquadFilter();filter29.type='lowpass';
+     panContext.createMediaElementSource(distant).connect(filter29).connect(farPan).connect(panContext.destination);
+   }
+   if(source29!==from){
+     source29=from;distant.src='/assets/place'+MANOR.rooms.findIndex(r=>r.id===from)+'.wav';
+   }
+   farPan.pan.value=Math.max(-1,Math.min(1,(roomById(from).x-roomById(id).x)*2));
+   filter29.frequency.setTargetAtTime(420+strength*4200,panContext.currentTime,.12);
+   distant.volume=.088*strength*sound.effectsVolume/100*(s.pendingAttack?.35:1);
+   if(distant.paused)distant.play().catch(()=>{});
+ }
  function ambience(){
    const s=getState();
    if(!rooms.checked||!sound.enabled||!sound.effectsVolume||document.hidden||s?.status!=='playing'||s.spectator)return quiet();
@@ -155,6 +174,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const near=!isMonster()&&s.killerPosition&&(s.killerPosition===id||MANOR.neighbors[id]?.includes(s.killerPosition));
    const pressure=pressure25(s,me(),isMonster(),near);
    ambient.volume=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*sound.effectsVolume/100;
+   far29(s,id);
    if(ambient.paused)ambient.play().catch(()=>{});
  }
  document.addEventListener('pointerdown',()=>{if(panContext?.state==='suspended')panContext.resume().catch(()=>{});if(ambient?.paused)ambience()});

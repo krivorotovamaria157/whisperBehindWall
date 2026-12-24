@@ -1,0 +1,102 @@
+#tools29{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
+#tools29 button,#study29 button,#outcome29,#people29 button{background:#1b2825;color:#f3d9a1;border:1px solid #85734c;border-radius:6px;padding:7px 11px;font:13px system-ui;cursor:pointer}
+#tools29 button:is(:hover,[aria-pressed=true]),#study29 button:hover,#people29 button:hover{background:#534022}
+#tools29 #why29{margin-left:auto}
+#study29{width:min(94vw,560px);margin:auto;padding:20px;max-height:88vh;overflow:auto;background:linear-gradient(145deg,#27332c,#101916);border:1px solid #ab946a;color:#ecdebf;border-radius:12px;font:15px/1.45 system-ui}
+#study29::backdrop{background:#040909dc}
+#study29 article{border-top:1px solid #82745977;margin:12px 0;padding-top:10px}
+#study29 a,#study29 h2,#study29 b{color:#ffd78d}
+#study29 p{margin:6px 0}
+#dismiss29{float:right}
+#study29 input{width:100%;margin:8px 0}
+#study29 button:disabled,#tools29 button:disabled{opacity:.55}
+.board29{margin:12px auto;width:min(100%,52vh);aspect-ratio:413/320;background:url(/assets/official/manor-board.webp) center/100% 100%;position:relative}
+.board29 i{position:absolute;background:#be6d32;border:3px solid ivory;box-shadow:0 0 15px #fd6;border-radius:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
+#people29{min-width:0}
+#people29 button{display:grid;justify-items:center;gap:5px;width:100%;margin-bottom:9px}
+#people29 img{width:64px;height:74px;object-fit:cover;border-radius:5px}
+#people29 small{color:#dfc59e}
+@media(min-width:1120px){
+#game.table29 .game-layout{display:grid!important;grid-template-columns:minmax(130px,14%) minmax(0,1fr) minmax(205px,21%)!important;gap:12px;align-items:start}
+#game.table29 #people29{grid-area:1/1}
+#game.table29 .map-column{grid-area:1/2;width:100%;min-width:0}
+#game.table29 #history{grid-area:1/3;max-height:74vh;overflow:auto;display:block}
+#game.table29 .action-panel{grid-area:3/1/4/4;position:static;width:100%;max-height:none;overflow:visible}
+#game.table29 #actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
+#game.table29 #palm24:not([hidden]){position:relative;grid-area:2/1/3/4;min-width:0;background:#111b18;border-radius:10px;overflow:hidden}
+#game.table29 #pack24{position:absolute;right:4px;top:3px;z-index:10}
+#game.table29 #palm24>div{padding-top:48px}
+#game.table29 #palm24 .palmCard24{background-color:#1d2823}
+
+#game.table29 .map-column{align-self:start}
+#game.table29 .map-frame{max-width:none}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+body:not(.still-manor,.economy) #game #palm24>div{padding-top:47px}
+body:not(.still-manor,.economy) #game .palmCard24{transition:translate .18s,scale .2s,rotate .18s}
+body:not(.still-manor,.economy) #game .palmCard24:is(:hover,:focus-visible){scale:1.13;translate:0 -21px;z-index:5}
+body:not(.still-manor,.economy) #game .palmCard24:has(+.palmCard24:is(:hover,:focus-visible)){translate:-11px 0}
+body:not(.still-manor,.economy) #game .palmCard24:is(:hover,:focus-visible)+.palmCard24{translate:11px 0}
+}
+.shadow29,.loot29{position:absolute;transform:translate(-50%,10%);pointer-events:none;border:1px dashed #ffe39d;z-index:24}
+.shadow29{width:5%;aspect-ratio:3/4;border-radius:50%;opacity:.68;filter:sepia(.4) brightness(1.3);object-fit:cover}
+.loot29{background:#292016;color:#ffe1a0;font:bold 12px system-ui;padding:3px}
+#conflict29{color:#ffbc83}
+.prop29{position:absolute;transform:translate(-50%,-50%);width:84px;height:80px;text-align:center;z-index:61;pointer-events:none;animation:fade29 1.62s both}
+.prop29 svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 3px 4px #000)}
+.swing29{transform-origin:27px 58px;animation:swing29 .78s both}
+@keyframes swing29{0%{rotate:-60deg}68%{rotate:37deg}100%{rotate:30deg}}
+.kick29{transform-origin:12px 40px;animation:kick29 .84s both}
+@keyframes kick29{35%{rotate:-19deg;translate:-7px 2px}}
+.jaw29{transform-origin:12px 54px;animation:jaw29 .54s both}
+@keyframes jaw29{from{rotate:-14deg}to{rotate:43deg}}
+.thread29{stroke-dasharray:240;animation:thread29 1.04s both}
+@keyframes thread29{from{stroke-dashoffset:240}to{stroke-dashoffset:0}}
+.prop29 b{position:absolute;top:75%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;background:#131918f7;color:#ffe6ad;border-radius:5px;font:600 12px system-ui}
+.prop29 i{position:absolute;left:45%;top:40%;width:10px;height:10px;border-radius:50%;background:#ffe5a0;box-shadow:0 0 11px #ffae36;animation:spark29 .83s both}
+.prop29 i:nth-child(2){--x:29px;animation-delay:.11s}
+.prop29 i:nth-child(3){--x:-28px;animation-delay:.19s}
+@keyframes spark29{0%{translate:0 0}50%{translate:var(--x,4px) -30px}100%{translate:var(--x,8px) 12px;opacity:0}}
+@keyframes fade29{0%,100%{opacity:0}15%,82%{opacity:1}}
+.prop29.trap i,.prop29.axe i,.prop29.barricade i{width:44px;height:8px;left:22%;background:#8c582e;border:1px solid #3b291c;border-radius:2px;rotate:32deg}
+.prop29.trap i{background:repeating-linear-gradient(45deg,#d2ccba 0 5px,#3e433f 5px 8px);animation:snap29 .64s both;transform-origin:left}
+.prop29.trap i:nth-child(2){animation-direction:reverse;rotate:-50deg}
+@keyframes snap29{from{transform:rotate(-80deg)}to{transform:rotate(0)}}
+.prop29.camera i:first-child,.prop29.shot i:first-child,.prop29.flare i:first-child{width:64px;height:64px;left:10%;top:0;background:radial-gradient(white,transparent 70%);animation:flash29 .52s both}
+@keyframes flash29{0%{scale:0}45%{scale:1.8}100%{opacity:0}}
+.prop29.camera i:nth-child(2){width:34px;height:40px;left:30%;top:16%;border:4px solid ivory;border-bottom-width:10px;border-radius:0;background:url(/assets/official/manor-board.webp) center/cover;animation:develop29 1.3s both}
+@keyframes develop29{from{filter:brightness(6);rotate:28deg}to{filter:sepia(.6);rotate:-12deg}}
+.prop29.bandage i,.prop29.herb i{border-radius:1px;width:34px;height:9px;left:29%;background:#ecffe4;box-shadow:0 0 12px #5bec98;animation:wrap29 1.1s both}
+.prop29.bandage i:nth-child(2),.prop29.herb i:nth-child(2){rotate:90deg}
+@keyframes wrap29{from{transform:rotate(180deg) scaleX(.1)}to{transform:rotate(0)}}
+.prop29.amulet i,.prop29.sedative i,.prop29.powder i,.prop29.adrenaline i,.prop29.whiskey i,.prop29.secret-step i{width:26px;height:26px;background:none;border:3px solid #85f1ff;left:35%;top:26%;animation:ring29 1s both}
+.prop29.sedative i{border-color:#b8d3ae}
+.prop29.powder i{background:#e8cdbb;filter:blur(4px)}
+.prop29.whiskey i{border-color:#eca149;border-radius:1px;rotate:43deg}
+.prop29.adrenaline i{height:5px;border-color:#f97450}
+.prop29.secret-step i{height:42px;border-radius:12px 12px 0 0}
+@keyframes ring29{from{transform:scale(.3)}to{transform:scale(2);opacity:0}}
+.prop29.shot i:nth-child(2){background:#ddd;filter:blur(4px);animation:ring29 1s both}
+.prop29.repair i:first-child,.prop29.toolbox i:first-child{width:38px;height:29px;left:24%;top:13%;background:none;border-left:3px solid #e3664c;border-bottom:3px solid #6ac2ec;animation:wrap29 .86s both}
+#local-actions :is(.act18,.tool18) .cost21{font-weight:bold;letter-spacing:.01em;color:#bedfce}
+#local-actions :is(.act18,.tool18) .cost21.loud{color:#ffcb54}
+.prop29.fall i:first-child{width:30px;height:44px;left:33%;top:6%;background:#211915;clip-path:polygon(35% 0,68% 0,71% 21%,90% 30%,100% 65%,76% 57%,76% 100%,56% 100%,49% 68%,40% 100%,20% 100%,26% 57%,0 65%,8% 29%,32% 21%);animation:fall29 1s both;transform-origin:bottom}
+@keyframes fall29{40%{rotate:-14deg}100%{rotate:87deg;opacity:.6}}
+#lastScene29{height:74px;position:relative;overflow:hidden;border-radius:6px;margin:6px auto;max-width:440px;background:radial-gradient(#ffe296,#50351c)}
+#lastScene29 b{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#ffebbe;background:#080e0fbc;font:16px Georgia;padding:4px}
+#lastScene29 i{position:absolute;inset:0 50% 0 0;background:repeating-linear-gradient(90deg,#452819 0 11px,#301d12 11px 12px);animation:gate29 2.4s both}
+#lastScene29 i:nth-child(2){left:50%;right:0;--dir:90%}
+#lastScene29 i:nth-child(3){display:none}
+@keyframes gate29{to{translate:var(--dir,-90%) 0}}
+#lastScene29.garden{background:url(/assets/official/manor-board.webp) 95% 95%/220%}
+#lastScene29.garden i{background:repeating-linear-gradient(50deg,#1b412d,#455529 10px,#13291d 18px);border-radius:50%}
+#lastScene29.rescue i{background:radial-gradient(#fff,#2377c1,#0d1925);animation:beacon29 1.5s ease-in-out 2}
+#lastScene29.rescue i:nth-child(2){background:radial-gradient(white,#aa3432,#311018);animation-delay:.65s}
+@keyframes beacon29{50%{opacity:.18}}
+#lastScene29 img{position:absolute;left:50%;top:0;width:74px;transform:translateX(-50%);animation:appear29 1.5s both}
+@keyframes appear29{from{opacity:0;filter:blur(8px)}}
+#lastScene29.ghost i{background:radial-gradient(#abcfdc,#17323d);animation:appear29 2.4s reverse both}
+#lastScene29.butcher i{background:repeating-linear-gradient(65deg,#721d10 0 16px,#261d13 16px 21px);animation:gate29 .62s reverse both}
+#lastScene29.maniac i{background:linear-gradient(#130f11,#5e1b14);animation:gate29 1.8s reverse both}
+#lastScene29.quiet *{animation:none}
+@media(max-width:500px){#tools29 button{font-size:12px;padding:6px}#tools29 #why29{margin-left:0}}

@@ -287,7 +287,13 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
        const item=actor.inventory.find(c=>c.uid===use.dataset.item);
        if(['adrenaline','barricade','axe','whiskey'].includes(item?.kind)){
          for(const id of targets({type:'use-item',itemId:item.uid}))byRoom(id,()=>doAction('use-item',{roomId:id,itemId:item.uid}));
-       }else byRoom(actor.position,()=>use.click());
+       }else if(item?.kind==='bandage'){
+          for(const h of s.players.filter(h=>h.role==='survivor'&&h.hp===1&&h.position===actor.position&&!h.escaped)){
+            const id=CSS.escape(h.id);
+            add('[data-team-hero="'+id+'"],.map-room [data-piece="'+id+'"],[data-hero="'+id+'"]',()=>doAction('use-item',{itemId:item.uid,targetId:h.id}));
+          }
+          byRoom(actor.position,()=>use.click());
+        }else byRoom(actor.position,()=>use.click());
      }
    }else if(node.dataset.card){
      const c=s.hand.find(v=>v.uid===node.dataset.card);

@@ -241,6 +241,9 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
   function confirmAction(type,data) {
     const s=getState(), p=me();
     if (!s || s.status!=='playing' || s.paused) return false;
+    const losing=window.loss29?.(s,p,type,data);
+    if(losing&&document.querySelector('#guard29')?.checked)
+      return window.confirm(losing+' Продолжить?');
     const moving=['move','secret-step','escape'].includes(type);
     const item=['use-item','exchange','play-card','resolve-attack','resolve-amulet'].includes(type);
     const decision=['choose-supply','resolve-search','end-turn','finish-free','choose-hand-discard','plan','skill'].includes(type);

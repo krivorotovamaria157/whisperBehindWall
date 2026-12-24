@@ -195,6 +195,15 @@ export function makeStage(board,angle,onLost){
    block(x,y-3,8,16,2,7,0x23504b);
    for(const side of [-1,1])block(x+side*8,y,6,2,7,5,brass);
  }
+ const shine29=windows.map(([x,y])=>{
+   const m=new T.MeshBasicMaterial({map:halo,color:0xb1ddff,opacity:.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+   const patch=part(scene,pool,m,x,-y-14,.32,.54,.91,1);
+   patch.castShadow=false;return patch;
+ });
+ const visitor=group(scene);
+ ball(visitor,ink,0,0,10,1.66,1.23,2.1);
+ ball(visitor,ink,0,0,4,3.55,1.62,4.7);
+ visitor.visible=false;
  const shelves23=new Map();
  const bench25=MANOR.rooms.find(r=>r.id==='s1');
  const panel25=group(scene,bench25.x*413-14,-bench25.y*320+9);
@@ -614,6 +623,23 @@ export function makeStage(board,angle,onLost){
    }else if(id==='butcher'){
      for(const side of [-1,1])box(body,0x513428,side*1.61,-2.1,5,.79,.51,3.2).rotation.y=.3*side;
    }else for(const side of [-1,1])box(detail,brass,side*2.1,-1.42,.59,.4,.4,.51);
+   const features=group(head),eyes29=[];
+   if(!killer){
+     head.scale.set(.93,.94,.96);
+     for(const side of [-1,1]){
+       const eye=group(features,side*.93,-2.23,.14);
+       ball(eye,ivory,0,0,0,.37,.11,.26);
+       ball(eye,id==='anna'?0x29615c:0x493122,0,-.09,0,.19,.09,.22);
+       ball(eye,ivory,.07,-.19,.07,.057,.05,.05);
+       eyes29.push(eye);
+       ball(features,face,side*1.12,-1.7,-.66,.86,.35,.72);
+       const lapel=box(body,id==='marco'?ivory:coat,side*.91,-1.96,5.25,1.05,.39,3.4);
+       lapel.rotation.y=.38*side;
+     }
+     if(id==='johnson')for(let j=-3;j<=3;j++)ball(features,hair,j*.38,-1.84,-1.46,.44,.34,1.12-.13*Math.abs(j));
+     if(id==='anna')for(let j=0;j<5;j++)ball(features,hair,1.4+j*.21,2.15,1-j*.93,.84,.83,.83);
+     if(id==='marco')for(const s of [-1,1])box(body,0xb32b26,-1.96,-2.13,4.88,s===1?1.12:.35,.26,s===1?.35:1.12);
+   }
    const trim=group(body),tails=[],fumes=[];
    if(!phantom){
      for(const {calf,sign} of limbs){
@@ -638,7 +664,7 @@ export function makeStage(board,angle,onLost){
    }
    const hammer25=group(hand);
    box(hammer25,oak,0,-2,0,.64,5,.64);box(hammer25,steel,0,-4,0,3.4,1.4,1.3);
-   return {trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   return {features,eyes29,trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
  let slow=0,sampleStart=0,rendered=0;
@@ -692,6 +718,17 @@ export function makeStage(board,angle,onLost){
    mist.forEach((g,i)=>{g.visible=!!breeze;if(breeze){
      g.position.x=42+i*77+Math.sin(now*.35+i)*26;g.position.y=-286+6*Math.sin(now*.42+i);g.material.opacity=.16+storm*.18;
    }});
+   shine29.forEach((v,i)=>{
+     v.visible=!lite;v.material.opacity=.16+flash*.33+(breeze?.036*Math.sin(i+now*2.7):0);
+     v.rotation.z=-.29+i*.11+(breeze?.03*Math.cos(now+i):0);
+   });
+   const drift=now%28;
+   visitor.visible=!!breeze&&!lite&&drift>22&&drift<24;
+   if(visitor.visible){
+     const [wx,wy]=windows[Math.floor(now/28)%windows.length];
+     visitor.position.set(wx+(drift-23)*9,-wy+1,1);
+     visitor.scale.setScalar(Math.sin(Math.PI*(drift-22)/2));
+   }
    if(lite)rain.visible=dust.visible=false;
    for(const [i,l] of chandeliers.entries()){
      const sway=weather.checked&&board.dataset.weather!=='off'&&!still()?Math.sin(now*1.38+i)*(.075+.07*storm):0;
@@ -752,6 +789,9 @@ export function makeStage(board,angle,onLost){
        f.fall??=now;
        const t=Math.min(1,(now-f.fall)*1.8);
        f.root.rotation.x=t*t*1.52;f.root.position.z=t*2;
+       f.root.rotation.y=.25*Math.sin(t*Math.PI);
+       for(const l of f.limbs){l.calf.rotation.x=.8*Math.sin(t*Math.PI);l.arm.rotation.y=-l.sign*t*.96}
+       f.head.rotation.z=t*.53;
        if(t<1)continue;
      }
      scene.remove(f.root);actors.delete(key);
@@ -966,6 +1006,9 @@ export function makeStage(board,angle,onLost){
          f.limbs[0].arm.rotation.x=-1.5;f.body.rotation.x=.39;
        }
      }
+     f.features.visible=!lite;
+     const blink=(now+id.length*.7)%4.5;
+     f.eyes29.forEach(e=>e.scale.z=still()?1:Math.min(1,.08+Math.abs(blink-.12)*9));
      f.trim.visible=!lite;
      f.tails.forEach((v,j)=>v.rotation.x=walking?.24+Math.sin(beat+j*Math.PI)*.21:.04*Math.sin(now*2+j));
      if(walking&&!f.phantom){

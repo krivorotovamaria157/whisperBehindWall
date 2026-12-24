@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
-for (const file of ['server.js','bot.js','branches.js','public/watch.js','public/crew.js','public/salon.js','public/lantern.js','public/hall.js','public/mansion.js','public/focus.js','public/journal.js','public/studio.js','public/night.js','public/round.js','public/expansion.js','public/director.js','public/physics.mjs','public/edition.js','public/ledger.js','public/play.js','public/cast.js','public/stage.mjs','public/house.js','public/chronicle.js', 'public/game.js', 'public/map-effects.js', 'public/pointers.js', 'vault.js', 'public/companion.js', 'public/table.js', 'public/scenes.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
+for (const file of ['server.js','bot.js','branches.js','public/study.js','public/watch.js','public/crew.js','public/salon.js','public/lantern.js','public/hall.js','public/mansion.js','public/focus.js','public/journal.js','public/studio.js','public/night.js','public/round.js','public/expansion.js','public/director.js','public/physics.mjs','public/edition.js','public/ledger.js','public/play.js','public/cast.js','public/stage.mjs','public/house.js','public/chronicle.js', 'public/game.js', 'public/map-effects.js', 'public/pointers.js', 'vault.js', 'public/companion.js', 'public/table.js', 'public/scenes.js', 'public/sound.js', 'public/manor.js', 'public/content.js', 'public/art.js']) {
   execFileSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
 }
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });

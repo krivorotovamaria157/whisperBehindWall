@@ -106,6 +106,13 @@ async function phase(page, text) {
   });
   const survivor = await contextA.newPage(), killer = await contextB.newPage();
   watch(survivor); watch(killer);
+  const warnings29=[];
+  survivor.on('dialog',async dialog=>{
+    if(dialog.type()==='confirm'&&/^(План здания уйдёт|Ключ не занимает|Вы потеряете последнее оружие|Это последние патроны)/.test(dialog.message())){
+      warnings29.push(dialog.message());
+      await dialog.accept();
+    }else await dialog.dismiss();
+  });
   for (const page of [survivor, killer]) {
     await page.addInitScript(() => {
       window.cues = [];
@@ -572,7 +579,10 @@ async function phase(page, text) {
   await survivor.click('[data-action="search"]'); await survivor.waitForSelector('.actions .item-card');
   assert.equal(await survivor.locator('[data-drop]').count(), 0, 'Ключ не требует замены предмета');
   await survivor.screenshot({ path: path.join(artifacts, 'search-card.png'), fullPage: true });
-  await survivor.click('[data-action="drop-search"]'); await supply(survivor, game);
+  const beforeWarning=warnings29.length;
+  await survivor.click('[data-action="drop-search"]');
+  assert.match(warnings29[beforeWarning]||'',/^Ключ не занимает/);
+  await supply(survivor, game);
   await killer.waitForSelector('.noise-marker');
   for (const page of [survivor, killer]) {
     assert(await page.locator('.log-round').count() >= 2);
