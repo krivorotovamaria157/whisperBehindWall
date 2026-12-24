@@ -1,0 +1,58 @@
+#game.screen33 #top33{background:linear-gradient(100deg,#15211e,#1b2926 62%,#111b19);border-bottom-color:#b29861}
+#game[data-hunter35=ghost] #top33{background:linear-gradient(100deg,#152329,#24383f 62%,#111b20)}
+#game[data-hunter35=butcher] #top33{background:linear-gradient(100deg,#241a14,#36271c 62%,#1e1814)}
+#game[data-hunter35=maniac] #top33{background:linear-gradient(100deg,#251818,#392422 62%,#181313)}
+#game.screen33 #top33 button{min-height:34px;padding:5px 8px}
+#pulse35{font:600 12px system-ui;white-space:nowrap;color:#c9e6d6}
+#game.screen33 #quick34,#pulse35:empty{display:none!important}
+#game.screen33 #desk35{border-color:#d6b475!important;color:#ffdea6!important}
+#game.screen33.fan33 #actions>.action-btn:disabled{opacity:.64;translate:0 6px;filter:saturate(.6)}
+#game.screen33.fan33 #actions>.action-btn:enabled{background:linear-gradient(145deg,#54452c,#25291e 73%);border:1px solid #d5b275;color:#ffdfaa}
+#game.screen33.fan33 #actions>.action-btn:enabled:is(.selected,:hover,:focus-visible){background:linear-gradient(145deg,#796039,#273329);color:#fff7d9}
+#game.screen33.fan33 #actions>.action-btn.last35{box-shadow:0 0 15px #8fe6ca55,inset 0 0 0 3px #8fe6ca44;border-color:#94dabe}
+#game.screen33 #actions>.action-btn:disabled small{color:#ebeadb}
+#game.screen33 #actions>.action-btn:disabled:hover{opacity:1}
+#game.screen33 #tab33{gap:4px}
+#game.screen33 #tab33 button[data-side]{flex:1}
+#game.screen33 .map-room .token.self[data-piece],#game.screen33[data-hunting] .map-room .killer-token[data-piece]{pointer-events:auto!important;cursor:pointer}
+#tactics35,#wheel35{padding:18px;border:1px solid #bb9d66;border-radius:12px;background:radial-gradient(ellipse at 30% 0,#294039,#121b19 80%);box-shadow:0 15px 70px #000b;font:15px/1.45 system-ui;color:#e3ddcf;width:min(520px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;box-sizing:border-box}
+#tactics35:has(section){width:min(980px,96vw)}
+#tactics35::backdrop{background:#020a09ae}
+#tactics35 header,#tactics35 nav{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#tactics35 h2,#tactics35 h3{margin:5px 0;color:#ffdda0;font-family:Georgia}
+#tactics35 p{margin:8px 0}
+#tactics35 nav{padding:7px 0 14px}
+#tactics35 nav button{flex:1}
+#tactics35 button,#wheel35 button,#tacticsBtn35{padding:8px 12px;margin:2px;min-height:36px;border-radius:6px;cursor:pointer;font:600 14px system-ui;color:#f2dfb6;background:#1a2924;border:1px solid #9a8159}
+#tactics35 button:disabled{opacity:.62;cursor:default}
+#tactics35 button[aria-pressed=true],#tactics35 button:enabled:hover,#wheel35 button:hover,#tactics35 #go35:enabled{color:#251c10;background:#e6c386;border-color:#f6dfa3}
+#tactics35 section{display:grid;grid-template-columns:1.75fr 1fr;gap:16px}
+#tactics35 article,.bag35{padding:12px;background:#0a1413aa;border:1px solid #ad8d5644;border-radius:9px}
+.bag35{margin-top:8px}
+#tactics35 .map35 button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;margin:0;padding:5px 9px;min-height:30px}
+#tactics35 .map35 .next35{border-color:#8cecc2;background:#184637;box-shadow:0 0 10px #80ffc997}
+#tactics35 .map35 .here35{outline:2px solid #ff7b5c}
+#tactics35 .map35 button[data-step]:before{content:attr(data-step);position:absolute;left:-9px;top:-11px;color:#d4f4d9;background:#11201e;border-radius:50%;width:18px;border:1px solid #e8c783}
+.map35 text{fill:#ff8164;stroke:#29110b;stroke-width:2px;paint-order:stroke;font:bold 16px system-ui;text-anchor:middle}
+#tactics35 .status35{font-weight:bold;color:#ffda8b}
+.mix35 label{display:grid;grid-template-columns:100px 1fr 50px;gap:9px;align-items:center;padding:9px 0}
+.mix35 input{width:100%;accent-color:#e4c28a}
+#tactics35>label{display:block;margin:10px 0}
+#tactics35 input[type=checkbox]{width:17px;height:17px;accent-color:#ecce94}
+#wheel35{position:fixed;inset:auto;margin:0;padding:0;border-radius:50%;max-height:none;max-width:none;overflow:visible;background:radial-gradient(circle,#0c1312ee 20%,#284137ed 22%,#0a1616f7 57%,#c6a674 58%,#15211eee 59%)}
+#wheel35::backdrop{background:#040b0b44}
+#wheel35 button{position:absolute;transform:translate(-50%,-50%);margin:0;min-height:44px;max-width:100px}
+#wheel35 #center35{left:50%;top:50%;border-radius:50%;width:86px;height:86px;padding:2px}
+#moment35:not([hidden]){display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:13px;position:fixed;left:50%;top:11vh;transform:translateX(-50%);z-index:102;min-width:min(360px,92vw);max-width:94vw;background:linear-gradient(105deg,#231815f5,#16251ff7);color:#efdbb6;text-align:left;border:1px solid #ddbd77;border-radius:10px;padding:12px 18px;box-shadow:0 9px 28px #0009;cursor:pointer}
+#moment35[hidden]{display:none}
+#moment35 i{font:34px Georgia;grid-row:span 2;color:#ecc783}
+#moment35 strong{font:700 19px Georgia}
+#moment35 span{grid-row:1/3;grid-column:3;font-size:21px}
+#moment35 small{font:13px system-ui}
+@media(prefers-reduced-motion:no-preference){#moment35:not([hidden]){animation:land35 .32s ease-out}#wheel35[open]{animation:land35 .18s ease-out}}
+@keyframes land35{from{opacity:0;translate:0 -9px}}
+@media(max-width:1300px){#game.screen33 #top33 button{font-size:11px;padding:5px}#game.screen33 #goal33 i{display:none}#game.screen33 #phase33{font-size:12px}}
+@media(max-width:760px){#tactics35 section{grid-template-columns:1fr}#tactics35{padding:10px}#tactics35 .map35 button{font-size:11px;min-height:24px;padding:3px 4px}#tactics35 nav button{padding:6px 3px;font-size:12px}#wheel35 button{font-size:12px;padding:5px}}
+
+#game.screen33.fan33 #actions>.action-btn{order:var(--slot35)}
+#game .map-room .token.self[data-piece],#game[data-hunting] .map-room .killer-token[data-piece]{pointer-events:auto;cursor:pointer}

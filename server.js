@@ -122,6 +122,7 @@ const survivorSounds = {
   flare: 'flare', whiskey: 'whiskey', adrenaline: 'adrenaline', camera: 'camera'
 };
 function addLog(game, text, tone = 'neutral', audience = 'all', sound, actorId, teamRoom) {
+  if(game.study35)return;
   if (game.report && game.report.seconds === undefined) {
     const event = { round: game.round, text, step: game.report.routes.length, cue:sound, audience };
     if (sound === 'combat') event.combat = { ...game.lastCombat, room:teamRoom, lastHeart:!!game.lastStand28 };
@@ -1847,35 +1848,37 @@ function performAction(game,player,data,callback){
         const record=(c,h,kept)=>(game.finds??=[]).push({round,hero:characterName(h),uid:c.uid,name:c.name,kind:c.kind,kept});
         if(data.type==='resolve-search'&&found)record(found,actor,!!data.keep);
         if(data.type==='choose-supply')for(const c of offeredCards)record(c,receiver,c===choice);
-        const labels = {
-          'resolve-search': (data.keep ? 'Получено' : 'Сброс') + ' · ' + found?.name,
-          'choose-supply': 'Раздача (' + offered + ') · ' + (choice?.name || 'Всё сброшено'),
-          'resolve-amulet': data.use ? 'Использован амулет' : 'Отказ от амулета',
-          'play-card': payment?.length ? 'Оплата · ' + payment.map(c => c.name).join(', ') : '',
-          skill: (actor.role === 'monster' ? killerSkills : heroSkills)[data.skill],
-          'choose-equipment-target': 'Открыты карты · ' + game.supplyChoices.map(c => c.name).join(', '),
-          'finish-free': 'Ход героя завершён',
-          plan: result.message || 'Решение по плану',
-          'level-barricade': data.type === 'level-barricade' ? 'Баррикада · ' + roomName(data.fromId) + ' — ' + roomName(data.roomId) : '',
-          'choose-reveal-target':result.message,
-          'panic-wound': result.message, 'wild-repeat': result.message, 'ghost-search': result.message
-        };
-        const description = labels[data.type];
-        if (description && Object.hasOwn(labels,data.type)) {
-          const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
-          const entry = {round, audience:actor.role==='monster'?'monster':'survivors', step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
-          if (data.type==='choose-supply') {
-            entry.loot=true;entry.actor=receiver.id;entry.room=receiver.position;
-            entry.discarded=offeredCards.filter(c=>c!==choice).map(c=>c.name);
-            entry.offeredMap=offeredCards.some(c=>c.kind==='map');
+        if(!game.study35){
+          const labels = {
+            'resolve-search': (data.keep ? 'Получено' : 'Сброс') + ' · ' + found?.name,
+            'choose-supply': 'Раздача (' + offered + ') · ' + (choice?.name || 'Всё сброшено'),
+            'resolve-amulet': data.use ? 'Использован амулет' : 'Отказ от амулета',
+            'play-card': payment?.length ? 'Оплата · ' + payment.map(c => c.name).join(', ') : '',
+            skill: (actor.role === 'monster' ? killerSkills : heroSkills)[data.skill],
+            'choose-equipment-target': 'Открыты карты · ' + game.supplyChoices.map(c => c.name).join(', '),
+            'finish-free': 'Ход героя завершён',
+            plan: result.message || 'Решение по плану',
+            'level-barricade': data.type === 'level-barricade' ? 'Баррикада · ' + roomName(data.fromId) + ' — ' + roomName(data.roomId) : '',
+            'choose-reveal-target':result.message,
+            'panic-wound': result.message, 'wild-repeat': result.message, 'ghost-search': result.message
+          };
+          const description = labels[data.type];
+          if (description && Object.hasOwn(labels,data.type)) {
+            const owner = data.type === 'choose-supply' || data.type === 'choose-equipment-target' ? game.players.get(game.equipmentTargetId) : actor;
+            const entry = {round, audience:actor.role==='monster'?'monster':'survivors', step:game.report.routes.length, text:characterName(owner || actor) + ' · ' + description};
+            if (data.type==='choose-supply') {
+              entry.loot=true;entry.actor=receiver.id;entry.room=receiver.position;
+              entry.discarded=offeredCards.filter(c=>c!==choice).map(c=>c.name);
+              entry.offeredMap=offeredCards.some(c=>c.kind==='map');
+            }
+            if (data.type==='resolve-search' && found) {
+              entry.loot=true;entry.actor=actor.id;entry.room=actor.position;
+              entry.found=found.kind;
+              if (!data.keep) entry.discarded=[found.name];
+            }
+            if (game.status === 'ended') game.report.events.splice(-1,0,entry);
+            else game.report.events.push(entry);
           }
-          if (data.type==='resolve-search' && found) {
-            entry.loot=true;entry.actor=actor.id;entry.room=actor.position;
-            entry.found=found.kind;
-            if (!data.keep) entry.discarded=[found.name];
-          }
-          if (game.status === 'ended') game.report.events.splice(-1,0,entry);
-          else game.report.events.push(entry);
         }
       }
       if(result?.ok&&review&&game.report?.events[review.step])game.report.events[review.step].review=review;
@@ -1957,7 +1960,7 @@ function performAction(game,player,data,callback){
             const effect = data.type === 'use-item' ? usedItem?.kind : data.type;
             if(['axe','unbarricade','search'].includes(effect))markFloor(game,hero.position,effect==='search'?'drawer':'wood');
             addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect], hero.id);
-            if(usedItem&&data.type==='use-item')game.log[0].prop29=usedItem.kind;
+            if(!game.study35&&usedItem&&data.type==='use-item')game.log[0].prop29=usedItem.kind;
           }
           advanceSurvivors(game);
           if (hero.freeDone || game.phase !== 'survivors') game.actingHeroId = null;
@@ -1987,7 +1990,7 @@ function project(game,player,movement){
       ...(p.role === 'monster' ? { position: game.status === 'ended' || isMonster || !game.killerHidden ? p.position : null }
         : isMonster && game.status !== 'ended' ? {} : { position: p.position })
     }));
-    const lobbyPlayers = [...game.users.values()].map(user => {
+    const lobbyPlayers = game.study35?[]:[...game.users.values()].map(user => {
       const characters = game.teamCharacters.filter(id => game.owners.get(id) === user);
       return {
         characters, bot:user.bot||0,proxy:!!user.proxy, pointing: canPoint(game, user),
@@ -2003,7 +2006,7 @@ function project(game,player,movement){
       floorMarks:isMonster?undefined:game.floorMarks,
       chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
       lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
-      finds:isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
+      finds:game.study35||isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
         const owner=survivors(game).find(h=>h.inventory.some(i=>i.uid===f.uid));
         return {round:f.round,hero:f.hero,name:f.name,status:!f.kept?'Пропущено':f.kind==='key'?'Подобран':owner?characterName(owner):f.used?'Использовано':'Сброшено'};
       }),
@@ -2328,7 +2331,7 @@ function setupModes(socket) {
 function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroads=false}={}) {
   const a=botSeat('survivor',level),k=botSeat('monster',level,hunter);
   const game=newGame('SIM0',a);
-  Object.assign(game,{simulation:true,plans,difficulty,crossroads});
+  Object.assign(game,{simulation:true,study35:true,plans,difficulty,crossroads});
   game.users.set(k.id,k);
   if(team)game.teamCharacters=team;
   if(crossroads)for(let i=0;i<2;i++){const u=botSeat('survivor',level);game.users.set(u.id,u);}
@@ -2337,7 +2340,12 @@ function simulate({hunter='ghost',level=2,team,plans=false,difficulty=0,crossroa
   let r;
   startMatch(game,a,v=>r=v);
   while(r?.ok&&game.status==='playing'&&game.round<=120&&(game.botSteps||0)<3000)r=botStep(game);
+  const keysReady=crossroads?survivors(game).some(p=>p.keys>=3):game.keysFound>=5;
   return {winner:game.winner,round:game.round,steps:game.botSteps,reason:game.endReason,
+    finds:game.finds||[],keysReady,radioReady:game.radio.complete,
+    declined:game.finds?.some(f=>f.kind==='map'&&!f.kept),
+    neverOffered:!game.finds?.some(f=>f.kind==='map'),
+    wonWithKeys:keysReady&&game.winner==='survivors',wonAfterRadio:game.radio.complete&&game.winner==='survivors',
     exhausted:!!game.exhausted,offered:game.finds?.some(f=>f.kind==='map'),
     hall:/через главный вход/.test(game.endReason)||survivors(game).some(p=>p.escaped&&p.position==='k1'),
     garden:/выходу в Саду/.test(game.endReason)||survivors(game).some(p=>p.escaped&&p.position==='z5'),

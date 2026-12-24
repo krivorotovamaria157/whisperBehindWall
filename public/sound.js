@@ -227,6 +227,10 @@ window.WhisperSound = (() => {
         fetch('/assets/step34-'+type+'.wav').then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b))
           .then(b=>surfaces34.set(type,b)).catch(()=>{});
       }
+      for(const type of ['key','drawer','swap','blade']){
+        fetch('/assets/'+type+'35.wav').then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b))
+          .then(b=>surfaces34.set(type,b)).catch(()=>{});
+      }
       effectsLevel.gain.value = effectsVolume / 100;
       effectsLevel.connect(master);
       const limiter = context.createDynamicsCompressor();
@@ -338,6 +342,12 @@ window.WhisperSound = (() => {
         voice('sine', heel, heel * .72, .29, heavy ? .13 : .067, at, .011);
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
+    }
+    const clip=surfaces34.get(({key:'key',search:'drawer',exchange:'swap',steel:'blade',scrape35:'blade'})[effect]);
+    if(clip){
+      const source=context.createBufferSource();
+      source.buffer=clip;source.connect(output);source.start(start);source.onended=()=>source.disconnect();
+      return;
     }
     if(effect.startsWith('floor-')){
       const id=effect.slice(6);

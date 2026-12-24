@@ -111,7 +111,8 @@ async function phase(page, text) {
     if(dialog.type()==='confirm'&&/^(План здания уйдёт|Ключ не занимает|Вы потеряете последнее оружие|Это последние патроны)/.test(dialog.message())){
       warnings29.push(dialog.message());
       await dialog.accept();
-    }else await dialog.dismiss();
+    }else if(/^(После применения|Амулет будет|Условия побега|Вы пропустите ключ)/.test(dialog.message()))await dialog.accept();
+    else await dialog.dismiss();
   });
   for (const page of [survivor, killer]) {
     await page.addInitScript(() => {
@@ -209,6 +210,9 @@ async function phase(page, text) {
   assert(await killer.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await survivor.click('#ready-btn'); await killer.click('#ready-btn'); await survivor.click('#start-btn');
   await survivor.waitForSelector('#game:not(.hidden)'); await killer.waitForSelector('#game:not(.hidden)');
+  await survivor.waitForSelector('#game.screen33 #desk35');
+  assert(await survivor.isVisible('#gear35'));
+  await survivor.click('#exit33');
   assert.equal(await survivor.locator('.map-room').count(), 15);
   for (const page of [survivor, killer]) {
     assert.equal(await page.locator('.room-edge polygon').count(), 15);
@@ -732,6 +736,7 @@ async function phase(page, text) {
   await killer.click('#restart-btn'); await killer.waitForSelector('#landing:not(.hidden)');
   for(const [walls,axe] of [[2,true],[1,true],[2,false],[0,false]]){
    const p=await browser.newPage({viewport:{width:walls===1?390:1440,height:900}});
+   await p.addInitScript(()=>localStorage.setItem('screen33','0'));
    watch(p);p.on('dialog',d=>d.accept());await p.goto('http://localhost:7101/');await p.waitForSelector('#connection.online');p.setDefaultTimeout(22000);
    await p.fill('#player-name','QA17');await p.click('#enter-btn');await p.click('#bots summary');await p.check('#cpu-lab');await p.click('#cpu-add');await p.waitForSelector('#cpu-status:text("обновлён")');await p.click('#ready-btn');await p.click('#start-btn');await p.waitForSelector('#apply-lab');
    const slots=p.locator('#atlas fieldset').filter({hasText:'Анна'}).locator('select[aria-label^="Карта"]');

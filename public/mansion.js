@@ -130,7 +130,8 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
  const roomSounds=document.createElement('label');
  roomSounds.innerHTML='<input id="rooms23" type="checkbox"> Звуки комнат';
  ui.append(roomSounds);
- $('#mix-effects').addEventListener('input',()=>{ambience();if(speaking)speaking.volume=.55*sound.effectsVolume/100});
+ $('#mix-air').addEventListener('input',ambience);
+ document.addEventListener('input',e=>{if(e.target.id==='talk24'&&speaking)speaking.volume=e.target.value/100});
  const rooms=$('#rooms23');rooms.checked=localStorage.getItem('rooms23')!=='off';
  rooms.onchange=()=>{localStorage.setItem('rooms23',rooms.checked?'on':'off');ambience()};
  let distant,farPan,filter29,source29;
@@ -150,12 +151,12 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    }
    farPan.pan.value=Math.max(-1,Math.min(1,(roomById(from).x-roomById(id).x)*2));
    filter29.frequency.setTargetAtTime(420+strength*4200,panContext.currentTime,.12);
-   distant.volume=.088*strength*sound.effectsVolume/100*(s.pendingAttack?.35:1);
+   distant.volume=.088*strength*$('#mix-air').value/65*(s.pendingAttack?.35:1);
    if(distant.paused)distant.play().catch(()=>{});
  }
  function ambience(){
    const s=getState();
-   if(!rooms.checked||!sound.enabled||!sound.effectsVolume||document.hidden||s?.status!=='playing'||s.spectator)return quiet();
+   if(!rooms.checked||!sound.enabled||!+$('#mix-air').value||document.hidden||s?.status!=='playing'||s.spectator)return quiet();
    const id=isMonster()?s.killerPosition:me()?.position;
    if(!id)return quiet();
    const idx=MANOR.rooms.findIndex(room=>room.id===id);if(idx<0)return quiet();
@@ -173,7 +174,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    if(panNode)panNode.pan.value=game.classList.contains('use-space')?(roomById(id).x-.5)*1.25:0;
    const near=!isMonster()&&s.killerPosition&&(s.killerPosition===id||MANOR.neighbors[id]?.includes(s.killerPosition));
    const pressure=pressure25(s,me(),isMonster(),near);
-   ambient.volume=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*sound.effectsVolume/100;
+   ambient.volume=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*$('#mix-air').value/65;
    far29(s,id);
    if(ambient.paused)ambient.play().catch(()=>{});
  }
@@ -284,14 +285,14 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    subtitle.textContent=hero.characterName+' · «'+line+'»';
    subtitle.hidden=!$('#captions22').checked;
    timeout=setTimeout(()=>subtitle.hidden=true,2600);
-   if(!sound.enabled||!sound.effectsVolume||!$('#talk22').checked)return;
+   if(!sound.enabled||!+$('#talk24').value||!$('#talk22').checked)return;
    speaking=new Audio('/assets/voices/'+hero.character+kind+'.wav');
-   speaking.volume=.55*sound.effectsVolume/100;
+   speaking.volume=$('#talk24').value/100;
    speaking.play().catch(()=>{});
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
  $('#sound-btn').addEventListener('click',()=>{if(!sound.enabled)stopVoice()});
- $('#reading').addEventListener('input',()=>{if(speaking)speaking.volume=.55*sound.effectsVolume/100});
+ $('#reading').addEventListener('input',()=>{if(speaking)speaking.volume=$('#talk24').value/100});
  function eventsActor(old,s){
    return s.log.find(e=>e.actorId&&!old.log.some(v=>v.id===e.id))?.actorId;
  }

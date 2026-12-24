@@ -392,9 +392,9 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  const voice=new Audio(),hunter=new Audio();
  let lineTimer,lastLine=0,lastHunter=-Infinity,previousLine='',lastScene='',introMotion;
  function levels(){
-   const base=sound.enabled&&!document.hidden?sound.effectsVolume/100:0;
+   const base=sound.enabled&&!document.hidden?1:0;
    voice.volume=base*$('#talk24').value/100;const s=getState();
-   hunter.volume=base*(s?.pendingAttack?.19:.25);
+   hunter.volume=base*sound.effectsVolume/100*(s?.pendingAttack?.19:.25);
    hunter.playbackRate=({ghost:.88,butcher:1.04,maniac:.95})[s?.killerCharacter]||1;
    if(!base||!$('#talk22').checked||!voice.volume)voice.pause();
    if(!base||!$('#hunter24').checked)hunter.pause();

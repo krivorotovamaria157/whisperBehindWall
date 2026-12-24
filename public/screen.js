@@ -52,7 +52,7 @@ if(typeof window!=='undefined')window.installScreen33=({getState,me,isMonster,es
   const brief=add(document.body,'aside','away33');brief.hidden=true;
   const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches&&!body.matches('.economy,.still-manor')&&$('#scene-speed').value!=='off'&&$('#cinema18').checked;
   const desktop=matchMedia('(min-width:1050px) and (min-height:640px)');
-  let enabled=localStorage.getItem('screen33')==='1',missed=[],lastKey='',previousFocus;
+  let enabled=localStorage.getItem('screen33')!=='0',missed=[],lastKey='',previousFocus;
   function side(key){
     game.classList.toggle('log33',key==='log');
     game.classList.remove('fold33');
@@ -76,7 +76,7 @@ if(typeof window!=='undefined')window.installScreen33=({getState,me,isMonster,es
   function activate(){
     const s=getState(),playing=s?.status==='playing'&&!s.editor&&!s.spectator;
     toggle.hidden=!desktop.matches||!playing;
-    const on=!!(playing&&enabled&&desktop.matches&&!game.matches('.wide23,.map-only,.table29'));
+    const on=!!(playing&&enabled&&(!s.lab||localStorage.getItem('screen33')==='1')&&desktop.matches&&!game.matches('.wide23,.map-only,.table29'));
     if(on===compact())return;
     if(on){board.dispatchEvent(new Event('browse23'));previousFocus=window.scrollY;side('hand')}
     body.classList.toggle('fixed33',on);game.classList.toggle('screen33',on);
@@ -100,8 +100,15 @@ if(typeof window!=='undefined')window.installScreen33=({getState,me,isMonster,es
     const cards=[...document.querySelectorAll('#actions>.action-btn[data-action]')];
     const simple=cards.length>0&&cards.length<=8&&[...$('#actions').children].every(n=>n.matches('.action-btn[data-action],.group-label,.special-note'));
     game.classList.toggle('fan33',simple);
-    if(simple)cards.forEach((card,i)=>{
-      const x=i-(cards.length-1)/2;
+    const active=cards.filter(c=>!c.disabled).length;
+    const start=Math.floor((cards.length-active)/2);
+    let mid=start,edge=0;
+    if(simple)cards.forEach(card=>{
+      if(edge===start)edge+=active;
+      const slot=card.disabled?edge++:mid++;
+      card.style.setProperty('--slot35',slot);
+      card.classList.toggle('last35',!card.disabled&&(active===1||card.dataset.action==='finish-free'));
+      const x=slot-(cards.length-1)/2;
       card.style.setProperty('--tilt33',x*1.35+'deg');card.style.setProperty('--lift33',Math.abs(x)*3+'px');
     });
     tips.textContent=$('#action-status').textContent;

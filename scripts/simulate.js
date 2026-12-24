@@ -16,7 +16,8 @@ for(let level=1;level<=3;level++){
  cases.push({hunter,team,plans,difficulty,crossroads,level,flags});
 }
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
-const count=50000, workers=4;
+const count=100000, workers=5;
+const items={};
 if(isMainThread){
  Promise.all(Array.from({length:workers},(_,i)=>new Promise((resolve,reject)=>{
   const w=new Worker(__filename,{workerData:i});
@@ -27,7 +28,11 @@ if(isMainThread){
    for(const [key,g] of Object.entries(result.groups))for(const [field,n] of Object.entries(g)){
      const row=groups[key]??={};row[field]=(row[field]||0)+n;
    }
-   Object.assign(errors,result.errors);
+   for(const [kind,row] of Object.entries(result.items)){
+     const a=items[kind]??={};
+     for(const [key,n] of Object.entries(row))a[key]=(a[key]||0)+n;
+   }
+   for(const [key,n] of Object.entries(result.errors))errors[key]=(errors[key]||0)+n;
  }
  if(total!==count||new Set(Array.from({length:count},(_,i)=>i*997%cases.length)).size!==cases.length)throw Error('Coverage');
  console.log('covered',cases.length);
@@ -37,28 +42,41 @@ if(isMainThread){
 for(let i=workerData;i<count;i+=workers){
  const opts=cases[i*997%cases.length];
  const {hunter,team,difficulty,level,flags}=opts;
- const r=simulate(opts);
- if(i%2500===0)console.log(i+1,'games',errors);
+ let r=simulate(opts),stopped=0;
+ // Replay the same configuration for each capped attempt, retaining its count separately.
+ while(r.error==='limit'&&stopped<50){stopped++;r=simulate(opts)}
+ if(i%1000===0)console.log(i+1,'games',errors);
  longest=Math.max(longest,r.round);
  total++;
  if(r.error){console.log('unfinished scenario',opts,r.round,r.steps,r.error);errors[r.error]=(errors[r.error]||0)+1;}
+ if(!r.error){
+   for(const item of r.finds){
+     const a=items[item.kind]??={shown:0,taken:0,used:0,won:0};
+     a.shown++;if(item.kept){a.taken++;if(item.used)a.used++;if(r.winner==='survivors')a.won++}
+   }
+ }
  for(const key of ['Все',hunter,...team,team.join(' / '),'Навыки '+difficulty,'Боты '+level,['Классика','Планы','На распутье','Оба варианта'][flags]]){
   const g=groups[key]??={n:0,hall:0,garden:0,radio:0,offered:0,empty:0,lossAfterEmpty:0,monster:0,survivors:0,shared:0,rounds:0,steps:0,map:0,escapes:0,stalled:0,plans:0,rewards:0};
-  g.n++;
+  g.n++;g.capped=(g.capped||0)+stopped;
   if(r.error){g.stalled++;continue;}
   g[r.winner]++;g.rounds+=r.round;g.steps+=r.steps;g.map+=Number(!!r.map);
   for(const field of ['hall','garden','radio','offered'])if(r[field])g[field]++;
+  for(const name of ['keysReady','radioReady','declined','wonWithKeys','wonAfterRadio','neverOffered'])
+    g[name]=(g[name]||0)+Number(!!r[name]);
   if(r.exhausted){g.empty++;if(r.winner==='monster')g.lossAfterEmpty++}
   if(r.escaped||r.hall||r.garden)g.escapes++;
   if(r.plan)g.rewards++;
   if(r.plan==='rescue')g.plans++;
  }
 }
-parentPort.postMessage({groups,total,longest,errors});
+parentPort.postMessage({items,groups,total,longest,errors});
 }
 function report(){
 console.log('max rounds',longest);
 console.log(total,groups['Все'],errors);
 if(Object.keys(errors).length)process.exitCode=1;
-else fs.writeFileSync('public/balance.json',JSON.stringify(groups,null,2)+'\n');
+else {
+ fs.writeFileSync('public/balance.json',JSON.stringify(groups,null,2)+'\n');
+ fs.writeFileSync('public/items35.json',JSON.stringify(items,null,2)+'\n');
+}
 }

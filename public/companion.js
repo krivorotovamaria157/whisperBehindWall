@@ -241,7 +241,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
   function confirmAction(type,data) {
     const s=getState(), p=me();
     if (!s || s.status!=='playing' || s.paused) return false;
-    const losing=window.loss29?.(s,p,type,data);
+    const losing=window.loss29?.(s,p,type,data)||window.warning35?.(s,p,type,data);
     if(losing&&document.querySelector('#guard29')?.checked)
       return window.confirm(losing+' Продолжить?');
     const moving=['move','secret-step','escape'].includes(type);
