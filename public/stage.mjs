@@ -691,9 +691,19 @@ export function makeStage(board,angle,onLost){
      g.visible=true;
      for(const child of g.children)child.visible=!!m[child.name];
      for(const kind of Object.keys(m)){
-       if(!['chair','lamp','wood','blood','shell','glass'].includes(kind)||g.children.some(o=>o.name===kind))continue;
+       if(!['chair','lamp','wood','blood','shell','glass','window','steps'].includes(kind)||g.children.some(o=>o.name===kind))continue;
        const obj=group(g);obj.name=kind;
-       if(kind==='shell'){
+       if(kind==='window'){
+         box(obj,0x354854,-15,14,6,9,.48,11);
+         for(let j=0;j<7;j++){
+           const angle=j*.91;
+           box(obj,steel,-15+Math.sin(angle)*2,13.6,6+Math.cos(angle)*2,.15,.2,4.4).rotation.y=angle;
+         }
+         batch38(obj,'glass45');
+       }else if(kind==='steps'){
+         for(let i=0;i<6;i++)ball(obj,0x382820,3+i*1.38,-9+i*2.15+i%2*1.6,.19,.54,1.12,.13).rotation.z=-.42;
+         batch38(obj,'prints45');
+       }else if(kind==='shell'){
          for(let j=0;j<3;j++){
            const casing=group(obj,-5+j*2.7,10+Math.sin(j*4)*2,.66);casing.rotation.z=j*2.1;
            ball(casing,brass,0,0,0,1.36,.52,.52);box(casing,ivory,-1,0,0,.24,1,1);
@@ -775,6 +785,66 @@ export function makeStage(board,angle,onLost){
    }
    group.remove(...parts);
    const one=new T.Mesh(rigid38.get(key),paint38);one.castShadow=one.receiveShadow=true;group.add(one);
+ }
+ // One static batch per room. Moving details keep their own pivots.
+ const interiors45=group(scene),moving45=[];
+ for(const r of MANOR.rooms){
+   const g=group(interiors45,r.x*413,-r.y*320);
+   const y=r.h*133,x=r.w*165;
+   if(r.id==='k2'){
+     for(let i=0;i<3;i++){
+       const f=group(g,-x+9+i*11,y,8);f.rotation.y=i===2?.37:0;
+       box(f,brass,0,0,0,10,1,13);box(f,ink,0,-.55,0,8.6,.3,11.4);
+       ball(f,[0xa6593d,steel,oak][i],0,-.78,-3,3.2,.33,2);
+       ball(f,0xb68768,0,-.84,1,1.8,.4,2.4);
+       box(f,ivory,0,-1,-1,2.7,.45,.6);
+       if(i===2)box(f,ink,.2,-1.34,.3,.38,.2,9).rotation.y=-.42;
+       batch38(f,'frame45'+i);
+     }
+   }else if(r.id==='s3'){
+     box(g,oak,x-13,y,6,25,5,1.5);box(g,steel,x-13,y+1,16,24,.5,.5);
+     for(let i=0;i<5;i++){
+       const a=x-22+i*4.4;
+       box(g,brass,a,y+1,14,.62,.65,4);ball(g,i%2?steel:0x955632,a,y+1,11,1.6,.46,1.8);
+       ball(g,0x651e17,a,y-1,6.81,.5+i*.19,.35,.08);
+     }
+     box(g,steel,x-10,y,7.8,5,.36,2).rotation.y=.3;box(g,ink,x-6,y,9,4,.65,.82).rotation.y=.3;
+   }else if(r.id==='z2'){
+     for(let j=0;j<3;j++){
+       const a=-x+5+j*11;
+       box(g,0x555952,a,y,3,5,2,6).rotation.y=.12*j;ball(g,0x555952,a,y,6,2.5,1,1.6);
+       box(g,ink,a,y-1,4,.47,.3,3);box(g,ink,a,y-1,4.6,2.2,.3,.47);
+       if(j===1)continue;
+       ball(g,ink,a,y,9,2,1.2,1.4);ball(g,ink,a+1.5,y,10,1,1,1);
+       box(g,brass,a+2.7,y,10,1,.6,.35);
+       for(const side of [-1,1]){
+         const wing=group(g,a,y+side*.65,9);ball(wing,ink,-.7,side*1.1,0,2.5,1.3,.5);
+         moving45.push(t=>wing.rotation.x=side*(.35+Math.max(0,Math.sin(t+j))**8*Math.sin(t*21)));
+       }
+     }
+   }else if(r.id==='s1'){
+     box(g,ink,-x+5,y,6,12,2,12);
+     for(const side of [-1,1]){
+       const wheel=group(g,-x+5+3*side,y-1.6,7);
+       ball(wheel,brass,0,0,0,2.45,.65,2.45);
+       for(let i=0;i<6;i++)box(wheel,steel,0,0,0,.62,.6,6).rotation.y=i*Math.PI/6;
+       box(wheel,oak,0,-.76,1,.6,.5,2);batch38(wheel,'wheel45');
+       moving45.push(t=>wheel.rotation.y=t*side*(state.radio?.complete?2:.24));
+     }
+   }else if(r.id==='z5'){
+     for(let j=0;j<4;j++){
+       const a=x-2,b=y-j*15;
+       box(g,oak,a,b,7,2,2,14).rotation.y=.08*j;
+       for(let i=0;i<6;i++)ball(g,i%2?0x254437:0x16362c,a+Math.cos(i)*3,b+Math.sin(i)*3,14+i,4,4,5);
+     }
+   }else{
+     // Brass wall sconces with a shaded cup.
+     for(const side of [-1,1]){
+       box(g,brass,x*side,y,4,.8,1,8);ball(g,oak,x*side,y,6,1.6,1.6,.8);
+       ball(g,ivory,x*side,y,8,.69,.69,1.54);
+     }
+   }
+   batch38(g,'interior45'+r.id);
  }
  // Two weighted joints per segment. Garment vertices are in the proximal bone's bind space.
  const garments43=new Map();
@@ -1284,6 +1354,16 @@ export function makeStage(board,angle,onLost){
  });
  const contacts42=[-1,1].map(()=>{const n=part(ring,pool,new T.MeshBasicMaterial({map:halo,color:0x000000,transparent:true,opacity:.8,depthWrite:false}),0,0,-.17,.41,.26,1);n.castShadow=false;return n});
  let fight;
+ const trap45=group(ring,5,0,.35),jaws45=[];
+ for(const sign of [-1,1]){
+   const jaw=group(trap45);jaws45.push(jaw);
+   for(let j=-4;j<=4;j++){
+     const a=j*.34;
+     box(jaw,steel,4*Math.sin(a),sign*4*Math.cos(a),0,1.65,.6,.65).rotation.z=-sign*a;
+     box(jaw,ivory,4*Math.sin(a),sign*4*Math.cos(a),.73,.27,.39,1.33).rotation.x=.4*sign;
+   }
+   batch38(jaw,'jaw45'+sign);
+ }
  board.addEventListener('duel33',({detail:d})=>{
    if(!active||still())return;
    if(fight)retire43(fight.h,fight.k);
@@ -1318,6 +1398,19 @@ export function makeStage(board,angle,onLost){
    if(weapon==='sword'||weapon==='axe'){
      h.hand.rotation.z=(weapon==='axe'?-.56:.75)*(swing-recoil);
      h.limbs[1].arm.rotation.y=(weapon==='axe'?-.55:.68)*swing;
+   }
+   const snap45=Math.min(1,Math.max(0,(t-.58)*19));
+   trap45.visible=!!fight.trap;
+   if(trap45.visible){
+     jaws45.forEach((v,i)=>v.rotation.x=(i?1:-1)*snap45*1.16);
+     k.limbs[1].calf.rotation.x-=snap45*.54;
+     k.root.position.z+=Math.sin(Math.PI*snap45)*1.5;
+   }
+   if(weapon==='axe'){
+     h.limbs[1].arm.rotation.x-=1.18*push;h.limbs[1].elbow.rotation.x-=.55*push;
+   }else if(weapon==='sword'){
+     h.body.rotation.z=.62*push-.41*swing;
+     h.hand.rotation.z+=.77*swing;
    }
    h.eyes29.forEach(eye=>eye.scale.z=1-.91*sting);
    k.body.rotation.x=.4*swing-(defended?.85*recoil:0);
@@ -1405,7 +1498,9 @@ export function makeStage(board,angle,onLost){
    contacts42[0].position.x=h.root.position.x;contacts42[1].position.x=k.root.position.x;
    lens.position.x+=4*push-4*recoil;
    lens.position.z+=4*(1-swing)-2.4*push;
-   lens.zoom=1.01+.12*swing+.04*recoil+.22*wind43+.1*sting;lens.updateProjectionMatrix();
+   const detail45=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.17)/.32)));
+   lens.position.x-=detail45*(weapon?9:3);
+   lens.zoom=1.01+detail45*.16+.12*swing+.04*recoil+.22*wind43+.1*sting;lens.updateProjectionMatrix();
    lens.lookAt(5*wind43-3*swing+(defended?4:-5)*recoil,0,9+1.6*swing);
    renderer.render(ring,lens);out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);
    out.classList.add('ready');
@@ -1598,6 +1693,8 @@ export function makeStage(board,angle,onLost){
    const tokens=new Map();
    for(const node of board.querySelectorAll('.map-room .token[data-piece]:not(.dead):not(.in-transit),.moving-piece[data-piece]:not([data-wait26])'))tokens.set(node.dataset.piece,node);
    const spots=[],now=still()?0:time/1000;
+   interiors45.visible=!lite&&(!level||bounds.width>board.clientWidth*1.12);
+   if(interiors45.visible)for(const tick of moving45)tick(now);
    locks39.forEach((v,i)=>{
      v.root.visible=i<state.keysRequired&&state.keysFound!=null&&(!state.crossroads||state.youRole==='survivor'||state.players.some(p=>p.id===state.youId&&p.role==='survivor'));
      v.open+=((i<state.keysFound?1:0)-v.open)*(still()?1:.21);
@@ -2134,6 +2231,31 @@ export function makeStage(board,angle,onLost){
        }
      }
      const vivid=!!now&&!lite&&!boardNode.classList.contains('still34');
+     if(vivid&&!state.paused&&!work&&!striking&&!pose&&!fighting){
+       const left=f.limbs[0],right=f.limbs[1],u=((now+id.length*1.3)%6.5)/6.5;
+       const bend=Math.sin(Math.PI*Math.min(1,u*3))**2;
+       if(id==='william'&&walking&&node.dataset.gate){
+         left.thigh.rotation.x-=.52;left.calf.rotation.x+=.56;f.body.rotation.x+=.15;
+       }else if(id==='ghost'){
+         f.root.rotation.z+=.19*Math.sin(now*1.9);left.arm.rotation.y+=.4*Math.cos(now*2);
+         right.arm.rotation.y-=.4*Math.cos(now*2);
+       }else if(!walking){
+         if(id==='anna'){
+           left.arm.rotation.x-=bend*.92;left.elbow.rotation.x-=bend*1.86;f.head.rotation.y+=bend*.27;
+         }else if(id==='marco'){
+           right.arm.rotation.y-=bend*.52;right.elbow.rotation.x-=1.26*bend;
+           f.head.rotation.x+=bend*.42;f.medic40.visible=bend>.36&&!!p.inventory?.some(c=>c.kind==='bandage');
+         }else if(id==='sofia'&&p.inventory?.some(c=>c.kind==='lantern')){
+           right.arm.rotation.x-=1.18*bend;right.elbow.rotation.x-=.43*bend;f.head.rotation.z+=.56*bend;
+         }else if(id==='johnson'){
+           left.arm.rotation.x-=bend;right.elbow.rotation.x-=bend*(1.3+.39*Math.sin(now*13));f.head.rotation.x+=.36*bend;
+         }else if(id==='butcher'){
+           right.arm.rotation.x+=bend*.61;f.hand.rotation.x+=bend*(.63+.09*Math.sin(now*57));
+         }else if(id==='maniac'){
+           right.elbow.rotation.x-=1.36*bend;f.hand.rotation.x+=Math.PI*2*Math.min(1,u*3);
+         }
+       }
+     }
      if(vivid&&!isHunter){
        const stress=(p.fear||0)*(window.fear44??55)/55;
        const breath=Math.sin(now*(2.5+stress*.47+(p.hp===1?.7:0))+id.length);

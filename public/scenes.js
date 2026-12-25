@@ -3,6 +3,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
   const $ = s => document.querySelector(s);
   const scene = $('#scene'), dialog = $('#inspection'), speed = $('#scene-speed');
   const times = { off: 0, fast: 1050, normal: 1950, film: 3150 };
+  const duelLength=()=>({off:0,fast:1700,normal:3300,film:4600})[speed.value];
   speed.value = localStorage.getItem('whisper-scenes') || 'normal';
   const quick=document.createElement('button');quick.id='quick44';quick.textContent='×2';quick.title='Ускорить столкновение вдвое';document.body.append(quick);quick.hidden=true;
   let speedAt=Infinity,until=0;
@@ -28,7 +29,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     closeScene();
     const repeat=lastType===type&&Date.now()-lastAt<9000&&!type.startsWith('duel')&&$('#game').classList.contains('use-pace');
     lastType=type;lastAt=Date.now();
-    const length=times[speed.value]&&(repeat?Math.min(times[speed.value],890):times[speed.value]+(type.startsWith('duel')?650:0));
+    const length=type.startsWith('duel')?duelLength():repeat?Math.min(times[speed.value],890):times[speed.value];
     if (!length || document.hidden || dialog.open) return;
     void scene.offsetWidth;
     scene.className = type;
@@ -43,7 +44,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const attacker=getState().killerCharacter;
       strip.dataset.hunter=attacker;
       const stages=['Сближение',({butcher:'Запуск пилы',maniac:'Выпад',ghost:'Проявление'})[attacker]||'Атака',type.includes('shot')?'Револьвер':type.includes('steel')?'Клинок':'Защита','Кубики','Удар',type.includes('safe')?'Отражено':'Ранение','Итог'];
-      const stage=i=>{scene.dataset.beat39=i;strip.textContent=stages[i]};
+      const stage=i=>{scene.dataset.beat39=i;strip.textContent=stages[i];if(i===2&&type.includes('shot'))sound.play('reload45',0,-.25);if(i===4&&scene.dataset.trap45==='1')sound.play('jaw45',0,.23)};
       const rect=scene.getBoundingClientRect();
       quick.style.left=Math.max(6,Math.min(innerWidth-56,(innerWidth-scene.offsetWidth)/2+7))+'px';
       quick.style.bottom=Math.min(innerHeight-48,Math.max(8,parseFloat(getComputedStyle(scene).bottom)||innerHeight-rect.bottom)+6)+'px';
@@ -80,6 +81,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       c.used?.some(name => /меч|топор/i.test(name)) ? 'steel' : '';
     const dice = c.dice.map((v,i) => '<b style="--i:' + i + '">' + v + '</b>').join('');
     const verdict = c.defended ? 'Атака отражена' : s.awaitingAmulet ? 'Проверка амулета' : 'Защита пробита';
+    scene.dataset.trap45=c.trapBonus?'1':'0';
     show('duel ' + weapon + ' ' + (c.defended ? 'safe' : 'danger'), face(target) + '<div><small>' + esc(c.target) +
       ' · ' + esc(s.killerName) + '</small><div class="roll">' + dice + (bonus ? ' + ' + bonus : '') +
       '</div><div class="sum19">'+steps.filter(Boolean).map((text,i)=>'<span style="--i:'+i+'">'+esc(text)+'</span>').join('')+'</div><p>' + breakdown.map((v,i)=>'<span class="tally" style="--n:'+i+'">'+esc(v)+'</span>').join(' · ') +
@@ -94,9 +96,9 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const canvas=document.createElement('canvas');canvas.className='arena33';canvas.width=516;canvas.height=400;
       canvas.setAttribute('aria-hidden','true');$('#scene-body').prepend(canvas);
       $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,clock44:scene.clock44,room:target.position,hero:target.character,killer:killer(s).character,
-        weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,duration:times[speed.value]+650}}));
+        weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,trap:!!c.trapBonus,duration:duelLength()}}));
     }
-    if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,times[speed.value]+650,(i)=>sound.play('tap-die',0,i%2?.28:-.28));
+    if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,duelLength(),(i)=>sound.play('tap-die',0,i%2?.28:-.28));
   }
   function finale(s) {
     const reason = s.endReason || '';
@@ -266,6 +268,28 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       b.textContent='Р'+row.round+' · '+({fight:'Бой',option:'Альтернатива',exit:'Выход'})[row.kind]+' · '+row.text;
       b.onclick=()=>{seek25(row.at);$('#route-film').scrollIntoView({block:'nearest'})};index.append(b);
     }
+    const analysis=guide45.review(report),summary=document.createElement('details');
+    summary.id='review45';index.after(summary);
+    summary.innerHTML='<summary>Разбор решений по раундам</summary>';
+    function line45(text,at){
+      const n=document.createElement(at?'button':'p');n.textContent=text;
+      if(at)n.onclick=()=>{seek25(at);$('#route-film').scrollIntoView({block:'nearest'})};
+      summary.append(n);
+    }
+    if(analysis.loud)line45('Больше всего шума · '+analysis.loud.name+' ×'+analysis.loud.noise);
+    if(analysis.unused.length)line45('Остались на руках · '+analysis.unused.join(' / '));
+    if(analysis.missed)line45('Альтернативы маршрута и ремонта · '+analysis.missed);
+    for(const [id,count] of analysis.rooms)line45(guide45.codes([id])+' · решений для разбора '+count,events.findIndex(e=>e.review?.room===id)+1);
+    const analysisRows=new Map();
+    for(const row of analysis.rows){
+      if(!analysisRows.has(row.at))analysisRows.set(row.at,[]);
+      analysisRows.get(row.at).push(row);
+    }
+    let lastRound;
+    for(const [i,e] of events.entries()){
+      if(e.round&&e.round!==lastRound){lastRound=e.round;line45('Раунд '+e.round,i+1)}
+      for(const row of analysisRows.get(i+1)||[])line45(row.text,row.at);
+    }
     index.hidden=!marks.length;
     let focus38;
     function frame() {
@@ -273,7 +297,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const side=$('#side25').value, mode=side==='monster', full=side==='all';
       const allowed=window.visibleMoment25(event,routes,side);
       $('#round36').value=rounds.get(event?.round)||0;
-      index.hidden=!full||!marks.length;
+      index.hidden=!full||!marks.length;summary.hidden=!full;
       $('#review36').hidden=$('#loot36').hidden=!full;
       $('#find36').disabled=!full||!loot.length;
       const move=(full||(allowed&&event?.move))?routes[n-1]:null;

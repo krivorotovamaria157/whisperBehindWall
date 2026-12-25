@@ -100,6 +100,11 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     node.lastElementChild.textContent=name+(route?' · '+route:choice?' · '+prev+choice:fallback?' · '+label:'');
     // Keep the tip on the target while fitting the name inside narrow viewports.
     const tag = node.lastElementChild;
+    const actor=marker.data.actor&&getState().players.find(p=>p.id===marker.data.actor);
+    if(actor){
+      if(route||choice)tag.append(' · замысел'+(route&&guide45.impact(getState(),actor,marker.data.route).noise?' ▲ Шум':''));
+      tag.insertAdjacentHTML('afterbegin',window.photo40(actor.character));
+    }
     const width = tag.offsetWidth;
     const offset = px + 13 + width <= innerWidth - 4 ? 13 : Math.max(4 - px, -width - 4);
     tag.style.left = fallback ? '' : offset + 'px';
@@ -127,6 +132,15 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     if (marker.data?.route?.join() !== data.route?.join()) {
       marker.trail?.remove();
       marker.trail = data.route?.length > 1 ? drawPath(data.route, 'ally-route') : null;
+    }
+    if(data.actor&&data.kind!=='hide'&&!document.body.matches('.still-manor,.economy')&&
+       !matchMedia('(prefers-reduced-motion: reduce)').matches&&performance.now()-(marker.dot45||0)>90){
+      marker.dot45=performance.now();
+      if(marker.node.style.transform&&!marker.node.classList.contains('docked')){
+        const dot=document.createElement('i');dot.className='trail45';dot.style.transform=marker.node.style.transform;
+        dot.style.background=marker.node.style.color;document.body.append(dot);
+        dot.animate([{opacity:.7},{opacity:0}],360).onfinish=()=>dot.remove();
+      }
     }
     marker.data = data;
     if (data.click) marker.node.style.transition = 'none';

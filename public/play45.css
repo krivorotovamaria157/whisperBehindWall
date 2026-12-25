@@ -1,0 +1,44 @@
+.tip45{display:block;color:#ffdd91;line-height:1.35;margin:.25rem 0}
+#preview44 .route45{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dock43 label:has([data-order45]){display:grid;grid-template-columns:6em 1fr;align-items:center;margin:.45rem 0}
+#dock43 [data-order45]{width:100%;min-width:0;min-height:36px}
+.order45,#review45{padding:.75rem;border:1px solid #876e48;background:#101d19;border-radius:8px;margin:.5rem 0;color:#e7dbc8;line-height:1.45}
+.warn45,#review45 summary{color:#ffd492}
+#review45 button{margin:4px;min-height:36px}
+#killer-hand [draggable=true],#actions [draggable=true],#inventory [draggable=true]{cursor:grab}
+#game .drop45{outline:2px dashed #ffda8b!important;outline-offset:-3px;filter:brightness(1.3)}
+#inventory:has(.comboPiece32:hover) .comboPiece32{box-shadow:0 0 0 2px #dbbb77,0 0 14px #c28f4577}
+.played45{position:fixed;pointer-events:none;z-index:2000;display:grid;place-items:center;overflow:hidden;padding:.45rem;text-align:center;border-radius:8px;border:1px solid #f6ca7d;color:#ffe9bb;background:linear-gradient(125deg,#495342,#131d1a);box-shadow:0 6px 24px #000b}
+.trail45{position:fixed;pointer-events:none;top:0;left:0;width:5px;height:5px;border-radius:50%;z-index:1000}
+.surge45{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px;z-index:14}
+.noFear44 .surge45{display:none}
+.remote-pointer>span{max-width:min(340px,78vw);overflow:hidden;text-overflow:ellipsis}
+.remote-pointer .photo40,#preview44 span.photo40{display:inline-block!important;position:static!important;vertical-align:middle;transform:none;width:24px;height:24px;border-radius:50%;padding:0;margin-right:5px;background-image:url('/assets/portraits40.webp');background-size:400% 200%}
+#preview44 .step45{border-radius:50%;color:#14251e;background:#ffdb91;min-width:20px;text-align:center}
+body #film37{animation-duration:3.1s}
+#film37 .cast45{display:flex;justify-content:center;position:absolute;bottom:15%;left:0;right:0}
+.cast45 .photo40{width:clamp(34px,6vw,78px);height:auto;aspect-ratio:1;border:2px solid #dabd87;border-radius:50%;margin:0 3px}
+#film37>b{position:absolute;top:8%;left:0;right:0;text-align:center;font:700 clamp(18px,3vw,36px) Georgia;color:#ffdfa9;letter-spacing:.08em}
+#film37:is(.butcher,.maniac,.ghost){background:radial-gradient(ellipse,#391f1c,#080606)}
+#film37:is(.radio,.evac,.garden,.door,.shared){background:radial-gradient(ellipse,#46594b,#091615)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still-manor,.economy) #game.fan33 #actions>.action-btn:enabled{animation:deal45 .27s both}
+ #film37 .cast45{animation:cast45 .7s .46s both}
+ #film37.ghost svg{animation:fog45 2.8s both}
+ #film37:is(.butcher,.maniac) svg{animation:blade45 .65s both}
+ #film37.radio svg{animation:signal45 1s infinite}
+ #film37.evac svg{animation:lift45 3s both}
+ #film37.garden svg{animation:sun45 2.7s both}
+ #film37.shared svg{animation:cast45 1.5s both}
+}
+@keyframes deal45{from{opacity:.25;translate:0 9px;rotate:-2deg}}
+@keyframes cast45{from{opacity:0;translate:0 20px}}
+@keyframes fog45{0%,100%{opacity:0}40%{opacity:1;filter:drop-shadow(0 0 15px #8cf)}}
+@keyframes blade45{from{rotate:-36deg;translate:-15% -40%}80%{rotate:6deg}}
+@keyframes signal45{50%{filter:drop-shadow(0 0 10px #8cf)}}
+@keyframes lift45{70%{translate:0 -4%}100%{translate:25% -35%;opacity:0}}
+@keyframes sun45{to{filter:drop-shadow(0 0 14px #edc17a)}}
+body.compact45 #game.screen33.fan33 #actions>.action-btn{padding:5px!important;min-height:44px!important;font:600 13px/1.2 system-ui}
+body.compact45 #game.screen33.fan33 #actions .art23,body.compact45 #game.screen33.fan33 #actions kbd{display:none}
+body.compact45 #game.screen33.fan33 #actions small{font:12px/1.25 system-ui}
+@media(max-width:600px){#dock43 [data-order45],#review45 button{min-height:44px}#review45 button{max-width:100%;overflow-wrap:anywhere}}

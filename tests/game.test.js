@@ -1729,6 +1729,26 @@ test('Просьбы адресованы союзнику, замена отк�
  await emit(back,'leave-game');
 });
 
+test('Intents require an owned living hero, current match and legal route, and remain private',async()=>{
+ const m=await match(2),{survivors,killer,game}=m;
+ const hero=game.players.get('hero-anna');
+ const a=survivors.find(s=>s.id===hero.controllerId),b=survivors.find(s=>s!==a);
+ const plan={matchId:game.matchId,round:game.round,hero:hero.id,task:'move',path:['k1','k2']};
+ for(const s of [b,killer])assert.equal((await emit(s,'intent45',plan)).ok,false);
+ for(const d of [{matchId:'old'},{round:0},{path:['k1','z5']},{path:{at:1}},{task:'repair'},{task:'request',path:['k1'],item:'constructor'}])
+   assert.equal((await emit(a,'intent45',{...plan,...d})).ok,false);
+ let leaked=false;killer.on('intent45',()=>leaked=true);
+ const received=new Promise(resolve=>b.once('intent45',resolve));
+ assert.ok((await emit(a,'intent45',plan)).ok);
+ assert.deepEqual((await received).plans[hero.id].path,plan.path);
+ assert.equal(hero.position,'k1');
+ await act(m,hero,{type:'move',roomId:'k2',route:plan.path});
+ assert.equal(hero.position,'k2');
+ assert.equal(game.orders45[hero.id],undefined);
+ assert.equal(killer.latest.orders45,undefined);
+ assert.equal(leaked,false);
+});
+
 test('Private team routes reject killer and invalid edges',async()=>{
   const {survivors:[a,b],killer,game}=await match(2);
   const task={hero:'hero-anna',task:'repair',path:['k1','s1']};

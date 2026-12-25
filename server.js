@@ -178,6 +178,7 @@ function clearBarrier(game, actor, edge) {
   if (!game.barricades.delete(edge)) return false;
   if(!game.simulation){
     const damage=game.doorDamage??={};
+    if(actor?.role==='monster'&&!game.killerHidden&&actor.position)markFloor(game,actor.position,'wood');
     damage[edge]=Math.min(4,(damage[edge]||0)+1);
   }
   if(actor?.role==='monster'&&!game.simulation)(game.breaches??={})[edge]=game.round;
@@ -684,6 +685,7 @@ function checkSurvivorVictory(game) {
 function beginSurvivorPhase(game) {
   game.actingHeroId = null; game.survivorActionCount = 0;
   game.digest=game.digest?.filter(e=>e.round===game.round);
+  if(game.orders45)for(const [id,p] of Object.entries(game.orders45))if(p.round<game.round)delete game.orders45[id];
   if(game.nextTasks){game.tasks={...game.tasks,...game.nextTasks};delete game.nextTasks;}
   game.round += 1; game.phase = 'survivors'; game.noises = []; game.flare = false; game.instinct = null;
   game.radio.repairedThisRound = false; game.killerBonusStrength = 0; game.attackBonus = 0;
@@ -758,7 +760,7 @@ function defend(game, target, data = {}) {
   const dice = Array.from({ length: diceCount }, () => drawInt39(3));
   let bonus = 0; const used = [];
   markFloor(game,target.position,'chair');
-  if(chosen?.kind==='ammo')markFloor(game,target.position,'lamp');
+  if(chosen?.kind==='ammo'){markFloor(game,target.position,'lamp');markFloor(game,target.position,'window')}
   markFloor(game,target.position,chosen?.kind==='ammo'?'shell':'fight');
   if (chosen) {
     if (chosen.kind === 'ammo') {
@@ -1780,7 +1782,7 @@ function startMatch(game,player,callback,confirmHost = false){
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
     if (duel) player.ready = true;
-    game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
+    game.orders45={};game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
     game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
@@ -1804,7 +1806,7 @@ function startMatch(game,player,callback,confirmHost = false){
 function decisionNote(game,h,d){
  if(game.simulation||!game.report||!h||h.role!=='survivor')return;
  const has=k=>h.inventory.some(c=>c.kind===k);
- const note=(kind,text)=>({kind,text,step:game.report.events.length,hero:h.id});
+ const note=(kind,text)=>({kind,text,step:game.report.events.length,hero:h.id,room:h.position});
  if(d.type==='choose-supply'){
    const missed=game.supplyChoices.find((c,i)=>i!==Number(d.choice)&&c.kind==='map');
    if(missed)return note('item','При раздаче можно было взять план здания для Сада'+(h.inventory.length>=maxSlots(h)?', заменив предмет в полном рюкзаке.':'.'));
@@ -1931,6 +1933,8 @@ function performAction(game,player,data,callback){
         }
       }
       if(result?.ok&&used36&&game.report?.events[event36])Object.assign(game.report.events[event36],{spent36:used36,user37:actor.id});
+      if(result?.ok&&actor?.role==='survivor'&&game.orders45?.[actor.id]?.round===game.round&&actor.acted)
+        delete game.orders45[actor.id];
       if(result?.ok&&review&&game.report?.events[review.step])game.report.events[review.step].review=review;
       if (typeof reply === 'function') reply(result);
     };
@@ -2081,6 +2085,7 @@ function project(game,player,movement){
       digest: (game.digest||game.log.slice().reverse())
         .filter(e=>e.audience==='all'||e.audience===(isMonster?'monster':'survivors'))
         .map(e=>({round:e.round,text:e.text,sound:e.sound,room:isMonster?e.room:e.teamRoom||e.room})),
+      ...(!isMonster&&!game.crossroads&&!game.study35?{orders45:game.orders45||{}}:{}),
       nextTasks: !isMonster&&!game.crossroads?game.nextTasks:undefined,
       log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
       barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
@@ -2122,6 +2127,7 @@ function project(game,player,movement){
       const outcome={keys:game.keysFound,gears:game.radio.progress,countdown:game.radio.countdown,
         team:survivors(game).map(p=>({id:p.id,hp:p.hp,escaped:!!p.escaped,room:p.position})),
         finds:(game.finds||[]).map(({kind,kept,used})=>({kind,kept,used:!!used}))};
+      outcome.finalBags=survivors(game).map(p=>({id:p.id,items:p.inventory.map(c=>c.name)}));
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));
       outcome.mapOwners=survivors(game).filter(p=>p.inventory.some(c=>c.kind==='map')).map(characterName);
@@ -2340,7 +2346,33 @@ function setupEdition(socket){
    games.set(game.code,game);socket.join(game.code);socket.data.gameCode=game.code;
    ack?.({ok:true,code:game.code,token:player.session});broadcast(game);
  });
- socket.on('assign-task',(data,ack)=>{
+  // Private cooperative intentions. These never enqueue or execute an action.
+  socket.on('intent45',(data,ack)=>{
+    const {game,player}=locate(socket);
+    if(!game||!player||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.editing||paused(game)||
+       data?.matchId!==game.matchId||data.round!==game.round)
+      return fail(ack,'План устарел или недоступен.');
+    const h=game.players.get(data.hero);
+    if(!h||h.role!=='survivor'||h.controllerId!==player.id||!h.hp||h.escaped)return fail(ack,'Выберите своего героя.');
+    const {task,path,item:kind}=data;
+    if(task!=='clear'){
+      if(!['move','search','repair','meet','request'].includes(task)||
+         !Array.isArray(path)||!allowedPath(game,h,path,path.at(-1),h.character==='william'?3:2)||
+         task==='move'&&path.length<2||task==='repair'&&path.at(-1)!==radio||
+         task==='search'&&!manorRooms.some(r=>r.id===path.at(-1)&&r.search)||
+         task==='request'&&(typeof kind!=='string'||!Object.hasOwn(itemCatalog,kind)||path.length!==1))
+         return fail(ack,'Проверьте маршрут и выбранное действие.');
+    }
+    const now=Date.now();
+    if(socket.data.intentAfter45>now)return fail(ack,'Слишком частые изменения плана.');
+    socket.data.intentAfter45=now+200;
+    const plans=game.orders45??={};
+    if(task==='clear')delete plans[h.id];
+    else plans[h.id]={task,path,round:game.round+Number(game.phase!=='survivors'||h.acted),item:task==='request'?itemCatalog[kind].name:null};
+    for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('intent45',{matchId:game.matchId,plans});
+    vault?.put(game);if(typeof ack==='function')ack({ok:true});
+  });
+  socket.on('assign-task',(data,ack)=>{
    const {game,player}=locate(socket);
    if(!game||game.status!=='playing'||game.crossroads||player.role!=='survivor'||game.editing)return fail(ack,'Доступно только союзникам.');
    if(data?.round!==undefined&&data.round!==game.round)return fail(ack,'Раунд сменился. Откройте план заново.');

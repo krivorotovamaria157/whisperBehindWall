@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -750,6 +750,7 @@
                 {
                 const ear=me()?.position,path=ear?movePath(ear,room.id,15,true):[];
                 const walls=path.filter((r,i)=>i&&state.barricades.includes(edgeId(path[i-1],r))).length;
+                if(copy.dataset.gate)sound.play('hinge45',0,pan39(room.id,ear,1.3),0,{steps:Math.max(0,path.length-1),walls,room:room.id});
                 sound.play('floor-'+room.id,0,pan39(room.id,ear,1.3),id==='killer'?5:Object.keys(CONTENT.survivors).indexOf(state.players.find(p=>p.id===id)?.character),{steps:Math.max(0,path.length-1),walls,room:room.id});
                 }
               delete copy.dataset.gate;delete copy.dataset.approach;
@@ -1129,10 +1130,14 @@
     const category = card.action === 'free' ? 'Дополнительное действие' : card.action === 'main' ? 'Особое действие' : card.action === 'defense' ? `Защита${card.defense ? ` +${card.defense}` : ''}` : card.kind === 'key' ? (state.crossroads ? 'Личный ключ' : 'Общий ключ') : 'Постоянный предмет';
     return `<div data-object26="${esc(card.kind)}" data-frame="${card.action||card.kind}" data-pointer-item="${esc(card.uid)}" class="item-card ${card.kind === 'key' ? 'key-card' : ''}"><div class="item-art" ${pictogram||art42(card.kind) ? '' : `style="background-image:url('${art}')"`} role="img" aria-label="Иллюстрация: ${esc(card.name)}">${art42(card.kind)||(pictogram ? window.etching26(card.kind) : '')}</div><div class="item-copy"><span class="card-kind">${noise ? warning(noise) + noise + ' · ' : ''}${category}</span><strong>${esc(card.name)}</strong><p class="card-description">${esc(card.text)}</p>${extra}<button type="button" class="inspect-item" aria-haspopup="dialog" aria-label="Подробнее · ${esc(card.name)}">Подробнее ↗</button></div></div>`;
   }
+  function advice45(hero,card){
+    const text=guide45.advice(state,hero,card,movePath);
+    return text?'<small class="tip45">'+esc(text)+'</small>':'';
+  }
   function renderPending() {
     if (state.pendingSearch) {
       const needsSpace = me().inventory.length >= me().maxSlots && state.pendingSearch.kind !== 'key';
-      $('#actions').innerHTML = `${cardFace(state.pendingSearch)}${actionButton('keep-search', 'Оставить карту', needsSpace ? 'Затем выберите заменяемый предмет в рюкзаке' : 'Забрать находку', 'keep', { key: '1' })}${actionButton('drop-search', 'Сбросить', drawNoise(state.pendingSearch) ? 'При сбросе тоже будет шум' : 'Без шума', 'discard', { key: '2' })}`;
+      $('#actions').innerHTML = `${cardFace(state.pendingSearch,advice45(me(),state.pendingSearch))}${actionButton('keep-search', 'Оставить карту', needsSpace ? 'Затем выберите заменяемый предмет в рюкзаке' : 'Забрать находку', 'keep', { key: '1' })}${actionButton('drop-search', 'Сбросить', drawNoise(state.pendingSearch) ? 'При сбросе тоже будет шум' : 'Без шума', 'discard', { key: '2' })}`;
     } else if (state.phase === 'equipment-target') {
       $('#actions').innerHTML = isMonster()
         ? '<p class="supply-intro">Экипировка выживших</p><p class="special-note">Команда выбирает получателя. Карты и инвентари героев скрыты от вас.</p>'
@@ -1140,7 +1145,7 @@
     } else if (state.phase === 'equipment') {
       const target = heroById(state.equipmentTargetId), ownsTarget = target?.controllerId === state.controllerId;
       const cards = state.supplyChoices.map(card => cardFace(card)).join('');
-      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card)}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('keep')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : state.supplyChoices.length === 1 ? 'Забрать последнюю карту' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'discard') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
+      $('#actions').innerHTML = `<p class="supply-intro">Карты для ${esc(target?.characterName || 'героя')} ${isMonster() ? '' : '· осталось: ' + state.equipmentCardsLeft}</p>${ownsTarget ? state.supplyChoices.map((card, index) => `${cardFace(card,advice45(target,card))}<button class="action-btn ${supplyChoice === index ? 'selected' : ''}" data-supply="${index}">${icon('keep')}<span>${state.supplyChoices.some(drawNoise) ? warning("Шум у получателя при любом выборе") : ""}Взять «${esc(card.name)}»<small>${target.inventory.length >= target.maxSlots && card.kind !== 'key' ? 'Потребуется заменить предмет' : state.supplyChoices.length === 1 ? 'Забрать последнюю карту' : 'Одна карта, другая будет сброшена'}</small></span></button>`).join('') + actionButton('supply-skip', state.supplyChoices.length === 1 ? 'Сбросить карту' : 'Сбросить обе', state.supplyChoices.some(drawNoise) ? 'Шум у получателя при любом выборе' : 'Без шума', 'discard') : `${cards}<p class="special-note">Выбор карты выполняет игрок, управляющий получателем.</p>`}`;
     }
   }
   function setReplacement(choice) {
@@ -1723,12 +1728,20 @@
     if(state?.paused){toast('Партия на паузе');return false}
     if (!companion.confirmAction(type,extra)) return false;
     const ctx39={hunter:isMonster(),id:me()?.character,round:state.round,at:me()?.position,kind:me()?.inventory?.find(c=>c.uid===extra.itemId)?.kind};
+    const flight45=play45.capture(type,extra);
     const commitCard=watch28.capture(type,extra);
     const effect=director.played(type,extra);
     const response = await emit('game-action', { ...extra, type, actorId: me()?.id });
     if (!response?.ok) { toast(response?.error || 'Действие не выполнено.'); return false; }
     if (type !== 'select-hero' && (type !== 'search' || isMonster())) toast(response.message);
-    effect?.();commitCard?.();board39.record(type,ctx39);
+    if(type==='exchange'||type==='choose-supply'||type==='resolve-search'&&extra.keep||ctx39.kind==='whiskey'){
+      const room=extra.roomId||ctx39.at,ear=me()?.position;
+      if(room&&ear){
+        const path=movePath(ear,room,15,true);
+        sound.play(ctx39.kind==='whiskey'?'shards45':'bag45',0,pan39(room,ear,1.3),0,{room,steps:Math.max(0,path.length-1),walls:path.filter((r,i)=>i&&state.barricades.includes(edgeId(path[i-1],r))).length});
+      }
+    }
+    flight45?.();effect?.();commitCard?.();board39.record(type,ctx39);
     playChoice(type, extra); pendingAction = null; supplyChoice = null; return true;
   }
   function inviteUrl(code) { const url = new URL(location.href); url.search = code ? `?room=${code}` : ''; return url.toString(); }
@@ -1842,7 +1855,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2064,5 +2077,6 @@
   window.installPrefs44();
   window.installStudy44();
   const experience44=window.installExperience44({getState:()=>state,me,isMonster,movePath,roomById,reachableRooms,emit,socket,toast,esc,sound,pending:()=>pendingAction});
+  const play45=window.install45({getState:()=>state,me,emit,socket,doAction,movePath,reachableRooms,esc,toast,pending:()=>pendingAction,canAct,bandageTargets,canUseItem,sound});
   updateSoundButton(); renderConnections();
 })();

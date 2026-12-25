@@ -305,7 +305,7 @@ window.WhisperSound = (() => {
       }
       output=filter;
     }
-    if (music && !effect.startsWith('room-')&&!effect.startsWith('floor-')) {
+    if (music && !effect.startsWith('room-')&&effect!=='hinge45'&&!effect.startsWith('floor-')) {
       const now = context.currentTime;
       recoverAt = Math.max(recoverAt, start + (['victory', 'defeat'].includes(effect) ? 2.6 : .85));
       duck.gain.cancelScheduledValues(now);
@@ -363,6 +363,24 @@ window.WhisperSound = (() => {
         voice('sine', heel, heel * .72, .29, heavy ? .13 : .067, at, .011);
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
+    }
+    const layers={
+      hinge45:[['drawer',.57,.22,0],['wood',.77,.25,.19]],
+      bag45:[['swap',.78,.42,0],['key',.82,.12,.15]],
+      reload45:[['blade',1.45,.29,0],['key',1.38,.36,.11],['swap',1.2,.23,.23]],
+      jaw45:[['blade',.74,.47,0],['key',1.6,.33,.06]],
+      shards45:[['key',1.8,.26,0],['key',1.35,.17,.1],['key',2,.13,.15]]
+    }[effect];
+    if(layers){
+      for(const [name,rate,level,offset] of layers){
+        const clip=surfaces34.get(name);if(!clip)continue;
+        const src=context.createBufferSource(),amp=context.createGain();
+        src.buffer=clip;src.playbackRate.value=rate*(.96+Math.random()*.08);
+        amp.gain.value=level;src.connect(amp).connect(output);
+        src.onended=()=>{src.disconnect();amp.disconnect()};
+        src.start(start+offset);
+      }
+      return;
     }
     const clip=surfaces34.get(({key:'key',search:'drawer',exchange:'swap',steel:'blade',scrape35:'blade'})[effect]);
     if(clip){

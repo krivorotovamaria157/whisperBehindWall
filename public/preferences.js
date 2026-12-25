@@ -10,7 +10,7 @@ window.installPrefs44=()=>{
    'Трансляция':['high','normal',90,35,false,true,false,true]
  };
  const controls=['quality22','scene-speed','pace44','fear44','pref-camera','pref-follow','pref-economy','rain22'];
- const extra={pace44:100,fear44:55,large44:false};
+ const extra={pace44:100,fear44:55,large44:false,compact45:false};
  function apply(k,v){
    if(k in extra){
      extra[k]=v;localStorage.setItem(k,String(v));applyLocal();return;
@@ -20,6 +20,7 @@ window.installPrefs44=()=>{
    n.dispatchEvent(new Event(n.type==='range'?'input':'change',{bubbles:true}));
  }
  function applyLocal(){
+   document.body.classList.toggle('compact45',extra.compact45);
    window.pace44=extra.pace44/100;
    document.body.classList.toggle('large44',extra.large44);
    document.body.style.setProperty('--fear44',extra.fear44/100);
@@ -28,10 +29,10 @@ window.installPrefs44=()=>{
  }
  for(const k in extra){
    const value=localStorage.getItem(k);
-   if(value!=null)extra[k]=k==='large44'?value==='true':Math.max(k==='pace44'?60:0,Math.min(k==='pace44'?160:100,Number(value)||0));
+   if(value!=null)extra[k]=typeof extra[k]==='boolean'?value==='true':Math.max(k==='pace44'?60:0,Math.min(k==='pace44'?160:100,Number(value)||0));
  }
  applyLocal();
- const labels={quality22:'Качество 3D','scene-speed':'Карты и столкновения',pace44:'Скорость фигур',fear44:'Эффекты страха','pref-camera':'Движение камеры','pref-follow':'Следовать за ходом','pref-economy':'Экономия ресурсов',rain22:'Погода',large44:'Крупные подписи действий','mix-music':'Музыка','mix-effects':'Эффекты','mix-air':'Ветер',talk24:'Голоса'};
+ const labels={quality22:'Качество 3D','scene-speed':'Карты и столкновения',pace44:'Скорость фигур',fear44:'Эффекты страха','pref-camera':'Движение камеры','pref-follow':'Следовать за ходом','pref-economy':'Экономия ресурсов',rain22:'Погода',compact45:'Компактная рука карт',large44:'Крупные подписи действий','mix-music':'Музыка','mix-effects':'Эффекты','mix-air':'Ветер',talk24:'Голоса'};
  function draw(){
    dialog.innerHTML='<header><b>Стиль игры</b><button autofocus>Закрыть ×</button></header><section><nav></nav><p>Профили меняют изображение и темп. Громкость настраивается отдельно. Высокое качество включает 3D.</p><div></div></section>';
    dialog.querySelector('button').onclick=()=>dialog.close();
@@ -46,7 +47,7 @@ window.installPrefs44=()=>{
    for(const [k,name] of Object.entries(labels)){
      const row=document.createElement('label'),src=$('#'+k),n=src?src.cloneNode(true):document.createElement('input');
      n.disabled=false;n.removeAttribute('id');n.removeAttribute('name');n.dataset.style44=k;
-     if(!src){n.type=k==='large44'?'checkbox':'range';n.min=k==='pace44'?60:0;n.max=k==='pace44'?160:100}
+     if(!src){n.type=typeof extra[k]==='boolean'?'checkbox':'range';n.min=k==='pace44'?60:0;n.max=k==='pace44'?160:100}
      const check=n.type==='checkbox',range=n.type==='range';
      if(check)n.checked=extra[k]??src?.checked;else n.value=extra[k]??src.value;
      const val=document.createElement('output');

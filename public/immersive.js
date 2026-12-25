@@ -162,17 +162,24 @@ if(typeof window!=='undefined'){
  window.finale37=(kind,s)=>{
    if(kind==='leave'||document.hidden||still()||lastFilm===s.matchId&&s.matchId)return;
    lastFilm=s.matchId;film.onclick();
-   const scene=kind==='hunt'?s.killerCharacter:kind==='solo'&&/Спасатели прибыли/.test(s.endReason)?'radio':kind;
+   const scene=guide45.ending(s,kind);
    film.className=scene;film.hidden=false;film.setAttribute('aria-label','Пропустить финал');
    const art={
+     shared:'<circle cx="100" cy="50" r="44" fill="#96a994"/><path d="M100 6a44 44 0 0 1 0 88Z" fill="#6a191a"/><path d="M98 11l-8 29 18 21-8 35" fill="none" stroke="#1b1512" stroke-width="4"/>',
+     evac:'<path d="M25 92L90 10h20l65 82Z" fill="#e1bf82" opacity=".6"/><path d="M67 28h68M100 27v18M64 49h53l26 14H71L35 38h9Z" fill="#172522" stroke="#172522" stroke-width="4"/>',
      ghost:'<path d="M75 91Q45 13 100 8Q147 12 127 69L144 92 110 79 90 95 83 77Z" fill="#c1dfdd"/><path d="M81 33l14 5-6 7Zm36 0-14 5 6 7Z" fill="#142129"/>',
-     butcher:'<path d="M91 96V5h9v91Z" fill="#976944"/><path d="M100 8h46l-4 44-42-10Z" fill="#adbbb7"/><circle cx="135" cy="17" r="4" fill="#241b1b"/>',
-     maniac:'<path d="M56 60L152 20q20 2 10 18L66 82Z" stroke="#ddd3b7" stroke-width="5" stroke-dasharray="4 2" fill="#62685c"/><rect x="36" y="52" width="46" height="32" fill="#a63718"/>',
+     maniac:'<path d="M91 96V5h9v91Z" fill="#976944"/><path d="M100 8h46l-4 44-42-10Z" fill="#adbbb7"/><circle cx="135" cy="17" r="4" fill="#241b1b"/>',
+     butcher:'<path d="M56 60L152 20q20 2 10 18L66 82Z" stroke="#ddd3b7" stroke-width="5" stroke-dasharray="4 2" fill="#62685c"/><rect x="36" y="52" width="46" height="32" fill="#a63718"/>',
      radio:'<path d="M80 90L100 26 120 90M89 64h22M92 48h16M86 10Q64 26 86 42M114 10Q136 26 114 42M76 4Q45 26 76 48M124 4Q155 26 124 48" fill="none" stroke="#bfeeff" stroke-width="3"/>',
      garden:'<path d="M0 98L24 0 34 56 56 15 68 88 127 89 153 6 164 58 186 2 200 98Z" fill="#122d24"/><path d="M65 98V44Q100 0 135 44V98" stroke="#9d8b63" stroke-width="5" fill="none"/>'
    };
    film.innerHTML='<svg viewBox="0 0 200 100"><g>'+(art[scene]||'<path d="M50 99V5H150V99H143V12H57V99Z" fill="#34251d"/><path class="leaf37" d="M57 12H143V99H57Z" fill="#69432b"/>')+'</g></svg><small>Пропустить</small>';
-   stop=setTimeout(film.onclick,2450);
+   const cast=document.createElement('div');cast.className='cast45';
+   const title={door:'Двери открыты',hall:'Двери открыты',radio:'Сигнал принят',evac:'Эвакуация',garden:'Выход в сад',shared:'Цена побега',ghost:'Тишина',maniac:'Последний удар',butcher:'Гул пилы'};
+   const actors=s.players.filter(p=>p.role==='monster'?s.winner!=='survivors':p.hp>0&&s.winner!=='monster');
+   cast.innerHTML=actors.map(p=>window.photo40(p.character)).join('');
+   film.prepend(cast);const caption=document.createElement('b');caption.textContent=title[scene]||'Рассвет';film.append(caption);
+   stop=setTimeout(film.onclick,3100);
  };
  function update(old,s){
    layout();fear();

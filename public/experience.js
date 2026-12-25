@@ -22,7 +22,7 @@ window.installExperience44=({getState,me,isMonster,movePath,roomById,reachableRo
    const targets=m.live(s).filter(p=>p.id!==h.id&&give(selected,p.id));
    return '<p>'+esc(h.characterName)+' · '+cards.length+'/'+h.maxSlots+'</p><div class="bag44">'+cards.map(i=>'<button aria-pressed="'+(i===c)+'" data-bag44="'+esc(i.uid)+'" draggable="true">'+art42(i.kind)+esc(i.name)+'</button>').join('')+'</div>'+
     (c?(targets.length?'<p>Перетащите карту или выберите получателя</p>'+targets.map(p=>'<button data-gift44="'+esc(p.id)+'">Передать · '+esc(m.firstName(p))+'</button>').join(''):'<small>Для передачи нужны союзник рядом, место и дополнительное действие.</small>')+
-      '<article class="detail44">'+art42(c.kind)+'<b>'+esc(c.name)+'</b><p>'+esc(m.type(c))+'</p>'+esc(c.text||c.description||'')+'<p>'+esc(m.combo(cards))+'</p>'+
+      '<article class="detail44">'+art42(c.kind)+'<b>'+esc(c.name)+'</b><p>'+esc(m.type(c))+'</p>'+esc(c.text||c.description||'')+'<p>'+esc(guide45.advice(s,h,c,movePath)||m.combo(cards))+'</p>'+
       ([...document.querySelectorAll('#inventory [data-item]:enabled')].some(n=>n.dataset.item===selected)?'<button data-use44>Применить</button>':'')+'</article>':'Пусто')+
      (s.finds?.length?'<details><summary>Судьба находок</summary>'+s.finds.slice().reverse().map(f=>'<p>Р'+f.round+' · '+esc(f.name)+' · '+esc(f.status)+'</p>').join('')+'</details>':'');
  };
@@ -43,6 +43,10 @@ window.installExperience44=({getState,me,isMonster,movePath,roomById,reachableRo
  dock.ondragend=()=>drag=null;
  function paint(){
    const project=board.orbit39?.project42;
+   const line=preview.querySelector('polyline');
+   if(line&&board.route44){
+     line.setAttribute('points',window.trace40(board.route44).map(([a,b])=>(project?project(a,b,3):[a,b]).slice(0,2).join(',')).join(' '));
+   }
    for(const pin of [...preview.children,signal]){
      if(!pin.point)continue;
      const [a,b]=pin.point,[x,y,z]=project?project(a,b,4):[a,b,0];
@@ -101,8 +105,20 @@ window.installExperience44=({getState,me,isMonster,movePath,roomById,reachableRo
      const action=item?{type:'use-item',itemId:item.uid}:card?{type:'play-card',cardId:card.uid}:{type:'move'};
      zones=reachableRooms(action).map(id=>({id,label:kind==='whiskey'?'▲':s.barricades.includes(m.edge(h.position,id))?'× ▥':'→'}));
    }
+   if(board.route44){
+     const path=board.route44,risk=guide45.impact(s,h,path);
+     if(!board.classList.contains('volume')&&window.trace40)preview.innerHTML='<svg class="route45" viewBox="0 0 413 320" preserveAspectRatio="none"><polyline fill="none" stroke="#ffe199" stroke-width="1.5" stroke-dasharray="4 2"/></svg>';
+     const label=zones[0];
+     label.label+=(risk.noise?' ▲ Шум':'')+(risk.dice!=null?' · при столкновении '+risk.dice+' куб.':'')+(risk.gates.length?' · снос ▥':'');
+     for(let i=1;i<path.length;i++){
+       const edge=m.edge(path[i-1],path[i]),door=MANOR.doorMarks[edge];
+       if(!door)continue;
+       const gate=document.createElement('span');gate.className='step45';
+       gate.point=door;gate.textContent=(risk.gates.includes(edge)?'× ':'')+i;preview.append(gate);
+     }
+   }
    for(const z of zones){
-     const pin=document.createElement('span');pin.textContent=z.label;pin.classList.toggle('danger',!!z.danger);
+     const pin=document.createElement('span');pin.textContent=z.label;if(board.route44&&h.character)pin.insertAdjacentHTML('afterbegin',window.photo40(h.character));pin.classList.toggle('danger',!!z.danger);
      pin.point=z.door?MANOR.doorMarks[z.door]:point(z.id);preview.append(pin);
    }
    paint();
