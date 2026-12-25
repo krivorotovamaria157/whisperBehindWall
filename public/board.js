@@ -198,7 +198,7 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    const s=getState();
    const friends=!s.crossroads&&!isMonster()?s.lobbyPlayers.filter(p=>p.role==='survivor'&&p.id!==s.controllerId&&!p.bot):[];
    dialog.innerHTML='<header><strong>Практика · '+done.size+' / '+lessons39.length+'</strong><button>Закрыть</button></header>'+
-   (friends.length?'<label>Наблюдать за союзником <select><option value="">Не следить</option>'+friends.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label>':'')+
+   (friends.length?'<label>Наблюдать за союзником <select><option value="">Свободная камера</option><option value="active46">Активный союзник</option>'+friends.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label>':'')+
    '<p>Выберите цель для подсказки. Успехи сохраняются на устройстве между партиями. Для тренировки используйте главы и испытания с ботами.</p>'+
    lessons39.map(([id,n,t])=>'<button data-lesson="'+id+'" aria-pressed="'+(activeLesson===id)+'">'+(done.has(id)?'✓ ':'')+n+'<small>'+t+'</small></button>').join('');
    dialog.querySelector('header button').onclick=()=>dialog.close();
@@ -211,11 +211,11 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    dialog.showModal();
  };
  socket.on('game-pointer',d=>{
-   const s=getState();if(!follow||s?.status!=='playing'||isMonster()||s.crossroads||d.playerId!==follow||localStorage.getItem('cursors38')==='0')return;
+   const s=getState();if(!follow||s?.status!=='playing'||isMonster()||s.crossroads||(follow==='active46'?s.actingHeroId&&s.actingHeroId!==d.actor:d.playerId!==follow)||localStorage.getItem('cursors38')==='0')return;
    clearTimeout(allyTimer);
    hoverRoute=d.route||[];
    if(d.kind==='hide'){hoverRoute=[];note.hidden=true;return refresh()}
-   const p=s.lobbyPlayers.find(p=>p.id===follow);
+   const p=s.lobbyPlayers.find(p=>p.id===d.playerId);
    if(!p?.pointing)return;
    const item=s.players.flatMap(p=>p.inventory||[]).find(c=>c.uid===d.id);
    const recipient=s.players.find(p=>p.id===d.receiver);
@@ -223,7 +223,11 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    const name=defense?'Защита · '+defense.name+' +'+defense.defense:d.id==='resolve-attack'?'Защита без предмета':item?.name||document.querySelector('[data-action="'+CSS.escape(String(d.id))+'"]')?.innerText.split('\n')[0]||({action:'Выбор действия',item:'Предмет',hero:'Герой',map:'Карта',room:'Комната',cards:'Карты'})[d.kind];
    const dest=roomById(hoverRoute.at(-1)||d.preview);
    if(dest&&board.orbit39)Object.assign(board.orbit39,{x:dest.x*413,y:dest.y*320,dirty:true});
-   speak(p.name+' · '+(name||'Выбор')+(recipient?' → '+recipient.characterName:dest?' → '+dest.name:''));
+   const hero=s.players.find(a=>a.id===d.actor);
+   if(hero&&hoverRoute.length>1){
+     const risk=guide45.impact(s,hero,hoverRoute);
+     speak(hero.characterName+' · '+guide45.codes(hoverRoute)+(risk.noise?' ▲ Шум':'')+' · ожидает подтверждения');
+   }else speak(p.name+' · '+(name||'Выбор')+(recipient?' → '+recipient.characterName:dest?' → '+dest.name:''));
    refresh();allyTimer=setTimeout(()=>{hoverRoute=[];refresh()},1700);
  });
  const recap=document.createElement('details');recap.id='series39';$('#ending .ending-content').append(recap);
@@ -263,6 +267,11 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
    panel.hidden=false;
    planBtn.hidden=!!(isMonster()||s.spectator||s.crossroads||s.editor||s.paused||s.phase!=='survivors');
    planning(false);board.walk40=null;
+   if(follow==='active46'&&!s.crossroads&&!isMonster()&&s.movement&&board.orbit39&&!s.paused){
+     const ally=s.players.find(p=>p.id===s.movement.piece&&p.controllerId!==s.controllerId&&p.role==='survivor');
+     const dest=ally&&roomById(ally.position);
+     if(dest)Object.assign(board.orbit39,{x:dest.x*413,y:dest.y*320,dirty:true});
+   }
    for(const n of s.noises||[])if(!seen.has(n.id)){noise.set(n.roomId,s.round);seen.add(n.id)}
    refresh();
  }

@@ -340,6 +340,7 @@ function finishCrossroads(game, planWin = false) {
   endGame(game, killerWins ? dead === 3 ? 'monster' : 'shared' : 'survivors', reason + ' Победители — ' + names.join(', ') + '.');
 }
 function gainKey(game, hero) {
+  record(game,hero,'keys46');
   if (game.crossroads) hero.keys = (hero.keys || 0) + 1;
   else game.keysFound++;
   addLog(game, game.crossroads ? hero.name + ' получает ключ.' : 'Найден ключ: ' + game.keysFound + '/5.', 'good', game.crossroads ? 'survivors' : 'all', 'key',undefined,hero.position);
@@ -2098,6 +2099,7 @@ function project(game,player,movement){
       noises: !isMonster || game.phase === 'monster' ? game.noises.map(n => ({ ...n })) : [],
       flare: game.flare, pendingSearch: !isMonster ? publicItem(activeHero?.pendingSearch) : null,
       supplyChoices: !isMonster && game.phase === 'equipment' ? game.supplyChoices.map(publicItem) : [],
+      ...(isMonster?{huntDeck46:game.killerDeck?.length||0}:{}),
       searchCardsLeft: isMonster ? null : game.searchDeck.length,
       discardCount: isMonster||game.crossroads ? null : game.itemDiscard.length,
       equipmentCardsLeft: isMonster ? null : game.equipmentDeck.length,
@@ -2126,7 +2128,7 @@ function project(game,player,movement){
       const { actors, routes, seconds, events } = game.report;
       const outcome={keys:game.keysFound,gears:game.radio.progress,countdown:game.radio.countdown,
         team:survivors(game).map(p=>({id:p.id,hp:p.hp,escaped:!!p.escaped,room:p.position})),
-        finds:(game.finds||[]).map(({kind,kept,used})=>({kind,kept,used:!!used}))};
+        finds:(game.finds||[]).map(({name,kind,kept,used})=>({name,kind,kept,used:!!used}))};
       outcome.finalBags=survivors(game).map(p=>({id:p.id,items:p.inventory.map(c=>c.name)}));
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));

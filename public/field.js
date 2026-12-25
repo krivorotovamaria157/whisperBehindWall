@@ -139,6 +139,8 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
      });
      const node=document.createElementNS(line.namespaceURI,'polyline');
      node.setAttribute('stroke',step.noise?'#ff8b67':['#ffe294','#6fe5d6','#ccadff'][i]);
+     if(plan.steps.length>1)node.setAttribute('stroke-dasharray','5 2');
+     if(step.p&&plan.steps.length>1)node.setAttribute('transform','translate('+(i-1)*1.6+' '+(i-1)*1.6+')');
      segments.push({node,points});line.append(node);
    }
    paint();
@@ -212,12 +214,34 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
    const tab=pref.tab,foe=hunt(),group=team(s);
    if(!roomById(room))room=today();
    const pos=today(),people=heroes(s);
-   const tabs=[['room','Осмотр'],['plan','Маршрут'],...(!foe&&!s.spectator?[['goals','Побег'],['bag','Рюкзак'],...(s.orders45?[['intent','Замысел']]:[])]:[]),...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
+   const tabs=[['room','Осмотр'],['plan','Маршрут'],['timeline','Хроника'],...(!foe&&!s.spectator?[['goals','Побег'],['bag','Рюкзак'],...(s.orders45?[['intent','Замысел']]:[])]:[]),...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
    tracePath(tab==='plan'?plan43(s,h,pref[h.id]||'s1',movePath,foe,pref.quiet):null);
    let html='<header><b>'+(foe?title[s.killerCharacter]:'Особняк')+'</b>'+button('close','Закрыть ×')+'</header><nav>'+tabs.map(([k,n])=>button(k,n,k===tab)).join('')+'</nav>';
    const rooms=(key,id)=>'<select aria-label="Локация" data-choose="'+key+'">'+options(MANOR.rooms.map(r=>[r.id,name(r.id)]),id)+'</select>';
    if(tabs.some(([id])=>id===tab))html+=board.pages44?.(tab,s,h,room)||'';
    html+=board.panel45?.(tab,s,room)||'';
+   if(tab==='timeline'){
+     const selected=pref.filter46||'';
+     html+='<label>Тип события<select data-choose="filter46">'+options([['','Все события'],...Object.entries(story46.filters)],selected)+'</select></label>';
+     const noise=(foe?s.disclosed43:s.teamNoise)||[];
+     const entries=selected==='noise'?noise.map(n=>({round:n.round,room:n.roomId,text:n.reason|| (n.flare?'Петарда':'Раскрытый шум')})).sort((a,b)=>b.round-a.round):
+       (s.digest||[]).filter(e=>!selected||story46.category(e)===selected).reverse();
+     if(!entries.length)html+='<p>Таких событий пока нет.</p>';
+     let prev;
+     for(const e of entries){
+       if(prev!==e.round)html+='<h3>Раунд '+e.round+'</h3>';
+       prev=e.round;
+       html+='<article class="event46">'+(roomById(e.room)?button('room-'+e.room,code(e.room)+' ↗'):'')+esc(e.text)+'</article>';
+     }
+   }
+   if(tab==='goals'&&!foe&&!s.spectator){
+     const id=pref.gate46||'z5',gate=story46.exit(s,h,id,movePath);
+     html+='<section class="exit46"><b>Сбор у выхода</b><div>'+button('gate46-k1','К1 · Холл',id==='k1')+button('gate46-z5','З5 · Сад',id==='z5')+'</div>'+
+       '<p>Ключи '+gate.keys+'/'+s.keysRequired+(id==='z5'?' · План здания '+(gate.owner?'у героя '+esc(gate.owner.characterName):'не найден'):'')+'</p>'+
+       gate.rows.map(({p,rooms,steps,turns,blocked},i)=>'<p style="--ink46:'+['#ffe294','#6fe5d6','#ccadff'][i]+'">'+esc(p.characterName)+' · '+(steps<0?'путь перекрыт':steps===0?'на месте':steps+' перех. · действий '+turns+(blocked.length?' · в обход':''))+'<br>'+guide45.codes(rooms)+'</p>').join('')+
+       (gate.ready?'<b>Условия собраны</b>':'')+button('routes46',pref.routes46?'Скрыть маршруты':'Показать маршруты',!!pref.routes46)+'<small>Обычные переходы без предметов и тайных ходов</small></section>';
+     if(pref.routes46)tracePath({steps:gate.rows});
+   }
    if(tab==='room'){
      const target=roomById(room);
      const here=s.players.filter(p=>p.position===room&&p.hp!==0&&!p.escaped);
@@ -266,6 +290,7 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
  dock.onchange=e=>{
    const value=e.target.value;
    switch(e.target.dataset.choose){
+     case 'filter46':pref.filter46=value;break;
      case 'filter':filter=value;sounds(getState());break;
      case 'room':zoom(value);break;
      case 'goal':pref[me().id]=value;break;
@@ -275,6 +300,10 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
  dock.onclick=async e=>{
    const key=e.target.closest('button')?.dataset.op;if(!key)return;
    const s=getState(),h=me();
+   if(key.startsWith('gate46-')||key==='routes46'){
+     if(key==='routes46')pref.routes46=!pref.routes46;else pref.gate46=key.slice(7);
+     save();draw();return;
+   }
    if(key==='style')return $('#style44').click();
    if(key==='close')return close();
    if(key==='home')return inspect(today());

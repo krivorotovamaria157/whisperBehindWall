@@ -268,6 +268,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       b.textContent='Р'+row.round+' · '+({fight:'Бой',option:'Альтернатива',exit:'Выход'})[row.kind]+' · '+row.text;
       b.onclick=()=>{seek25(row.at);$('#route-film').scrollIntoView({block:'nearest'})};index.append(b);
     }
+    const awards46=window.table46.report(report,esc);index.after(awards46);
     const analysis=guide45.review(report),summary=document.createElement('details');
     summary.id='review45';index.after(summary);
     summary.innerHTML='<summary>Разбор решений по раундам</summary>';
@@ -297,7 +298,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const side=$('#side25').value, mode=side==='monster', full=side==='all';
       const allowed=window.visibleMoment25(event,routes,side);
       $('#round36').value=rounds.get(event?.round)||0;
-      index.hidden=!full||!marks.length;summary.hidden=!full;
+      index.hidden=!full||!marks.length;summary.hidden=!full;awards46.hidden=!full;
       $('#review36').hidden=$('#loot36').hidden=!full;
       $('#find36').disabled=!full||!loot.length;
       const move=(full||(allowed&&event?.move))?routes[n-1]:null;

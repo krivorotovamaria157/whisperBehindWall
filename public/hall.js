@@ -426,8 +426,11 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    if(lastLine>Date.now()||document.hidden||s.spectator)return false;
    const gain=alive.find(p=>p.inventory?.some(c=>['map','ammo'].includes(c.kind)&&!before(p)?.inventory?.some(a=>a.uid===c.uid)));
    const key=s.keysFound>old.keysFound,radio=s.radio?.complete&&!old.radio?.complete;
-   if(!lost&&!defended&&!keys&&!close&&!find&&!gain&&!key&&!radio&&!injured&&!alarm)return false;
-   const h=injured||alarm||(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||gain||find||alive.find(p=>p.id===old.youId)||alive[0];
+   const finalGear46=s.radio.progress===4&&old.radio.progress<4;
+   const discovered46=gain?.inventory.find(c=>c.kind==='map'&&!before(gain)?.inventory.some(a=>a.uid===c.uid));
+   const action46=events.find(e=>e.actorId&&['build','break','axe','secret-step','heal','repair'].includes(e.sound));
+   if(!action46&&!lost&&!defended&&!keys&&!close&&!find&&!gain&&!key&&!radio&&!injured&&!alarm)return false;
+   const h=injured||alarm||(defended&&alive.find(p=>p.id===old.pendingAttack?.currentTargetId))||gain||find||alive.find(p=>p.id===action46?.actorId)||alive.find(p=>p.id===old.youId)||alive[0];
    const i=cast.indexOf(h?.character);if(i<0)return false;
    const start=lost?4:defended?8:keys?12:close?16:0;
    const k=i+'-'+start,slot=rotation.get(k)??Math.floor(Math.random()*(start===16?5:4));
@@ -440,6 +443,13 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      const tag=h.character+event,j=rotation.get(tag)||0;
      clip=choices[j];rotation.set(tag,(j+1)%choices.length);
      caption=clip<4?short37[h.character][clip]:clip<16?more37[i][clip-4]:responses[i][clip-22];
+   }
+   if(!injured&&!alarm&&!lost&&!defended&&!keys&&!radio){
+     const slot46=finalGear46?15:discovered46?12:key?0:({build:10,break:11,axe:11,'secret-step':12,heal:13,repair:7})[action46?.sound];
+     if(slot46!=null){
+       clip=discovered46&&!finalGear46?5:slot46;
+       caption=(discovered46&&!finalGear46?'План здания · ':'')+(clip<4?short37[h.character][clip]:more37[i][clip-4]);
+     }
    }
    line.textContent=h.characterName+' · «'+caption+'»';
    line.hidden=!$('#captions22').checked;

@@ -291,6 +291,15 @@ window.WhisperSound = (() => {
       filter.type='lowpass';filter.frequency.value=Math.max(850,16500/(1+steps*.48+walls*3));
       amp.gain.value=1/(1+steps*.115+walls*.26);
       filter.connect(amp);amp.connect(output);
+      // Early reflections depend on the material of the disclosed room.
+      const [lag,level,cut]=({
+        k1:[.085,.08,5700],k2:[.092,.1,7100],k3:[.049,.06,4600],k4:[.024,.03,3000],k5:[.03,.024,2100],
+        s1:[.039,.044,3600],s2:[.072,.075,5200],s3:[.036,.11,8200],s4:[.019,.051,2500],s5:[.05,.057,5400],
+        z1:[.105,.019,3200],z2:[.136,.045,2600],z3:[.033,.08,4900],z4:[.067,.084,6800],z5:[.16,.025,2300]
+      })[room]||[.05,.05,4000];
+      const tap=context.createDelay(.25),color=context.createBiquadFilter(),amount=context.createGain();
+      color.frequency.value=cut;tap.delayTime.value=lag;amount.gain.value=level/(1+walls);
+      amp.connect(tap).connect(color).connect(amount).connect(output);
       if(!room.startsWith('z')){
         const delayLine=context.createDelay(.3),echo=context.createGain();
         delayLine.delayTime.value=['k1','k2','s2'].includes(room)?.108:.053;
@@ -429,6 +438,11 @@ window.WhisperSound = (() => {
       if(id==='s1')for(let i=0;i<4;i++)voice('noise',2600,900,.29,level,.31*i,.05);
       if(id==='z4')for(let i=0;i<15;i++)voice('sine',950+i*56,620,.12,level*.22,i*.17+Math.random()*.1);
       if(id==='z3')rings([721,526,730],.17,.49,level*.34);
+      if(id==='z2')for(const t of [0,.62]){
+        voice('sawtooth',618,335,.31,level*.23,t,.045);
+        voice('noise',1680,740,.37,level*.92,t,.035);
+      }
+      if(id==='z5')for(let i=0;i<18;i++)voice('noise',3900+i*52,1040,.051,level*.42,i*.125+Math.random()*.09);
       if(id==='z5')voice('noise',1650,490,1.9,level*1.3,.2,.77);
       if(id==='k3')voice('triangle',185,355,.64,level*.64,.1,.24);
       if(['s3','z4','s2','k2'].includes(id)){

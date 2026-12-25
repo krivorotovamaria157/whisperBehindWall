@@ -721,10 +721,16 @@
         trail.setAttribute('class','walk-trail');
         $('#connections').append(trail);
       }
-      const frames = walking ? walking.frames : from.room === destination
+      const tunnel46=!walking&&MANOR.passageExits[from.room]?.includes(destination)&&!document.body.matches('.economy,.still-manor')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(tunnel46)copy.dataset.tunnel46='1';
+      const origin46='translate('+dx+'px,'+dy+'px)';
+      const frames = tunnel46?[
+        {offset:0,transform:origin46,opacity:1},{offset:.45,transform:origin46+' scale(.25)',opacity:0},
+        {offset:.55,transform:'scale(.25)',opacity:0},{offset:1,transform:'scale(1)',opacity:1}
+      ]:walking ? walking.frames : from.room === destination
         ? [{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}]
         : [{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}];
-      const motion = copy.animate(frames, { duration:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
+      const motion = copy.animate(frames, { duration:tunnel46?1100:walking?.duration || 240, delay:walking ? 160 : 0, fill:'backwards', easing:walking ? 'linear' : 'ease-out' });
       if(walking){
         // Use the animation clock so interrupted paths do not leave delayed footsteps behind.
         const gates=walking.frames.filter(f=>f.gate);
@@ -1855,7 +1861,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);window.table46.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
