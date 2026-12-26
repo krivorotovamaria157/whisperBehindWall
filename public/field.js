@@ -214,11 +214,12 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
    const tab=pref.tab,foe=hunt(),group=team(s);
    if(!roomById(room))room=today();
    const pos=today(),people=heroes(s);
-   const tabs=[['room','Осмотр'],['plan','Маршрут'],['timeline','Хроника'],...(!foe&&!s.spectator?[['goals','Побег'],['bag','Рюкзак'],...(s.orders45?[['intent','Замысел']]:[])]:[]),...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
+   const tabs=[['coach47','Помощник'],...(s.orders45&&!foe&&!s.spectator?[['plan47','Стратегия']]:[]),['room','Осмотр'],['plan','Маршрут'],['timeline','Хроника'],...(!foe&&!s.spectator?[['goals','Побег'],['bag','Рюкзак'],...(s.orders45?[['intent','Замысел']]:[])]:[]),...(foe?[['noises','Шумы'],['cards','Охота']]:group?[['team','Команда']]:[]),...(s.trial?[['course','Урок']]:[])];
    tracePath(tab==='plan'?plan43(s,h,pref[h.id]||'s1',movePath,foe,pref.quiet):null);
    let html='<header><b>'+(foe?title[s.killerCharacter]:'Особняк')+'</b>'+button('close','Закрыть ×')+'</header><nav>'+tabs.map(([k,n])=>button(k,n,k===tab)).join('')+'</nav>';
    const rooms=(key,id)=>'<select aria-label="Локация" data-choose="'+key+'">'+options(MANOR.rooms.map(r=>[r.id,name(r.id)]),id)+'</select>';
    if(tabs.some(([id])=>id===tab))html+=board.pages44?.(tab,s,h,room)||'';
+   html+=board.pages47?.(tab,s,h)||'';
    html+=board.panel45?.(tab,s,room)||'';
    if(tab==='timeline'){
      const selected=pref.filter46||'';

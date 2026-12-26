@@ -247,10 +247,17 @@ window.installRound=({socket,emit,getState,sessionKey,esc,isMonster,me,roomById,
    const seek=$('#replay-step');
    const follow=()=>{const i=fork.points.findLastIndex(p=>p.step<=Number(seek.value));pick.selectedIndex=Math.max(0,i)};
    seek.addEventListener('input',follow);panel.ontoggle=()=>{if(panel.open)follow()};
+   const jump=make('select','jump47',panel);
+   jump.setAttribute('aria-label','Перейти к раунду');
+   jump.add(new Option('К началу раунда…',''));
+   for(const round of new Set(fork.points.map(p=>p.round)))jump.add(new Option('Раунд '+round,round));
+   jump.onchange=()=>{if(jump.value){pick.selectedIndex=fork.points.findIndex(p=>p.round===+jump.value);pick.onchange();jump.value=''}};
+   const friends=make('label','invite47',panel);
+   friends.innerHTML='<input type="checkbox"> Пригласить друзей вместо ботов · начать на паузе';
    const start=btn('fork-start',panel,'Создать отдельную партию'),status=make('p','fork-status',panel);
    start.onclick=async()=>{
      start.disabled=true;
-     const r=await emit('branch-game',{matchId:s.matchId,key:fork.key,index:Number(pick.value),name:$('#player-name').value||'Игрок'});
+     const r=await emit('branch-game',{matchId:s.matchId,friends47:friends.firstChild.checked,key:fork.key,index:Number(pick.value),name:$('#player-name').value||'Игрок'});
      if(!r?.ok){start.disabled=false;status.textContent=r?.error||'Проверьте соединение';return}
      const auth=JSON.stringify({code:r.code,token:r.token});
      sessionStorage.setItem(sessionKey,auth);localStorage.setItem(sessionKey,auth);

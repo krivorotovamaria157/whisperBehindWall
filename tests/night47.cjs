@@ -1,0 +1,76 @@
+const {chromium}=require('@playwright/test'),assert=require('node:assert/strict');
+process.env.PORT='7197';process.env.NODE_TEST_CONTEXT='ui';
+  const local=require('../server');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true});try{
+const url='http://localhost:7197/';
+const errors=[],players=[];
+  let invite=url;for(let i=0;i<2;i++){
+ const p=await browser.newPage({viewport:{width:1366,height:880}});players.push(p);p.setDefaultTimeout(30000);p.on('pageerror',e=>{errors.push(e.message);
+  console.error(e)});p.on('dialog',d=>d.accept());
+  await p.goto(invite);
+  await p.waitForSelector('#connection.online',{timeout:85000});
+  await p.fill('#player-name','QA Team '+i);
+  if(i===1)await p.check('input[value="monster"]');
+  await p.click('#enter-btn');
+  await p.waitForSelector('#lobby:not(.hidden)');invite=p.url()}
+ const [a,b]=players;
+ for(const p of players)await p.click('#ready-btn');
+  await a.click('#start-btn');
+  await a.waitForSelector('#desk35');
+  await b.waitForSelector('#desk35');
+  await a.waitForSelector('#game.screen33');
+  console.log('Started');
+ await a.click('#field43');
+  await a.click('#dock43 [data-op=plan47]');
+  await a.selectOption('[data-task47="1"]','repair');
+  await a.click('#save47');
+  await a.waitForFunction(()=>document.querySelector('#dock43').innerText.includes('Р2 · Ремонт'));
+ await a.click('#dock43 [data-op=coach47]');
+  await a.click('#warn47');
+  await a.click('#dock43 [data-op=close]');
+  console.log('Strategy OK');
+ await a.click('#actions [data-action=move]');
+  await a.click('.map-room[data-room=k2]');
+  await a.waitForSelector('#trail47 g');
+  console.log('Motion OK');
+ await a.waitForTimeout(1700);
+ {
+   const game=[...local.games.values()][0],h=game.players.get('hero-anna');
+   game.phase='monster';game.pendingAttack={cause:'Поиск',targetIds:[h.id]};
+   game.log.unshift({id:'localtest',audience:'all',text:'Проверка возврата',round:game.round});
+   h.inventory.push({uid:'axe-test',kind:'axe',name:'Топор',defense:2,text:'Топор'});
+   await a.reload();
+  await a.waitForSelector('#summary47:not([hidden])');
+  await a.click('#summary47 button');
+   await a.click('[data-duel47]');
+  await a.waitForSelector('#scene47[open]');
+   await a.locator('.choices47 button').last().click();
+  assert.match(await a.innerText('#scene47'),/При провале/);
+   await a.click('#confirm47');
+  await a.waitForSelector('[data-duel47]',{state:'detached'});
+   await a.setViewportSize({width:390,height:844});
+  await a.click('#touch47');
+  await a.waitForSelector('#hand47[open]');
+  await a.click('#hand47 [data-x]');
+  await a.setViewportSize({width:1366,height:880});
+  console.log('Resume, defense & mobile OK');
+ }
+ await b.click('#exit33');
+  await b.click('#leave-btn');
+  await a.waitForSelector('#ending:not(.hidden)');
+  await a.click('#report-open');
+  await a.click('#fork17 summary');
+  await a.check('#invite47 input');
+  await a.click('#fork-start');
+  await a.waitForSelector('#begin47');
+  await a.click('[data-seat47]');
+  await a.waitForSelector('#wait47 code');
+  await a.click('#begin47');
+  await a.waitForSelector('#wait47',{state:'hidden'});
+  console.log('Branch OK');
+  if(await a.isVisible('#exit33'))await a.click('#exit33');
+  await a.click('#leave-btn');
+  await a.waitForSelector('#landing:not(.hidden)');
+  assert.deepEqual(errors,[]);
+  console.log('Done');
+}finally{await browser.close();local?.server.close()}})().catch(e=>{console.error(e);process.exit(1)})

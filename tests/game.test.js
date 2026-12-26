@@ -1729,6 +1729,21 @@ test('Просьбы адресованы союзнику, замена отк�
  await emit(back,'leave-game');
 });
 
+test('Three-round strategy is shared only with teammates and strips unexpected fields',async()=>{
+ const {survivors,killer,game}=await match(2);
+ const hero=game.players.get('hero-anna');
+ const a=survivors.find(s=>s.id===hero.controllerId),b=survivors.find(s=>s!==a);
+ const plan={matchId:game.matchId,round:game.round,hero:hero.id,steps:Array(3).fill({task:'move',room:'k2',extra:'bad'})};
+ for(const s of [b,killer])assert.equal((await emit(s,'plan47',plan)).ok,false);
+ for(const d of [{round:0},{steps:[]},{steps:[null,null,null]},{steps:Array(3).fill({task:'invalid',room:'k1'})}])
+   assert.equal((await emit(a,'plan47',{...plan,...d})).ok,false);
+ let leaked=false;killer.on('plan47',()=>leaked=true);
+ const received=new Promise(resolve=>b.once('plan47',resolve));
+ assert.ok((await emit(a,'plan47',plan)).ok);
+ assert.deepEqual((await received).plans[hero.id],[0,1,2].map(n=>({task:'move',room:'k2',round:game.round+n})));
+ assert.equal(killer.latest.plans47,undefined);assert.equal(leaked,false);
+});
+
 test('Intents require an owned living hero, current match and legal route, and remain private',async()=>{
  const m=await match(2),{survivors,killer,game}=m;
  const hero=game.players.get('hero-anna');
@@ -1973,6 +1988,20 @@ test('An alternative decision restores an unopened choice without changing the o
  assert.ok((await emit(q,'game-action',{type:'resolve-search',keep:true})).ok);
  assert.equal(m.game.status,'ended');
  assert.equal(m.game.itemDiscard.includes(card),true);
+ const host=client(),friend=client();
+ assert.ok((await emit(host,'branch-game',{...payload,friends47:true})).ok);
+ const paused=await waitFor(host,s=>s?.waiting47);
+ assert.ok(paused.paused);
+ const botId=paused.lobbyPlayers.find(p=>p.bot&&p.role==='monster').id;
+ const invite=await emit(host,'make-transfer',{botId});
+ assert.ok(invite.ok);
+ assert.ok((await emit(friend,'resume-game',{transfer:invite.pin,name:'Friend'})).ok);
+ await waitFor(friend,s=>s?.waiting47);
+ const id={matchId:paused.matchId};
+ assert.equal((await emit(friend,'release47',id)).ok,false);
+ assert.ok((await emit(host,'release47',id)).ok);
+ await waitFor(friend,s=>s&&!s.paused&&!s.waiting47);
+ await emit(friend,'leave-game');
  await emit(q,'leave-game');
 });
 test('Custom bot strength and single-use substitution preserve the active hero',async()=>{

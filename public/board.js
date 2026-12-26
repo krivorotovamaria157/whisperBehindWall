@@ -39,7 +39,7 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
  const initial=()=>({x:206.5,y:160,pitch:1.04,yaw:.04,range:477,paint,dirty:true});
  function paint(project=(x,y)=>[x,y,0]){
    if(board.orbit39)board.orbit39.project42=project;
-   if(board.querySelector('.mark42,#traces43 span,#line43 polyline,#preview44 span,#call44:not([hidden])'))board.dispatchEvent(new Event('project42'));
+   if(board.querySelector('.mark42,#trail47,#traces43 span,#line43 polyline,#preview44 span,#call44:not([hidden])'))board.dispatchEvent(new Event('project42'));
    for(const {r,shape,label,el} of cells){
      const outline=MANOR.outlines[r.id].map(([x,y])=>project(x,y));
      const [x,y,z]=project(r.x*413,r.y*320,2);

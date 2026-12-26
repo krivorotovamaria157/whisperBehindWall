@@ -123,7 +123,36 @@ window.WhisperSound = (() => {
     nextBeat=at+span;
   }
   function setHunter(id, active) { hunter = id; hunting = active; }
+  let theme47='',voice47,next47=0,step47=0;
+  function story47(s){
+    const theme=s?.status==='ended'?(s.winner==='survivors'?'day':'night'):
+      s?.status!=='playing'||s.paused?'':s.pendingAttack?'duel':s.radio?.complete?'rescue':
+      s.players?.some(p=>p.hp===1)?'injury':s.keysFound>=3?'keys':'';
+    if(theme===theme47)return;
+    theme47=theme;next47=step47=0;
+    if(voice47){
+      voice47.gain.setTargetAtTime(0,context.currentTime,.19);
+      const old=voice47;setTimeout(()=>old.disconnect(),1300);voice47=null;
+    }
+  }
+  function counterpoint47(){
+    if(!theme47||!music||!document.body.classList.contains('score'))return;
+    const [pace,notes]={
+      day:[.92,[50,57,65,64,69,62]],night:[1.15,[45,44,37,33,32]],
+      rescue:[.81,[50,57,62,69,65,64]],duel:[.43,[38,45,39,38,50,45]],
+      injury:[1.72,[50,49,45,44]],keys:[1.28,[57,62,68,64,60]]
+    }[theme47];
+    if(['day','night'].includes(theme47)&&step47>=notes.length)return;
+    const now=context.currentTime;
+    if(next47>now+.42)return;
+    if(!voice47){voice47=context.createGain();voice47.connect(music)}
+    const at=Math.max(now+.05,next47),pitch=notes[step47++%notes.length];
+    note(voice47,at,pitch,.009,pace*.27,pace*2.1);
+    note(voice47,at+.08,pitch+12,.002,.04,pace*1.23,7);
+    next47=at+pace;
+  }
   function scheduleMusic() {
+    counterpoint47();
     motif();
     // Use the audio clock for timing. Never catch up missed bars after sleep.
     const now = context.currentTime;
@@ -170,7 +199,7 @@ window.WhisperSound = (() => {
       const old = music;
       old.gain.setTargetAtTime(0, context.currentTime, .35);
       setTimeout(() => old.disconnect(), 2500);
-      music = null;
+      voice47?.disconnect();voice47=null;music = null;
     }
     if (!enabled || !musicEnabled || document.hidden) return;
     music = context.createGain();
@@ -597,5 +626,5 @@ window.WhisperSound = (() => {
   function proximity(value){
     if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
   }
-  return { mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { story47,mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

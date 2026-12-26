@@ -1365,7 +1365,7 @@ function newGame(gameCode, player) {
 }
 const council=require('./council');
 function paused(game) {
-  if(game.status==='playing'&&game.tablePaused)return true;
+  if(game.status==='playing'&&(game.tablePaused||game.wait47))return true;
   return game.status === 'playing' && [...game.users.values()].some(p => !p.connected && !p.proxy &&
     (p.role==='monster' || !game.crossroads || alive(game).some(h=>h.controllerId===p.id)));
 }
@@ -1537,7 +1537,7 @@ io.on('connection', socket => {
     game.users=new Map([...game.users.values()].map(u=>[u.id,u]));
     for(const h of survivors(game))h.controllerId=ids.get(h.controllerId);
     game.players=new Map([...game.players.values()].map(h=>[h.id,h]));
-    Object.assign(game,{hostId:socket.id,code:code(),matchId:token(),branch:true,lab:true,fastBots:false,chapter:null,trial:null,editing:false});
+    Object.assign(game,{hostId:socket.id,code:code(),matchId:token(),branch:true,lab:true,wait47:data.friends47===true,plans47:{},orders45:{},fastBots:false,chapter:null,trial:null,editing:false});
     startReport(game);addLog(game,'Альтернативная партия. Вы управляете участником, принимавшим решение.','good');
     games.set(game.code,game);socket.data.gameCode=game.code;socket.join(game.code);
     cb?.({ok:true,code:game.code,token:human.session});broadcast(game);
@@ -1546,7 +1546,7 @@ io.on('connection', socket => {
     const {game,player}=locate(socket);
     if(game?.status!=='playing'||game.editing)return fail(cb,'Начните партию.');
     const seat=data?.botId?game.users.get(data.botId):player;
-    if(data?.botId&&(game.lab||!seat?.bot||game.hostId!==player.id))return fail(cb,'Передать бота может только ведущий обычной партии.');
+    if(data?.botId&&(game.lab&&!game.branch||!seat?.bot||game.hostId!==player.id))return fail(cb,'Передать бота может только ведущий обычной партии.');
     const now=Date.now();
     for(const [key,d] of transfers)if(d.until<=now||d.seat===seat)transfers.delete(key);
     const pin=crypto.randomBytes(8).toString('hex').toUpperCase();
@@ -1783,7 +1783,7 @@ function startMatch(game,player,callback,confirmHost = false){
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
     if (duel) player.ready = true;
-    game.orders45={};game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
+    game.plans47={};game.wait47=false;game.orders45={};game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
     game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
@@ -2060,7 +2060,7 @@ function project(game,player,movement){
       roomJournal:isMonster?undefined:game.roomJournal,
       floorMarks:isMonster?undefined:game.floorMarks,
       chapter:game.chapter,trial:game.trial,tasks:!isMonster&&!game.crossroads?game.tasks:undefined,
-      lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
+      waiting47:!!game.wait47,lab:!!game.lab,editor:game.editing&&game.hostId===player.id?labView(game):null,approved:!!player.approved,
       finds:game.study35||isMonster||game.crossroads?[]:(game.finds||[]).map(f=>{
         const owner=survivors(game).find(h=>h.inventory.some(i=>i.uid===f.uid));
         return {round:f.round,hero:f.hero,name:f.name,status:!f.kept?'Пропущено':f.kind==='key'?'Подобран':owner?characterName(owner):f.used?'Использовано':'Сброшено'};
@@ -2086,7 +2086,7 @@ function project(game,player,movement){
       digest: (game.digest||game.log.slice().reverse())
         .filter(e=>e.audience==='all'||e.audience===(isMonster?'monster':'survivors'))
         .map(e=>({round:e.round,text:e.text,sound:e.sound,room:isMonster?e.room:e.teamRoom||e.room})),
-      ...(!isMonster&&!game.crossroads&&!game.study35?{orders45:game.orders45||{}}:{}),
+      ...(!isMonster&&!game.crossroads&&!game.study35?{orders45:game.orders45||{},plans47:game.plans47||{}}:{}),
       nextTasks: !isMonster&&!game.crossroads?game.nextTasks:undefined,
       log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
       barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
@@ -2349,6 +2349,31 @@ function setupEdition(socket){
    ack?.({ok:true,code:game.code,token:player.session});broadcast(game);
  });
   // Private cooperative intentions. These never enqueue or execute an action.
+  socket.on('release47',(d,ack)=>{
+    const {game,player}=locate(socket);
+    if(typeof ack!=='function')return;
+    if(!game?.branch||!game.wait47||game.status!=='playing'||game.hostId!==player?.id||d?.matchId!==game.matchId)return fail(ack,'Только ведущий может продолжить.');
+    game.wait47=false;broadcast(game);ack?.({ok:true});
+  });
+  socket.on('plan47',(data,ack)=>{
+    if(typeof ack!=='function')return;
+    const {game,player}=locate(socket);
+    if(!game||!player||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.editing||paused(game)||
+       data?.matchId!==game.matchId||data.round!==game.round)
+      return fail(ack,'План устарел или недоступен.');
+    const h=game.players.get(data.hero);
+    if(!h||h.role!=='survivor'||h.controllerId!==player.id||!h.hp||h.escaped)return fail(ack,'Выберите своего героя.');
+    if(game.study35||!Array.isArray(data.steps)||data.steps.length!==3||
+       data.steps.some(p=>!p||!roomIds.has(p.room)||!['','search','repair','meet','move','escape'].includes(p.task)||
+         p.task==='repair'&&p.room!==radio||p.task==='search'&&!manorRooms.find(r=>r.id===p.room)?.search))
+       return fail(ack,'Проверьте место поиска или ремонта.');
+    if(socket.data.next47>Date.now())return fail(ack,'Подождите секунду.');
+    socket.data.next47=Date.now()+250;
+    const plans=game.plans47??={};
+    plans[h.id]=data.steps.map(({task,room},i)=>({round:game.round+i,task,room})).filter(p=>p.task);
+    for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('plan47',{matchId:game.matchId,plans});
+    vault?.put(game);ack?.({ok:true});
+  });
   socket.on('intent45',(data,ack)=>{
     const {game,player}=locate(socket);
     if(!game||!player||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.editing||paused(game)||

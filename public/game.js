@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -1258,7 +1258,7 @@
       const gain=Math.round(100*(sums.filter(n=>n+base+c.defense>=state.killerStrength).length-bare39)/sums.length);
       return '<tr><th>'+esc(c.name)+(gain?' · +'+gain+' п.п.':'')+'</th><td><meter min="0" max="100" value="'+pct+'"></meter> '+pct+'%</td><td>'+cost+'</td></tr>';
     }).join('');
-    return heading+(items.length?'<details class="odds"><summary>Сравнить защиту и расход</summary><p>При успехе убийца теряет до двух карт из колоды. При провале — '+(target.hp===1?'гибель героя':'−1 здоровье')+'. Бонус указан относительно защиты без предмета.</p><table>'+compare+'</table></details>':'') + choices.join('');
+    return heading+'<button type="button" data-duel47="'+esc(target.id)+'">Сцена защиты · выбрать снаряжение</button>'+(items.length?'<details class="odds"><summary>Сравнить защиту и расход</summary><p>При успехе убийца теряет до двух карт из колоды. При провале — '+(target.hp===1?'гибель героя':'−1 здоровье')+'. Бонус указан относительно защиты без предмета.</p><table>'+compare+'</table></details>':'') + choices.join('');
   }
 
   function renderSpecialActions() {
@@ -1732,7 +1732,7 @@
   function render() { if (!state) return; if (state.status === 'lobby') renderLobby(); else renderGame(); }
   async function doAction(type, extra = {}) {
     if(state?.paused){toast('Партия на паузе');return false}
-    if (!companion.confirmAction(type,extra)) return false;
+    if (!night47.guard(type,extra)||!companion.confirmAction(type,extra)) return false;
     const ctx39={hunter:isMonster(),id:me()?.character,round:state.round,at:me()?.position,kind:me()?.inventory?.find(c=>c.uid===extra.itemId)?.kind};
     const flight45=play45.capture(type,extra);
     const commitCard=watch28.capture(type,extra);
@@ -1782,6 +1782,7 @@
     if (sessionStorage.getItem('whisper-replaced-token') === session.token) return;
     const requestedRoom = new URLSearchParams(location.search).get('room')?.toUpperCase();
     if (requestedRoom && session.code !== requestedRoom) return;
+    night47.resuming();
     const response = await emit('resume-game', {...session,checkpoint:localStorage.getItem(companion.saveKey(session.code))});
     if (response?.ok) sessionStorage.setItem(sessionKey, saved);
     else if (response?.temporary && socket.connected) atmosphere.timeout();
@@ -1861,7 +1862,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);window.table46.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);window.table46.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2084,5 +2085,6 @@
   window.installStudy44();
   const experience44=window.installExperience44({getState:()=>state,me,isMonster,movePath,roomById,reachableRooms,emit,socket,toast,esc,sound,pending:()=>pendingAction});
   const play45=window.install45({getState:()=>state,me,emit,socket,doAction,movePath,reachableRooms,esc,toast,pending:()=>pendingAction,canAct,bandageTargets,canUseItem,sound});
+  const night47=window.install47({getState:()=>state,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,showRules});
   updateSoundButton(); renderConnections();
 })();

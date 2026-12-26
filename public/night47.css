@@ -1,0 +1,28 @@
+.panel47{box-sizing:border-box;position:fixed;z-index:12000;width:min(410px,94vw);max-height:85dvh;overflow:auto;background:linear-gradient(135deg,#223430,#0c1618);color:#f4e8cf;border:1px solid #ad8c52;border-radius:12px;box-shadow:0 12px 52px #000b;padding:18px;font:15px/1.45 system-ui}
+.panel47[hidden],#touch47{display:none!important}
+.panel47 h3,.panel47 strong{font:600 20px/1.3 Georgia;color:#f1ce89;margin:.4em 0}
+.panel47 button,.plan47 select,#dock43 #hero47,#dock43 #warn47{min-height:40px}
+.panel47 button,.plan47 select{padding:9px;color:#ffe9bc;background:#172522;border:1px solid #a48a58;border-radius:7px;cursor:pointer}
+.panel47 button:hover,.panel47 button[aria-pressed=true],#confirm47,#begin47{background:#e5c181;color:#221f18}
+.panel47 button:disabled{opacity:.55}
+.panel47::backdrop{background:#030908ac}
+#scene47{width:min(600px,95vw);margin:auto}
+.panel47 [data-x]{float:right}
+.frame47{position:relative;clear:both;display:grid;place-items:center;aspect-ratio:16/8;background:radial-gradient(ellipse,#512e23,#171517);font:24px Georgia;overflow:hidden;border-radius:8px}
+.frame47 canvas{position:absolute;width:100%;height:100%;inset:0}
+.choices47{display:flex;gap:6px;flex-wrap:wrap}
+#wait47,#summary47{top:12%;right:3vw}
+#wait47 code{user-select:all;color:#f0d7a2}
+#event47{display:grid;grid-template-columns:52px 1fr;align-items:center;top:14%;left:50%;width:260px;margin-left:-130px;pointer-events:none;padding:10px;overflow:hidden}
+#event47 div{grid-row:span 2;position:relative;width:44px;height:53px;overflow:hidden;font:36px Georgia;color:#ebc987}
+#event47 div>*{width:100%;height:100%}
+#event47 strong{font-size:16px}
+#manor-map #trail47{display:block!important;position:absolute;inset:0;width:100%;height:100%;pointer-events:none!important;z-index:21;filter:drop-shadow(0 1px 1px black)}
+#dock43 .plan47 fieldset{display:grid;gap:4px;min-width:0;border:1px solid #96794766;margin:8px 0}
+#dock43 .plan47 select{width:100%;max-width:100%}
+#dock43 .plan47 small{color:#ffb594}
+#invite47{display:block;padding:10px}
+#hand47{margin:auto auto 0;width:min(100%,760px);padding-bottom:max(18px,env(safe-area-inset-bottom))}
+#hand47 section{clear:both;display:flex;gap:8px;overflow:auto;scroll-snap-type:x mandatory}
+#hand47 section button{flex:0 0 165px;min-width:145px;max-width:180px;white-space:pre-line;scroll-snap-align:start}
+@media(pointer:coarse),(max-width:720px){#bar39 #touch47{display:inline-block!important;min-height:38px}#summary47{max-height:38dvh}#event47{top:8%}}
