@@ -167,7 +167,9 @@ window.installDirector=function({getState,me,isMonster,esc,roomById,sound,charac
     const pulse=live&&!isMonster()&&s.players.some(p=>p.id===s.youId&&p.hp===1&&!p.escaped);
     sound.setPulse(pulse);
     const late=live&&s.round>=8;
-    lastTension=!live?0:threat||close&&pulse?3:urgent||close||late&&wound?2:wound||late?1:0;
+    const actor=s.players.find(h=>h.id===s.youId);
+    const fear=live&&!s.spectator&&actor?.role==='survivor'&&actor.hp&&!actor.escaped&&Number(window.fear44??55)>0?Math.min(3,actor.fear||0):0;
+    lastTension=Math.max(fear,!live?0:threat||close&&pulse?3:urgent||close||late&&wound?2:wound||late?1:0);
     sound.setTension($('#pref-score').checked?lastTension:0);
     if(!live){document.querySelectorAll(".played-face,.omen").forEach(el=>el.remove());return;}
     encounter(s);

@@ -275,6 +275,12 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    }
  }
  new MutationObserver(fan).observe($('.action-panel'),{childList:true,subtree:true});
+ game.addEventListener('keydown',e=>{
+   if(e.key!==' '||!e.shiftKey||e.repeat)return;
+   const node=source(e);if(!node)return;
+   e.preventDefault();e.stopPropagation();
+   node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+ },true);
  game.addEventListener('contextmenu',e=>{
    const card=source(e);if(!card)return;
    e.preventDefault();e.stopPropagation();
@@ -284,7 +290,10 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  function drops(node){
    const result=new Map(),s=getState();if(!s||s.status!=='playing'||s.spectator||node.disabled||pending()||s.paused)return result;
    const add=(selector,fn)=>all(selector).forEach(n=>result.set(n,fn));
-   const byRoom=(id,fn)=>add('.map-room[data-room="'+CSS.escape(id)+'"]',fn);
+   const byRoom=(id,fn)=>{
+     add('.map-room[data-room="'+CSS.escape(id)+'"]',fn);
+     if(board.orbit39)add('#layer39.orbit [data-place="'+CSS.escape(id)+'"]',fn);
+   };
    const actor=me();if(!actor)return result;
    if(node.matches('.item-card')){
      const parent=node.closest('.inventory-object');
@@ -317,6 +326,9 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      const type=node.dataset.action;
      for(const id of targets({type}))byRoom(id,()=>doAction(type,{roomId:id}));
    }else if(['search','repair','clear-fear','secret-step','use-special'].includes(node.dataset.action))byRoom(actor.position,()=>node.click());
+   for(const [target,fn] of [...result]){
+     if(target.dataset.seat33)add('#round49 [data-hero49="'+CSS.escape(target.dataset.seat33)+'"]',fn);
+   }
    return result;
  }
  const dragHint=document.createElement('div');
@@ -325,9 +337,10 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
  function describeTargets(list){
    const names=new Set();
    for(const n of list.keys()){
-     if(n.dataset.room)names.add(room(n.dataset.room).code+' · '+room(n.dataset.room).name);
+     const site=n.dataset.room||n.dataset.place;
+     if(site)names.add(room(site).code+' · '+room(site).name);
      else{
-       const p=getState().players.find(h=>h.id===(n.dataset.hero||n.dataset.teamHero||n.dataset.piece));
+       const p=getState().players.find(h=>h.id===(n.dataset.hero||n.dataset.teamHero||n.dataset.piece||n.dataset.hero49||n.dataset.seat33));
        if(p)names.add(p.characterName);
      }
    }
@@ -356,7 +369,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    const list=drops(node);if(!list.size){e.preventDefault();return}
    drag={node,list,state:getState()};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Карта');
    list.forEach((_,n)=>n.classList.add('target24'));
-   dragHint.textContent='Перетащите на подсвеченную цель · '+new Set([...list.keys()].map(n=>n.dataset.room||n.dataset.hero||n.dataset.teamHero||n.dataset.piece)).size;
+   dragHint.textContent='Перетащите на подсвеченную цель · '+new Set([...list.keys()].map(n=>n.dataset.room||n.dataset.place||n.dataset.hero||n.dataset.teamHero||n.dataset.piece||n.dataset.hero49||n.dataset.seat33)).size;
    dragHint.hidden=false;
    // Keep the board within reach when the hand starts below the fold.
    if([...list.keys()].some(n=>n.dataset.room)){
@@ -468,6 +481,39 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      (s.phase==='monster'&&old.phase!=='monster'||s.pendingAttack&&!old.pendingAttack||isMonster()&&s.movement?.piece==='killer'||s.killerPosition&&!old.killerPosition)){
      const i=['ghost','butcher','maniac'].indexOf(s.killerCharacter);
      if(i>=0){lastHunter=performance.now();hunter.src='/assets/hunt24-'+i+'.wav';hunter.play().catch(()=>{})}
+   }
+   // Chain only recorded lines belonging to heroes in the same visible room.
+   if(!isMonster()&&!s.crossroads&&!s.paused&&!s.pendingAttack&&lastLine<Date.now()&&
+      ($('#talk22').checked||$('#captions22').checked)&&!old.editor){
+     const heroes=s.players.filter(h=>h.role==='survivor'&&h.hp&&!h.escaped&&h.position);
+     const alarm=s.killerPosition&&s.killerPosition!==old.killerPosition&&heroes.find(h=>h.position===s.killerPosition);
+     const final=s.radio?.countdown===1&&old.radio?.countdown!==1;
+     const near=s.radio?.progress===4&&old.radio?.progress!==4;
+     const a=alarm||((final||near)&&heroes.find(h=>heroes.some(b=>b!==h&&b.position===h.position)));
+     const b=a&&heroes.find(h=>h!==a&&h.position===a.position);
+     if(a&&b){
+       const lines57=alarm?[47,48]:final?[3,14]:[15,46];
+       const subtitle57=(h,n)=>n>=43?replies28[cast.indexOf(h.character)][n-43]:n<4?short37[h.character][n]:more37[cast.indexOf(h.character)][n-4];
+       lastLine=Date.now()+12000;
+       const play57=(h,i)=>{
+         clearTimeout(lineTimer);voice.onended=null;voice.pause();
+         const current=getState();
+         if(document.hidden||current?.matchId!==s.matchId||current.status!=='playing'||current.pendingAttack||current.paused||
+            current.crossroads||current.controllerId!==s.controllerId||!current.players.some(p=>p.id===h.id&&p.hp&&p.position===a.position&&!p.escaped)){
+           line.hidden=true;return;
+         }
+         const clip=lines57[i];
+         line.textContent=h.characterName+' · «'+subtitle57(h,clip)+'»';line.hidden=!$('#captions22').checked;
+         const next=()=>{clearTimeout(lineTimer);voice.onended=null;if(i===0)play57(b,1);else line.hidden=true};
+         lineTimer=setTimeout(next,3100);
+         if(voice.volume&&$('#talk22').checked){
+           voice.src='/assets/voices/'+h.character+clip+'.wav';
+           voice.onended=()=>{clearTimeout(lineTimer);lineTimer=setTimeout(next,290)};
+           voice.play().catch(()=>{});
+         }
+       };
+       play57(a,0);return true;
+     }
    }
    if(react(old,s,events))return true;
    if(isMonster()||s.crossroads||s.pendingAttack||lastLine>Date.now()||s.phase!=='survivors')return false;

@@ -23,7 +23,8 @@ window.WhisperSound = (() => {
       node.buffer=impulse;node.connect(effectsLevel);spaces52.set(span,node);
     }
     const send=context.createGain();
-    send.gain.value=level*(hall?.96:.63)/(1+walls*.62+steps*.12);
+    const absorption={k1:.99,k2:.88,k3:.67,k4:.46,k5:.53,s1:.48,s2:1.04,s3:.75,s4:.51,s5:.59,z4:.81};
+    send.gain.value=level*(absorption[room]??.63)/(1+walls*.62+steps*.12);
     amp.connect(send).connect(spaces52.get(span));
   }
   const voices = new Set();
@@ -406,7 +407,7 @@ window.WhisperSound = (() => {
       const node=output,until=start+2.9;
       let previous;
       function orient(){
-        const yaw=map?.orbit39?.yaw||0;
+        const yaw=map?.orbit39?.soundYaw57??map?.orbit39?.yaw??0;
         if(yaw!==previous){
           const [x,z]=window.direction55(dx,dy,yaw);
           node.positionX.setTargetAtTime(x,context.currentTime,.028);

@@ -41,6 +41,26 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
          ctx.fillStyle=blush;ctx.fillRect(cx-32,y+30,64,66);
        }
      }
+     if(row===0&&!ghost){
+       for(const side of [-1,1]){
+         const x=256+side*19;
+         for(let j=0;j<28;j++){
+           ctx.fillStyle=j%2?'#f0dbba66':'#00000066';ctx.fillRect(x+side*j*.45,y+4*j,2,2);
+         }
+       }
+       for(let j=0;j<5;j++){
+         ctx.fillStyle='#160f09';ctx.beginPath();ctx.arc(256,y+26+j*17,3.8,0,Math.PI*2);ctx.fill();
+         ctx.fillStyle='#d5bd85';ctx.beginPath();ctx.arc(255,y+25+j*17,2.4,0,Math.PI*2);ctx.fill();
+       }
+     }
+     if(row===2&&!heavy&&!ghost){
+       for(let i=0;i<320;i++){
+         const x=188+rand()*136;
+         if(Math.abs(x-256)<21)continue;
+         ctx.fillStyle=id==='anna'?'#84402c50':'#91514023';
+         ctx.fillRect(x,y+53+rand()*22,1.4,1.4);
+       }
+     }
      if(row===0&&heavy){
        ctx.fillStyle='#b79877';ctx.fillRect(169,17,174,111);
        for(let i=0;i<95;i++){
@@ -53,17 +73,23 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
    }
    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
    const mat=new T.MeshStandardMaterial({map,roughness:.78,side:T.DoubleSide,transparent:ghost,opacity:ghost?.61:1,depthWrite:!ghost});
-   const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[],weights=[],tris=[];
+   const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[],weights=[],tris=[],far=[];
    function loft(rows,row,a,b,ox,oy,oz){
      const n=24;
      rows.forEach(([z,w,d,blend=0,shift=0],i)=>{
        for(let j=0;j<=n;j++){
          const u=j/n,v=i/(rows.length-1),t=(u-.5)*Math.PI*2,k=pos.length/3;
          const fold=row<2?1+.032*Math.sin(10*t+z)*Math.sin(v*Math.PI):1;
-         pos.push(ox+w*Math.sin(t)*fold,oy+shift-d*Math.cos(t)*fold,oz+z);
+         const skull=oz===16.4&&row===2&&!ghost&&!heavy;
+         const cheek=skull?Math.exp(-((z+.43)**2)*2)*.12:0;
+         const brow=skull?.15*Math.exp(-((z-.55)**2)*4):0;
+         const taper=skull?1-.06*Math.max(0,-z):1;
+         pos.push(ox+(w+cheek)*Math.sin(t)*fold*taper,oy+shift-(d+brow)*Math.cos(t)*fold,oz+z);
          uv.push(u,1-(row+.02+.96*(1-v))/4);
          idx.push(a,b,0,0);weights.push(1-blend,blend,0,0);
          if(i&&j)tris.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+         // Every third vertex of the same rings preserves joint weights at a distance.
+         if(i&&j&&j%3===0)far.push(k-n-4,k-n-1,k,k-n-4,k,k-3);
        }
      });
    }
@@ -90,9 +116,15 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
    geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));
    geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
-   geo.setIndex(tris);geo.computeVertexNormals();library.set(id,{geo,mat});
+   geo.setIndex(tris);geo.computeVertexNormals();
+   const coarse=new T.BufferGeometry();
+   for(const [name,attr] of Object.entries(geo.attributes))coarse.setAttribute(name,attr);
+   coarse.setIndex(far);
+   const fabric=new T.MeshLambertMaterial({map,side:T.DoubleSide,transparent:ghost,opacity:ghost?.61:1,depthWrite:!ghost});
+   library.set(id,{geo,mat,coarse,fabric});
  }
- const {geo,mat}=library.get(id),skin=new T.SkinnedMesh(geo,mat);
+ const {geo,mat,coarse,fabric}=library.get(id),skin=new T.SkinnedMesh(geo,mat);
  root.add(skin);skin.bind(new T.Skeleton(bones));skin.frustumCulled=false;
  skin.castShadow=!ghost;skin.receiveShadow=true;
+ return reduced=>{skin.geometry=reduced?coarse:geo;skin.material=reduced?fabric:mat};
 }

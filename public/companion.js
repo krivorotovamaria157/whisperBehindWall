@@ -104,6 +104,41 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
     if (!r?.ok) $('#audience-body').textContent=r?.error || 'Нет связи';
   }
   const phaseNames={survivors:'Выжившие',monster:'Убийца',equipment:'Раздача', 'equipment-target':'Экипировка',skills:'Навыки',plans:'План',escape:'Отступление',ended:'Финал'};
+  let lastFrame57, directing57=false, cut57;
+  function showFrame57(s,previous){
+    clearTimeout(cut57);
+    const body=$('#audience-body'), map=body.querySelector('.watch-map');
+    const toggle=document.createElement('button'), skip=document.createElement('button');
+    toggle.id='watch-director57';skip.id='watch-skip57';
+    skip.hidden=true;skip.textContent='Пропустить';
+    const reset=()=>{
+      clearTimeout(cut57);map.style.transform='';skip.hidden=true;
+      map.querySelectorAll('.featured57').forEach(n=>n.classList.remove('featured57'));
+    };
+    skip.onclick=reset;
+    function direct(old){
+      reset();
+      toggle.setAttribute('aria-pressed',String(directing57));
+      toggle.textContent=directing57?'Режиссёр включён':'Включить режиссёра';
+      if(!directing57||s.paused||s.status!=='playing')return;
+      const visible=s.actors.filter(a=>a.position&&!a.escaped);
+      const actor=visible.find(a=>{
+        const prior=old?.actors.find(b=>b.role===a.role&&b.character===a.character);
+        return prior&&(prior.position!==a.position||prior.hp!==a.hp);
+      })||(!old||old.phase!==s.phase?visible.find(a=>a.role===(s.phase==='monster'?'monster':'survivor')):null);
+      if(!actor)return;
+      const pin=map.children[visible.indexOf(actor)];
+      pin.classList.add('featured57');
+      map.style.transformOrigin=pin.style.left+' '+pin.style.top;
+      map.style.transform='scale(1.42)';
+      skip.hidden=false;
+      cut57=setTimeout(reset,3100);
+    }
+    const frame=document.createElement('div');frame.style.overflow='hidden';
+    map.before(toggle,skip,frame);frame.append(map);
+    toggle.onclick=()=>{directing57=!directing57;direct()};
+    direct(previous);
+  }
   socket.on('watch-frame',s=>{
     if (!watch) return;
     const visible=s.actors.filter(a=>a.position && !a.escaped);
@@ -115,6 +150,7 @@ window.installCompanion = function({socket,emit,getState,me,isMonster,roomById,e
       }).join('')+'</div><p>'+visible.map(a=>esc(a.name)+' · '+roomById(a.position).code).join(' / ')+'</p>'+
       (s.report?'<button id="audience-film">Смотреть повтор</button>':'')+
       '<ol>'+s.log.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>';
+    showFrame57(s,lastFrame57);lastFrame57=s;
     if (s.report) $('#audience-film').onclick=()=>window.showMatchReport(s);
   });
   socket.on('watch-closed',()=>{ $('#audience-body').textContent='Хозяин закрыл просмотр.'; });

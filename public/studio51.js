@@ -128,7 +128,7 @@
    window.cameras51=n=>{
      const options=allies(getState());
      const label=document.createElement('label');
-     label.innerHTML='Камера 3D <select id="director51"><option value="">По настройкам поля</option><option value="wide">Весь особняк</option><option value="active">Кто ходит</option><option value="film">Кино</option><option value="free">Свободная</option>'+(options.length?'<option value="ally">За союзником</option>':'')+'</select><select id="ally51" aria-label="Следить за героем">'+options.map(h=>'<option value="'+esc(h.id)+'">'+esc(h.characterName)+'</option>').join('')+'</select>';
+     label.innerHTML='Камера 3D <select id="director51"><option value="">По настройкам поля</option><option value="wide">Весь особняк</option><option value="active">Кто ходит</option><option value="film">Кино</option><option value="director">Режиссёр</option>'+(getState().spectator?'':'<option value="shoulder">Из-за плеча</option>')+'<option value="free">Свободная</option>'+(options.length?'<option value="ally">За союзником</option>':'')+'</select><select id="ally51" aria-label="Следить за героем">'+options.map(h=>'<option value="'+esc(h.id)+'">'+esc(h.characterName)+'</option>').join('')+'</select>';
      n.append(label);
      const mode=$('#director51'),ally=$('#ally51');
      mode.value=board.camera51||'';
