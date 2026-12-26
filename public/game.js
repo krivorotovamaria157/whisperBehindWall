@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { studio54.clear();studio53.clear();studio51.clear();studio50.clear();studio49.clear();studio48.clear();night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { studio55.clear();studio54.clear();studio53.clear();studio51.clear();studio50.clear();studio49.clear();studio48.clear();night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -163,7 +163,7 @@
       const pan=origin?pan39(origin,relative?ear:null,1.65):0;
       const path=ear&&origin?movePath(ear,origin,15,true):[];
       const walls=path.filter((r,i)=>i&&next.barricades.includes(edgeId(path[i-1],r))).length;
-      const spatial=ear&&origin&&$('#game').classList.contains('use-space')?{steps:Math.max(0,path.length-1),walls,room:origin}:null;
+      const spatial=ear&&origin&&$('#game').classList.contains('use-space')?{steps:Math.max(0,path.length-1),walls,room:origin,ear}:null;
       sound.play(cue, delay, pan, Object.keys(CONTENT.survivors).indexOf(actor?.character),spatial);
       delay += cue === 'dice' ? .48 : cue === 'roar' ? .55 : cue === 'axe' ? .3 : .13;
     }
@@ -572,6 +572,17 @@
           }
           elapsed+=ms/4;
         }else elapsed += Math.max(170, Math.min(420, Math.hypot(to[0]-from[0], to[1]-from[1])*5));
+        if(to===gate&&obstacles&&doorEdges.has(edge)){
+          // Slow down within reach of the latch without moving the doorway anchor.
+          const prev=points.at(-1),d=Math.hypot(to[0]-prev[0],to[1]-prev[1]);
+          if(d>4){
+            const fraction=Math.min(.58,7/d),slot=elapsed-frames.at(-1).offset;
+            elapsed-=slot*fraction;
+            const approach=[0,1].map(j=>to[j]+(prev[j]-to[j])*fraction);
+            frame(approach);points.push(approach);
+            elapsed+=64;frame(approach);elapsed+=slot*fraction+48;
+          }
+        }
         frame(to);
         points.push(to.slice(0,2));
         if (to === gate) { frames.at(-1).gate=points.length-1; elapsed += 65; frame(to); }
@@ -750,7 +761,7 @@
           const frame=gates[next];
           if(frame){
             const left=frame.offset*walking.duration-time;
-            if(left<235&&!copy.dataset.gate){
+            if(left<260&&!copy.dataset.gate){
               const door=MANOR.doorMarks[edgeId(route[next],route[next+1])];
               if(door&&(id!=='killer'||state.killerCharacter!=='ghost')){
                 copy.dataset.gate=walking.points[frame.gate].join(',');
@@ -764,8 +775,8 @@
                 {
                 const ear=me()?.position,path=ear?movePath(ear,room.id,15,true):[];
                 const walls=path.filter((r,i)=>i&&state.barricades.includes(edgeId(path[i-1],r))).length;
-                if(copy.dataset.gate)sound.play('hinge45',0,pan39(room.id,ear,1.3),0,{steps:Math.max(0,path.length-1),walls,room:room.id});
-                sound.play('floor-'+room.id,0,pan39(room.id,ear,1.3),id==='killer'?5:Object.keys(CONTENT.survivors).indexOf(state.players.find(p=>p.id===id)?.character),{steps:Math.max(0,path.length-1),walls,room:room.id});
+                if(copy.dataset.gate)sound.play('hinge45',0,pan39(room.id,ear,1.3),0,{steps:Math.max(0,path.length-1),walls,room:room.id,ear});
+                sound.play('floor-'+room.id,0,pan39(room.id,ear,1.3),id==='killer'?5:Object.keys(CONTENT.survivors).indexOf(state.players.find(p=>p.id===id)?.character),{steps:Math.max(0,path.length-1),walls,room:room.id,ear});
                 }
               delete copy.dataset.gate;delete copy.dataset.approach;
             }
@@ -1130,12 +1141,14 @@
     const noise = actionNoise(type);
     const activeItems52=type==='use-special'&&!options.disabled?specialItems():[];
     const preview52=window.consequence52(state,me(),type,options.disabled,noise,activeItems52.length===1?activeItems52[0]:null);
+    const why55=window.forecast55(state,me(),action,options.disabled,noise,activeItems52.length===1?activeItems52[0]:null);
+    if(options.disabled&&why55)detail=why55;
     const stamp52=tile50!==undefined&&!options.disabled&&preview52.cost?'<em class="cost52">'+esc(preview52.cost)+'</em>':'';
     if (noise && !options.disabled) {
       name = warning(noise) + name;
       if (type === 'search') detail += ' · возможен шум';
     }
-    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} data-effect52="${esc(preview52.line)}" title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${artwork}${stamp52}${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
+    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} data-why55="${esc(why55||detail)}" data-effect52="${esc([preview52.line,why55].filter(Boolean).join(' · '))}" title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${artwork}${stamp52}${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
   function cardFace(card, extra = '', inventory = false) {
     const noise = inventory ? itemNoise(card) : drawNoise(card) ? 'Шум при любом выборе' : '';
     if (state.crossroads && card.kind === 'key') card = { ...card, text: 'Личный ключ. Соберите три для побега. Место в рюкзаке не занимает.' };
@@ -1877,7 +1890,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);studio48.update(before,next);studio49.update(before,next);studio50.update(before,next);studio51.update(before,next);studio53.update(before,next);studio54.update(before,next);window.table46.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);studio48.update(before,next);studio49.update(before,next);studio50.update(before,next);studio51.update(before,next);studio53.update(before,next);studio54.update(before,next);studio55.update(before,next);window.table46.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2107,5 +2120,6 @@
   const studio48=window.install48({getState:()=>state,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,reachableRooms,pending:()=>pendingAction});
   const studio53=window.install53({getState:()=>state,me,emit,socket,esc,roomById,movePath,toast});
   const studio54=window.install54({getState:()=>state,me,isMonster,walkFrames,movePath,reachableRooms,canAct,pending:()=>pendingAction,socket,emit,toast});
+  const studio55=window.install55({getState:()=>state,me,isMonster,canAct,reachableRooms});
   updateSoundButton(); renderConnections();
 })();

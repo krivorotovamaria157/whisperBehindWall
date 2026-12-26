@@ -124,8 +124,8 @@ export function makeStage(board,angle,onLost){
  }
  for(const [edge,[x,y,a]] of Object.entries(MANOR.doorMarks)){
    const frame=group(scene,x,-y);frame.rotation.z=-a*Math.PI/180;
-   const pivot=group(frame,-6.8);box(pivot,oak,6.8,0,3.4,13.6,1,6.8);for(const side of [-1,1]){
-     ball(pivot,brass,11,.88*side,4,.65,.6,.65);box(pivot,brass,10.3,1.31*side,4,1.85,.32,.38);
+   const pivot=group(frame,-6.8),knob55=group(pivot,11,0,4);box(pivot,oak,6.8,0,3.4,13.6,1,6.8);for(const side of [-1,1]){
+     ball(pivot,brass,11,.88*side,4,.65,.6,.65);box(knob55,brass,-.7,1.31*side,0,1.85,.32,.38);
      for(const z of [1.35,5.4])box(pivot,brass,.55,.64*side,z,1.45,.44,.92);
    }
 
@@ -144,7 +144,7 @@ export function makeStage(board,angle,onLost){
     crack.visible=false;
     const marker=box(frame,new T.MeshBasicMaterial({color:0xffdc94}),0,0,9.4,12,1.1,.55);
     marker.visible=false;
-    leaves.push({edge,x,y,pivot,crack,marker,angle:a*Math.PI/180,velocity:0});
+    leaves.push({edge,x,y,pivot,knob55,crack,marker,angle:a*Math.PI/180,velocity:0});
  }
  let previewEdge;
  function peek(e){
@@ -564,6 +564,13 @@ export function makeStage(board,angle,onLost){
  const faded=new T.MeshStandardMaterial({color:0xc39c6c,transparent:true,opacity:.18,depthWrite:false});
  const suits={sofia:0x287a77,anna:0xb84c32,marco:0x895337,johnson:0xb99957,william:0x3c5573,maniac:0x343238,butcher:0x80362c,ghost:0x7f9bbb};
  const actors=new Map();
+ const trace55=group(scene);
+ const scars55=Array.from({length:10},(_,i)=>{
+   const material=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide});
+   const n=new T.Mesh(i%2?new T.RingGeometry(.87,1,24):new T.PlaneGeometry(1,1),material);
+   trace55.add(n);return n;
+ });
+
  // A separate lens follows public actor transforms without changing the map's hit grid.
  const portrait=new T.PerspectiveCamera(42,413/320,.2,190);
  portrait.up.set(0,0,1);
@@ -663,7 +670,7 @@ export function makeStage(board,angle,onLost){
    if(!c.ready){orbit39.position.copy(eye39);aim39.set(x,-y,0);c.ready=true}
    orbit39.position.lerp(eye39,dt);
    aim39.lerp(point39.set(x,-y,0),dt);orbit39.lookAt(aim39);
-   orbit39.updateMatrixWorld();
+   orbit39.updateMatrixWorld();cull55(orbit39);
    if(c.dirty||orbit39.position.distanceToSquared(eye39)>.001||!c.done){
      c.done=orbit39.position.distanceToSquared(eye39)<=.001;c.dirty=false;
      c.paint((x,y,z=0)=>{
@@ -672,7 +679,7 @@ export function makeStage(board,angle,onLost){
      });
    }
    inlays43.visible=range<240;floor38.visible=true;
-   if(range<165&&!board.classList.contains('lite21'))mirror43(time);renderer.render(scene,orbit39);inlays43.visible=false;floor38.visible=false;
+   if(range<165&&!lean55&&!board.classList.contains('lite21'))mirror43(time);renderer.render(scene,orbit39);inlays43.visible=false;floor38.visible=false;
    return true;
  }
  function texture39(){
@@ -867,9 +874,16 @@ export function makeStage(board,angle,onLost){
  const glow36=new Map();
  // One cached draw per rigid part. Keep eyelids, fingers and other articulated groups independent.
  const rigid38=new Map(),paint38=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+ const wood55=new T.MeshStandardMaterial({map:timber,vertexColors:true,roughness:.79});
  function batch38(group,key){
+   // Static timber uses the same grain atlas. Preserve UVs when merging the meshes.
+   const wood=group.children.filter(n=>n.isMesh&&!n.isSkinnedMesh&&n.geometry.index&&n.geometry.attributes.uv&&n.material.map===timber&&!n.material.transparent);
+   if(wood.length>1)merge55(group,'wood55.'+key,wood,wood55);
    const parts=group.children.filter(n=>n.isMesh&&!n.isSkinnedMesh&&n.geometry.index&&!n.material.transparent&&!n.material.map);
-   if(parts.length<2)return;
+   if(parts.length>1)merge55(group,key,parts,paint38);
+ }
+ function merge55(group,key,parts,material){
+   const uv=[];
    if(!rigid38.has(key)){
      const positions=[],normals=[],colors=[],indices=[];
      for(const part of parts){
@@ -877,16 +891,18 @@ export function makeStage(board,angle,onLost){
        const geom=part.geometry.clone().applyMatrix4(part.matrix);
        const base=positions.length/3,attr=geom.attributes;
        positions.push(...attr.position.array);normals.push(...attr.normal.array);
+       if(material===wood55)uv.push(...attr.uv.array);
        for(let j=0;j<attr.position.count;j++)colors.push(...part.material.color.toArray());
        for(const index of geom.index.array)indices.push(base+index);
        geom.dispose();
      }
      const mesh=new T.BufferGeometry();
      for(const [name,values] of Object.entries({position:positions,normal:normals,color:colors}))mesh.setAttribute(name,new T.Float32BufferAttribute(values,3));
+     if(uv.length)mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
      mesh.setIndex(indices);mesh.computeBoundingSphere();rigid38.set(key,mesh);
    }
    group.remove(...parts);
-   const one=new T.Mesh(rigid38.get(key),paint38);one.castShadow=one.receiveShadow=true;group.add(one);
+   const one=new T.Mesh(rigid38.get(key),material);one.castShadow=one.receiveShadow=true;group.add(one);
  }
  // One static batch per room. Moving details keep their own pivots.
  const flames48=[];
@@ -908,6 +924,7 @@ export function makeStage(board,angle,onLost){
  for(const r of MANOR.rooms){
    const g=group(interiors45,r.x*413,-r.y*320);
    const y=r.h*133,x=r.w*165;
+   g.userData.radius55=Math.hypot(y,x)+22;
    // Parquet inlays, fluted wainscot and a stained-glass fanlight.
    for(const side of [-1,1]){
      box(g,brass,side*x*.91,0,.24,.21,1.8*y,.13);
@@ -1200,6 +1217,22 @@ export function makeStage(board,angle,onLost){
      box(hand,steel,0,-3,0,.85,7,.6);box(hand,weapon==='axe'?steel:brass,0,weapon==='axe'?-5:-1,0,3,.65,1);
    }else if(weapon==='revolver'){box(hand,ink,0,-1.5,.5,1,4,1.4);box(hand,oak,0,0,-.6,1,1,2)}
    else if(weapon==='lantern'){box(hand,brass,0,0,-1,2,2,3);ball(hand,0xffed96,0,-1,-1,.86,.86,1)}
+   if(!killer&&weapon){
+     if(weapon==='lantern'){
+       for(const side of [-1,1])box(hand,ink,side*.88,-1,-1,.18,.18,2.9);
+       box(hand,brass,0,0,.81,2.42,2.4,.33);
+       ball(hand,0xffd184,0,-1.23,-1,.51,.5,1.04);
+     }
+     if(weapon==='axe'){
+       box(hand,oak,0,-2.18,0,.61,7.95,.74);
+       box(hand,steel,1,-5.1,0,1.67,1.95,.84);
+       box(hand,ivory,1.97,-5.11,0,.19,2.55,.61);
+     }
+     if(['sword','shortSword'].includes(weapon)){
+       box(hand,ivory,.43,-4,0,.15,5.51,.35);
+       ball(hand,brass,0,.83,0,.46,.54,.42);
+     }
+   }
    const tool=group(hand),parcel=group(hand);
    box(tool,oak,0,-1,0,.7,5,.65);box(tool,steel,0,-3.3,0,3.4,1.1,1.2);
    box(parcel,ivory,-2,-1,0,3.3,2.1,.5);box(parcel,oak,-2,-1,.3,2.8,1.6,.15);
@@ -1644,13 +1677,17 @@ export function makeStage(board,angle,onLost){
    out.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-crop)/2,w,crop,0,0,out.width,out.height);out.hidden=false;
  }
  const tourLens53=new T.PerspectiveCamera(51,413/320,.2,1200);
+ const atlas55=new T.TextureLoader().load('/assets/rooms55.webp');
+ atlas55.colorSpace=T.SRGBColorSpace;
+ const wall55=new T.Mesh(new T.PlaneGeometry(83,51),new T.MeshBasicMaterial({map:atlas55,color:0xbbada2}));
+ wall55.rotation.x=Math.PI/2;wall55.position.set(0,11.3,18);
  const ring=new T.Scene(),lens=new T.PerspectiveCamera(42,413/320,.2,160);
  ring.background=new T.Color(0x151515);lens.up.set(0,0,1);
  const rim=new T.DirectionalLight(0xffc28b,3),flare=new T.PointLight(0xff984a,0,38);
  rim.position.set(-15,-12,28);flare.position.set(0,0,12);
  const moon44=new T.DirectionalLight(0x9bc7fb,2.3);
  moon44.position.set(4,14,16);
- ring.add(new T.HemisphereLight(0xffecd6,0x596c86,1.24),rim,flare,moon44);
+ ring.add(wall55,new T.HemisphereLight(0xffecd6,0x596c86,1.24),rim,flare,moon44);
  box(ring,oak,0,0,-.8,80,74,1);
  for(let i=-3;i<=3;i++){
    box(ring,0x322523,i*11,14,14,10.9,1,29);
@@ -1708,6 +1745,10 @@ export function makeStage(board,angle,onLost){
      f.tool.visible=f.parcel.visible=f.hammer25.visible=false;
    }
    themes42.forEach((g,i)=>g.visible=MANOR.rooms[i].id===d.room);
+   const tile=MANOR.rooms.findIndex(r=>r.id===d.room);
+   wall55.visible=tile>=0;
+   atlas55.repeat.set(.197,.328);
+   atlas55.offset.set((tile%5)/5+.0015,(2-Math.floor(tile/5))/3+.0026);
    fight={...d,h,k,start:d.start52??performance.now()};
    if(d.fallen){
      const ending=fight;
@@ -2063,15 +2104,26 @@ export function makeStage(board,angle,onLost){
  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)start()});
  observer.observe(board);
  const boardNode=document.querySelector('#game');
+ let lean55=false,slow55=0,quick55=0;
+ const frustum55=new T.Frustum(),projection55=new T.Matrix4(),sphere55=new T.Sphere();
+ function cull55(camera){
+   frustum55.setFromProjectionMatrix(projection55.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   for(const g of interiors45.children){
+     sphere55.center.copy(g.position);sphere55.center.z=8;
+     sphere55.radius=g.userData.radius55||85;
+     g.visible=frustum55.intersectsSphere(sphere55);
+   }
+ }
  const motionPref=matchMedia('(prefers-reduced-motion:reduce)');
  const still=()=>document.body.matches('.economy,.still-manor,.quiet50')||motionPref.matches;
  function tick(time){
    raf=0;if(!active||!visible||document.hidden||boardNode.classList.contains('hidden'))return;
    start();
-   if(time-last<(still()?80:adaptive.level===2?47:board.dataset.fps38==='60'?15.5:32))return;
+   if(board.overview55&&!fight&&!board.tour53)return;
+   if(time-last<(still()?80:adaptive.level===2?47:board.dataset.fps38==='60'?15.5:lean55?28:32))return;
    // Update shadow maps at most once per scene tick, including inset renders.
    sun.shadow.autoUpdate=false;
-   if(time-shadow38>(adaptive.level?180:board.orbit39?.range>340?115:64)){sun.shadow.needsUpdate=true;shadow38=time}
+   if(time-shadow38>(adaptive.level?200:board.orbit39?.range>340?165:98)){sun.shadow.needsUpdate=true;shadow38=time}
    const interval=time-last;
    const auto=board.classList.contains('safe50')&&board.dataset.quality!=='low'&&(board.dataset.quality!=='auto'||document.querySelector('#auto21')?.checked);
    frames50++;
@@ -2092,16 +2144,22 @@ export function makeStage(board,angle,onLost){
    }
    let tracking=null;
    const quality=board.dataset.quality||'auto';
+   if(auto&&quality==='auto'&&!still()&&interval<250){
+     slow55=interval>44?slow55+1:Math.max(0,slow55-1);
+     quick55=interval<37?quick55+1:0;
+     if(slow55>=12)lean55=true;
+     if(quick55>=240)lean55=false;
+   }else if(!auto||quality!=='auto')lean55=false;
    const lite=quality==='low'||level===2;
    const density=({low:1,normal:1.25,high:1.75,ultra:2.25})[quality];
    last=time;
    const bounds=board.getBoundingClientRect();if(!bounds.width)return;
-   const dim=board.clientWidth+'x'+board.clientHeight+':'+lite+quality+level+auto;
-   const cap52=auto?(level===2?620000:level?1040000:3200000):Infinity;
+   const dim=board.clientWidth+'x'+board.clientHeight+':'+lite+quality+level+auto+lean55;
+   const cap52=auto?(level===2?540000:lean55?470000:level?1040000:3000000):Infinity;
    if(dim!==size){
-     ornaments.visible=!lite&&!level;
+     ornaments.visible=!lean55&&!lite&&!level;
      rain.geometry.setDrawRange(0,level?80:quality==='normal'?128:200);dust.geometry.setDrawRange(0,level?32:quality==='normal'?48:80);
-     renderer.shadowMap.enabled=!lite&&!(auto&&level);
+     renderer.shadowMap.enabled=!lite&&!lean55&&!(auto&&level);
      const pixels=level||quality==='normal'?512:quality==='ultra'?2048:1024;
      if(sun.shadow.mapSize.x!==pixels){
        sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(pixels,pixels);
@@ -2117,8 +2175,12 @@ export function makeStage(board,angle,onLost){
    const tokens=new Map();
    for(const node of board.querySelectorAll('.map-room .token[data-piece]:not(.dead):not(.in-transit),.moving-piece[data-piece]:not([data-wait26])'))tokens.set(node.dataset.piece,node);
    const spots=[],now=still()?0:time/1000;
+   trace55.visible=false;
    interiors45.visible=!lite&&(!level||bounds.width>board.clientWidth*1.12);
-   if(interiors45.visible)for(const tick of moving45)tick(now);
+   if(interiors45.visible){
+     if(!board.orbit39)for(const g of interiors45.children)g.visible=true;
+     for(const tick of moving45)tick(now);
+   }
    locks39.forEach((v,i)=>{
      v.root.visible=i<state.keysRequired&&state.keysFound!=null&&(!state.crossroads||state.youRole==='survivor'||state.players.some(p=>p.id===state.youId&&p.role==='survivor'));
      v.open+=((i<state.keysFound?1:0)-v.open)*(still()?1:.21);
@@ -2170,7 +2232,7 @@ export function makeStage(board,angle,onLost){
      flame.scale.z=breeze?1.18+.28*Math.sin(now*13+i)+.18*Math.cos(now*17-i):1;
      flame.rotation.y=breeze?.23*Math.sin(now*6+i):0;
    });
-   details46.visible=!!breeze&&!level&&board.haunt54!==false;
+   details46.visible=!lean55&&!!breeze&&!level&&board.haunt54!==false;
    if(details46.visible){
      const u=(now%24)/3.3;
      rat46.visible=u<1;
@@ -2215,7 +2277,7 @@ export function makeStage(board,angle,onLost){
      const hit40=shake&&now?Math.max(0,1-(time-shake.time)/1250):0;
      const sway=breeze?Math.sin(now*1.38+i)*(.075+.07*storm)+.075*flash+.21*hit40*Math.sin(now*8+i):0;
      const reflection=reflections40[i];
-     reflection.visible=!lite&&!level;
+     reflection.visible=!lean55&&!lite&&!level;
      reflection.position.x=l.x+18*sway;reflection.rotation.z=sway*.91;
      reflection.material.opacity=.13+.05*Math.sin(now*3+i)+.1*hit40;
      l.pivot.rotation.y=sway;l.pivot.rotation.x=sway*.4;
@@ -2274,7 +2336,7 @@ export function makeStage(board,angle,onLost){
    minute44.rotation.y=(state.round||0)*Math.PI/6;
    hour44.rotation.y=(state.round||0)*Math.PI/72;
    weight44.rotation.y=breeze?.29*Math.sin(now*3.14):0;
-   storm52.visible=!!breeze&&!lite&&!level;
+   storm52.visible=!lean55&&!!breeze&&!lite&&!level;
    storm52.material.opacity=.027+.04*storm+.19*flash;
    const gust52=breeze?Math.max(0,Math.sin(now*.63))**8*(.17+.27*storm):0;
    fabric.forEach((v,i)=>{
@@ -2329,7 +2391,7 @@ export function makeStage(board,angle,onLost){
        continue;
      }
      const id=p.character;
-     const weapon=p.inventory?.find(c=>['axe','sword','shortSword','revolver','lantern'].includes(c.kind))?.kind;
+     const weapon=window.held55(p,board.held55?.get(key));
      let f=actors.get(key);
      if(!f||f.id!==id||f.weapon!==weapon){
        if(f)retire43(f);
@@ -2378,6 +2440,24 @@ export function makeStage(board,angle,onLost){
      for(const lock of f.locks){lock.rotation.x=walking?.19+.18*Math.sin(now*9):.045*Math.sin(now*2);lock.rotation.y=.09*Math.sin(now*3)}
      f.root.visible=b.width>0;f.root.scale.setScalar(scale);f.root.rotation.z=f.yaw;
 
+     if(isHunter&&state.killerPosition&&f.root.visible&&now&&!lite&&!state.paused){
+       trace55.visible=true;trace55.position.set(x,-y,.7);trace55.rotation.z=f.yaw;
+       scars55.forEach((n,j)=>{
+         const u=(now*.63+j*.217)%1;
+         n.visible=id==='ghost'?!!(j%2):!(j%2);
+         if(!n.visible)return;
+         n.material.color.setHex(id==='ghost'?0x86dced:id==='butcher'?0xe2903b:0xec3431);
+         n.material.opacity=.52*Math.sin(Math.PI*u);
+         if(id==='ghost'){
+           n.position.set(1.7*Math.sin(now+j),0,1.3+u*9);n.scale.set(4+u*7,4+u*6,1);
+         }else if(id==='butcher'){
+           n.position.set(-1.7+(j%4)*2,2+9*u,walking?3.5*Math.sin(Math.PI*u):0);
+           n.rotation.z=j+u*3;n.scale.set(.55,1.6,1);
+         }else{
+           n.position.set(0,-5-u*9,0);n.scale.set(2+u*6,.39,1);
+         }
+       });
+     }
      const jitter=Math.sin(now*6+id.length)*.07;
      f.plume.visible=weather.checked&&board.dataset.weather!=='off'&&!still();
      f.medic40.visible=false;
@@ -2984,6 +3064,13 @@ export function makeStage(board,angle,onLost){
          f.limbs[1].arm.rotation.x-=.34+wary*.24;f.limbs[1].elbow.rotation.x-=.38;
        }
      }
+     if(!isHunter&&weapon&&!walking&&!pose&&!striking&&age53>=1&&!still()){
+       const ready=state.pendingAttack?.currentTargetId===key;
+       const lift=ready?1:weapon==='lantern'?.68:.27;
+       f.limbs[1].arm.rotation.x-=lift*.81;
+       f.limbs[1].elbow.rotation.x-=lift*.38;
+       f.hand.rotation.x+=lift*.79;
+     }
      f.last35=vivid?now:undefined;
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        beam51.visible=!lite&&!level;beam51.position.set(x,-y,15);
@@ -3082,14 +3169,14 @@ export function makeStage(board,angle,onLost){
    doorway.intensity=0;spill46.visible=false;
    for(const d of leaves){
      if(gate===d.x+','+d.y){
-       d.hold=time+380;d.ajar44=time+1030;
+       d.hold=time+460;d.ajar44=time+1470;
        const [x,y]=(crossing.approach||'0,0').split(',').map(Number);
        d.side=Math.sign((y-d.y)*Math.cos(d.angle)-(x-d.x)*Math.sin(d.angle))||1;
      }
      const passing=spots.find(p=>p.walking&&!p.ghost&&Math.hypot(d.x-p.x,d.y-p.y)<12);
      if(passing&&!state.barricades.includes(d.edge)){
        if(!(time<d.hold))d.side=Math.sign((passing.y-d.y)*Math.cos(d.angle)-(passing.x-d.x)*Math.sin(d.angle))||1;
-       d.hold=time+270;
+       d.hold=Math.max(d.hold||0,time+350);
      }
      const open=time<d.hold;
      if(!lite&&open&&!still()){
@@ -3105,14 +3192,16 @@ export function makeStage(board,angle,onLost){
       // Independent of actor data so it cannot signal an unseen player.
       const clock54=(now+leaves.indexOf(d)*2.71)%61;
       const gust54=board.haunt54&&breeze&&!state.paused&&!state.barricades.includes(d.edge)&&clock54<2.6?.46*Math.sin(clock54*Math.PI/2.6)**2:0;
-      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:!still()&&d.ajar44>time&&!state.barricades.includes(d.edge)?(d.side||1)*.34*(d.ajar44-time)/1030:gust54;
+      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:!still()&&d.ajar44>time&&!state.barricades.includes(d.edge)?(d.side||1)*.39*(d.ajar44-time)/1470:gust54;
       const tilt=broken?.68:0;
       d.pivot.rotation.x+=(tilt-d.pivot.rotation.x)*(still()||lite?1:.16);
       d.pivot.position.z=broken?-.9:0;
-     const dt=Math.min(.05,interval*.001);
+     const grip55=open?Math.min(1,Math.abs(d.pivot.rotation.z)*3):0;
+     d.knob55.rotation.y=grip55*.53;
+     const dt=Math.min(.07,interval*.001);
      if(still()||lite){d.velocity=0;d.pivot.rotation.z=target}
      else {
-       const k=open?25:8.6;
+       const k=open?26:6.25;
        const delta=d.pivot.rotation.z-target,slope=d.velocity+k*delta,decay=Math.exp(-k*dt);
        d.pivot.rotation.z=target+(delta+slope*dt)*decay;
        d.velocity=(d.velocity-slope*k*dt)*decay;

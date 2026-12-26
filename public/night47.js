@@ -214,14 +214,31 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
  touch.onclick=()=>{
    hand.innerHTML='<button data-x>К карте ×</button><h3>Действия и карты</h3><section></section>';
    hand.querySelector('button').onclick=()=>close(hand);
-   for(const n of all('#actions button,#inventory button,#killer-hand .killer-card')){
+   const tabs=document.createElement('nav');tabs.id='tabs55';hand.querySelector('section').before(tabs);
+   const groups=[['Действия','#actions button'],['Рюкзак','#inventory button'],['Карты убийцы','#killer-hand .killer-card']];
+   let first;
+   for(const [name,selector] of groups){
+     const nodes=all(selector).filter(n=>!n.hidden&&n.textContent.trim()&&!n.closest('[hidden]'));
+     if(!nodes.length)continue;
+     const tab=document.createElement('button');tabs.append(tab);tab.textContent=name;
+     tab.onclick=()=>{
+       for(const el of tabs.children)el.setAttribute('aria-pressed',String(el===tab));
+       for(const el of hand.querySelector('section').children)el.hidden=el.dataset.tab!==name;
+       hand.scrollTop=0;
+     };
+     first??=tab;
+     for(const n of nodes){
      if(n.hidden||!n.textContent.trim()||n.closest('[hidden]'))continue;
      const b=document.createElement('button');
-     b.disabled=n.disabled;
+     b.disabled=n.disabled;b.dataset.tab=name;
      const title=n.closest('.inventory-object,.item-card')?.querySelector('strong')?.textContent;
      b.textContent=title?title+' · '+n.textContent:n.innerText||n.textContent;
+     const reason=n.dataset.effect52||n.dataset.why55;
+     if(reason&&!b.textContent.includes(reason)){const sub=document.createElement('small');sub.textContent=reason;b.append(sub)}
      b.onclick=()=>{close(hand);if(n.isConnected)n.click()};hand.querySelector('section').append(b);
+     }
    }
+   first?.click();
    hand.hidden=false;hand.showModal();
  };
  let hold,pinch,block=0;

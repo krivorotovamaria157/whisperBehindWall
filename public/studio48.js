@@ -296,6 +296,11 @@ else{
      tip.innerHTML=window.art49(item?.kind||el.dataset.kind,!!el.dataset.card)+'<b>'+esc(title)+'</b><br>'+esc(text)+(hint?'<br>'+esc(hint):'')+(el.draggable?'<br>Перетащите на подсвеченную цель':'');
    }
    const summary=el.dataset.effect52;
+   if(id&&roomById(id)){
+     const photo=document.createElement('div'),i=MANOR.rooms.findIndex(r=>r.id===id);
+     photo.className='room55 tip55';photo.style.backgroundPosition=(i%5*25)+'% '+(Math.floor(i/5)*50)+'%';
+     tip.prepend(photo);
+   }
    if(summary){
      const n=document.createElement('small');n.className='effect52';n.textContent=summary;tip.append(n);
    }
@@ -336,7 +341,7 @@ else{
    ending.style.setProperty('--ms52',ms+'ms');
    ending.dataset.theme=theme;
    ending.innerHTML='<div class="shot48">'+window.closingShot(theme==='evac'?'evacuation':theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*ms*.000327+'s">'+v+'</strong>').join('');
-   window.epilogue50?.(ending,s,theme);ending.hidden=false;window.coda52(ending,theme,ms);filmTimer=setTimeout(()=>ending.hidden=true,ms);
+   window.epilogue50?.(ending,s,theme);ending.hidden=false;window.coda52(ending,theme,ms,s);filmTimer=setTimeout(()=>ending.hidden=true,ms);
  }
  document.addEventListener('pointerdown',()=>ending.hidden=true,true);
  document.addEventListener('keydown',()=>ending.hidden=true,true);

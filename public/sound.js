@@ -395,8 +395,27 @@ window.WhisperSound = (() => {
   function play(effect, delay = 0, pan = 0, stride = 0, spatial=null) {
     if (!enabled || !effectsVolume || !context || context.state !== 'running') return;
     const start = context.currentTime + delay;
-    let output = pan && context.createStereoPanner ? context.createStereoPanner() : effectsLevel;
-    if (output !== effectsLevel) {
+    const phone=spatial&&context.createPanner&&document.getElementById('ears55')?.checked;
+    let output=phone?context.createPanner():pan&&context.createStereoPanner?context.createStereoPanner():effectsLevel;
+    if(phone){
+      const map=document.getElementById('manor-map');
+      const room=id=>window.MANOR.rooms.find(r=>r.id===id);
+      const from=room(spatial.room),to=room(spatial.ear);
+      const dx=(from?.x??.5)-(to?.x??.5),dy=((from?.y??.5)-(to?.y??.5))*320/413;
+      output.panningModel='HRTF';output.rolloffFactor=0;
+      const node=output,until=start+2.9;
+      let previous;
+      function orient(){
+        const yaw=map?.orbit39?.yaw||0;
+        if(yaw!==previous){
+          const [x,z]=window.direction55(dx,dy,yaw);
+          node.positionX.setTargetAtTime(x,context.currentTime,.028);
+          node.positionZ.setTargetAtTime(x||z?z:-1,context.currentTime,.028);previous=yaw;
+        }
+        if(context.state==='running'&&context.currentTime<until&&map?.orbit39)requestAnimationFrame(orient);
+      }
+      orient();node.connect(effectsLevel);
+    }else if (output !== effectsLevel) {
       output.pan.value = Math.max(-.85, Math.min(.85, pan));
       output.connect(effectsLevel);
     }

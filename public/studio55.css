@@ -1,0 +1,80 @@
+/* Compact, player-controlled field guide. Room images keep the order of MANOR.rooms. */
+.room55{background-image:url(/assets/rooms55.webp)!important;background-size:500% 300%!important;background-repeat:no-repeat!important}
+#tip48 .tip55{float:left;width:82px;height:68px;margin:2px 9px 5px 0;border-radius:4px;box-shadow:0 0 0 1px #bc9159}
+#film48 .setting55{position:absolute;inset:0;filter:brightness(.7);mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent);pointer-events:none}
+#sheet55{width:min(820px,94vw);max-height:90dvh;padding:18px;border:1px solid #bd965a;border-radius:13px;background:radial-gradient(ellipse at 10% 12%,#253731,#0b1616 80%);box-shadow:0 20px 70px #000b;color:#f0dcb0;overflow:auto;overscroll-behavior:contain}
+#sheet55::backdrop{background:#010a0bcb}
+#sheet55 header,#cast55,#rooms55,.object55,#tabs55{display:flex;align-items:center;gap:8px}
+#sheet55 header{justify-content:space-between;margin-bottom:12px;font:22px Georgia}
+#sheet55 button,#tabs55 button{padding:7px 10px;width:auto;min-height:37px;background-color:#1a2825;color:#f3dfb1;border:1px solid #7f6949;border-radius:6px;cursor:pointer}
+#sheet55 button:is(:hover,:focus-visible,[aria-pressed=true]),#tabs55 button[aria-pressed=true]{border-color:#f5c376;box-shadow:inset 0 0 0 1px #f5c376;background-color:#443423;color:#ffefc9}
+#sheet55 button:disabled{opacity:.78;cursor:default}
+#cast55,#rooms55,#tabs55{overflow:auto;scrollbar-width:thin;padding:2px 1px 5px}
+#cast55 button{flex:1 0 160px;display:grid;grid-template-columns:42px 1fr;gap:3px 6px;text-align:left;align-items:center;padding:6px}
+#sheet55 .photo40{background-image:url('/assets/portraits40.webp');background-size:400% 200%;border-radius:5px}
+#cast55 .photo40{width:42px;height:54px;grid-row:1/4;display:block}
+#cast55 small,#cast55 em{font:12px/1.2 system-ui;color:#cec9b6}
+#cast55 em{color:#ff997f}
+#profile55{display:grid;grid-template-columns:48% 1fr;gap:16px;margin:11px 0}
+#view55{position:relative;align-self:start;aspect-ratio:1.2;overflow:hidden;border:1px solid #83633c;border-radius:7px;background-color:#16211f;isolation:isolate}
+#face55{pointer-events:none;position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:96%;aspect-ratio:1;mask-image:linear-gradient(to top,transparent,#000 15%)}
+#face55 .photo40{display:block;width:98%;height:100%;margin:auto;mask-image:radial-gradient(ellipse,#000 45%,transparent 73%)}
+#key55{position:absolute;bottom:1%;right:1%;background:#101f1ee8;padding:5px 9px;border-radius:4px;color:#edce95;font-size:12px;white-space:pre}
+@media(max-width:850px){#key55{display:none}}
+#face55.alive55{animation:breathe55 5s ease-in-out infinite alternate;transform-origin:center bottom}
+@keyframes breathe55{from{scale:1;filter:brightness(.93)}to{scale:1.04;filter:brightness(1.09)}}
+#bio55 h2{color:#ffdf98;font:clamp(23px,3vw,34px)/1.07 Georgia;margin:6px 0 10px}
+#bio55 h3{margin:8px 0;color:#e3ba77}
+#bio55 p{color:#e4dece;margin:5px 0 15px}
+#bio55 small{color:#b4cabb}
+#bio55 button{margin:2px}
+.object55{border-top:1px solid #7f69496e;padding:5px 0}
+.object55>i{display:block!important;flex:none;width:36px!important;height:44px!important}
+.object55 b{flex:1;font-size:14px}
+#rooms55 button{position:relative;flex:1 0 61px;aspect-ratio:1.2;padding:0;overflow:hidden}
+#rooms55 span{position:absolute;left:0;bottom:0;font:600 12px system-ui;background:#0d1919df;padding:2px 5px}
+#phase55{position:fixed;left:50%;top:clamp(55px,12vh,130px);transform:translateX(-50%);pointer-events:none;z-index:4300;padding:11px 30px;background:linear-gradient(90deg,#091512c9,#0d241fee,#091512c9);box-shadow:0 6px 25px #0006;color:#ffdf9a;border-block:1px solid #ceac67;text-align:center;font:clamp(16px,2vw,26px) Georgia;max-width:90vw}
+#phase55:is([data-kind=monster],[data-kind=clash]){background:#310f10eb;border-color:#ba6750;color:#ffd2af}
+#game.tactic55 #manor-map :is(.dollhouse,.painting,.room-face,.room-name,.walk-trail,.token,.floor20,#path54){visibility:hidden!important}
+#game.tactic55 #manor-map{background:#101f1e!important;filter:none!important}
+#game.tactic55 #manor-map .map-room{background:#182c2b!important;box-shadow:inset 0 0 10px #0008!important}
+#game.tactic55 #manor-map .map-room.reachable{background:#2c5748!important}
+#game.tactic55 #manor-map .map-room:hover{background:#705335!important}
+#game.tactic55 :is(#layer39,#open39,#film34,.rain,.dust){display:none!important}
+#layer55[hidden],#phase55[hidden],#hand47 section [hidden]{display:none!important}
+#layer55{position:absolute;inset:0;z-index:66;pointer-events:none;container-type:inline-size}
+#layer55 :is(.node55,i){position:absolute;transform:translate(-50%,-50%);text-align:center;line-height:1.15;color:#d9d4bd;font:600 clamp(10px,1.52cqw,17px) system-ui}
+#layer55 .way55{color:#bcffe1}
+#layer55 small{display:block;font-size:.88em;max-width:15cqw;line-height:1.13}
+#layer55 i,#layer55 .threat55{color:#ffab8b;background:#401e1a;border-radius:5px;padding:2px 4px}
+#layer55 i{line-height:1;font-size:clamp(14px,2.4cqw,24px);z-index:3}
+#game.screen33.fan33 #actions>.action-btn{transform-origin:50% 140%;rotate:calc(var(--fan55,0)*.62deg);transition:rotate .16s ease,scale .16s ease,box-shadow .16s ease,filter .16s ease;outline-offset:-3px}
+#game.screen33.fan33 #actions>.action-btn:is(:hover,:focus-visible,.selected){rotate:0deg;z-index:8}
+#game.screen33.fan33 #actions>.action-btn:enabled:is(:hover,:focus-visible){scale:1.08;box-shadow:0 0 18px #f3bf6355}
+#game.screen33.fan33 #actions>.action-btn.blocked55:hover{opacity:.91;filter:none;outline-color:#a4865c}
+#game.screen33 #seats33 .photo40{cursor:zoom-in}
+#game.screen33 #seats33 .photo40:hover{outline:1px solid #f5c476;outline-offset:1px}
+#bar39 :is(#overview55,#folio55){color:#ffe2a8;border-color:#916f3f}
+#bar39 #overview55[aria-pressed=true]{background:#325645;color:#cbffdc}
+#tabs55{position:sticky;top:0;background:#142320;padding:5px;z-index:1}
+#hand47 section button small{display:block;color:#ecd3a2;font-size:12px;line-height:1.35;margin-top:4px}
+@media(max-width:700px),(max-height:520px){
+ #sheet55{padding:10px;width:96vw;max-height:94dvh}
+ #sheet55 header{margin-bottom:5px;font-size:18px}
+ #sheet55 button,#hand47 button,#tabs55 button{min-height:44px;touch-action:manipulation}
+ #cast55 button{flex-basis:142px}
+ #profile55{grid-template-columns:40% 1fr;gap:10px}
+ #hand47[open]{margin:auto auto 0;width:min(100%,760px);max-width:100%;max-height:83dvh;overflow:auto;padding:12px 12px max(14px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;overscroll-behavior:contain}
+ #hand47 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px}
+ #hand47 section button{height:auto;min-height:54px;padding:9px;white-space:normal;text-align:left}
+ #tabs55 button{flex:1 0 auto}
+ #bar39 #touch47{min-height:42px;color:#ffe8b0;background:#45351b;order:-3}
+ #bar39 #overview55,#bar39 #folio55{min-height:40px;order:-2}
+}
+@media(max-width:520px) and (orientation:portrait){
+ #profile55{display:block}
+ #view55{width:min(100%,295px);margin:0 auto 10px}
+ #bio55 h2{font-size:23px}
+ #layer55 .node55 small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){#game.screen33.fan33 #actions>.action-btn{transition:none!important}}
