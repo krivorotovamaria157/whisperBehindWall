@@ -406,7 +406,13 @@ window.WhisperSound = (() => {
       const filter=context.createBiquadFilter(),amp=context.createGain();
       filter.type='lowpass';filter.frequency.value=Math.max(850,16500/(1+steps*.48+walls*3));
       amp.gain.value=1/(1+steps*.115+walls*.26);
-      filter.connect(amp);amp.connect(output);
+      // A doorway damps high frequencies even on an unobstructed route.
+      if(steps>0){
+        const door=context.createBiquadFilter();door.type='highshelf';
+        door.frequency.value=1700;door.gain.value=-Math.min(12,steps*1.35+walls*2);
+        filter.connect(door);door.connect(amp);
+      }else filter.connect(amp);
+      amp.connect(output);
       // Early reflections depend on the material of the disclosed room.
       const [lag,level,cut]=({
         k1:[.085,.08,5700],k2:[.092,.1,7100],k3:[.049,.06,4600],k4:[.024,.03,3000],k5:[.03,.024,2100],
@@ -548,7 +554,13 @@ window.WhisperSound = (() => {
         }
         const surface42={k1:1.04,k2:.97,k3:.93,k4:.99,k5:.92,s1:.86,s2:1.09,s3:1.02,s4:.96,s5:.89,z1:1,z2:.91,z3:.94,z4:1.06,z5:1.1};
         source.playbackRate.value=(surface42[id]||1)*(stride===5?.9:.965+Math.max(0,stride%5)*.021);
-        source.connect(output);source.start(start);source.onended=()=>source.disconnect();
+        const surface=context.createBiquadFilter();
+        surface.type='peaking';surface.Q.value=.82;
+        const stone=sample===surfaces34.get('stone'),grass=sample===surfaces34.get('grass');
+        surface.frequency.value=stone?2300:grass?3200:340;
+        surface.gain.value=stone?2.1:grass?-3.2:1.9;
+        source.connect(surface).connect(output);source.start(start);
+        source.onended=()=>{source.disconnect();surface.disconnect()};
         return;
       }
       if(id[0]==='z'&&id!=='z3'){

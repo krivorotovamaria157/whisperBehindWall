@@ -1,0 +1,26 @@
+#drawer53:not([hidden]){width:205px}
+#opts54,#plan54,#chapters54{color:#f3dfb2;background:linear-gradient(135deg,#20322b,#0d1818);border:1px solid #a68e60;border-radius:10px;padding:14px;line-height:1.45}
+#opts54{max-width:min(400px,90vw);max-height:85dvh;overflow:auto}
+#opts54::backdrop{background:#010a0bcc}
+#opts54 button{float:right}
+#opts54 label{display:block;padding:12px 0;border-top:1px solid #9a794b66;cursor:pointer}
+#opts54 input{accent-color:#e9ba62}
+#opts54 small{color:#c7cdbc}
+#manor-map .map-room.dim54:not(.reachable,:hover,:focus-visible,.current,.located){background-color:#07111d38!important;box-shadow:inset 0 0 40px #060c1359}
+#manor-map .map-room{transition:background-color .55s,box-shadow .45s}
+#path54{position:absolute;z-index:118;pointer-events:none;transform:translate(-50%,-88%);width:clamp(25px,4.7%,55px);aspect-ratio:4/5}
+#path54 .photo40{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #a4ffea;box-shadow:0 0 18px #65ffcc;filter:saturate(.36);opacity:.73}
+#path54 small{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #96c3ae;padding:3px 6px;border-radius:6px;color:#c6ffed;background:#0b211de8;font:600 12px system-ui}
+#plan54,#chapters54{margin:12px 0}
+#plan54 select,#chapters54 select,#chapters54 button{width:auto;max-width:100%;margin:3px;padding:7px;background:#1a2a27;color:#ffe4ae;border:1px solid #927952}
+#list54 p{margin:4px 0}
+#step54{display:block;width:100%;accent-color:#cfaa68}
+#moment54{display:block;white-space:pre-line;padding:8px 0;color:#ffefc9;text-align:left}
+#odds54{display:flex;align-items:end;gap:3px;margin:6px 0;min-height:44px}
+#odds54 span{flex:1;background:linear-gradient(to top,#80312e var(--chance),#301f20 var(--chance));line-height:42px;text-shadow:0 1px 3px #000;color:white;font-size:12px;text-align:center;border-radius:4px}
+#odds54 span[data-success=true]{background:linear-gradient(to top,#30765c var(--chance),#142e27 var(--chance))}
+@keyframes reveal54{from{transform:perspective(460px) rotateY(-88deg) translateY(20%);filter:brightness(.5)}to{transform:none;filter:none}}
+@media(prefers-reduced-motion:no-preference){#actions .item-card.found54{animation:reveal54 .52s ease-out both}}
+@media(prefers-reduced-motion:reduce){#manor-map .map-room{transition:none}}
+#ending #final54{display:none;pointer-events:none}
+#ending #final54.ready{display:block;width:min(100%,360px);height:auto;max-height:25vh;object-fit:contain;order:-1;margin:auto;mask-image:radial-gradient(ellipse,#000 53%,transparent 73%)}

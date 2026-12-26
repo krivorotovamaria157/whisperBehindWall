@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { studio53.clear();studio51.clear();studio50.clear();studio49.clear();studio48.clear();night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { studio54.clear();studio53.clear();studio51.clear();studio50.clear();studio49.clear();studio48.clear();night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -1877,7 +1877,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);studio48.update(before,next);studio49.update(before,next);studio50.update(before,next);studio51.update(before,next);studio53.update(before,next);window.table46.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);studio48.update(before,next);studio49.update(before,next);studio50.update(before,next);studio51.update(before,next);studio53.update(before,next);studio54.update(before,next);window.table46.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2106,5 +2106,6 @@
   const studio49=window.install49({getState:()=>state,me,doAction,esc,isMonster,pending:()=>pendingAction});
   const studio48=window.install48({getState:()=>state,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,reachableRooms,pending:()=>pendingAction});
   const studio53=window.install53({getState:()=>state,me,emit,socket,esc,roomById,movePath,toast});
+  const studio54=window.install54({getState:()=>state,me,isMonster,walkFrames,movePath,reachableRooms,canAct,pending:()=>pendingAction,socket,emit,toast});
   updateSoundButton(); renderConnections();
 })();

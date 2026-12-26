@@ -69,6 +69,7 @@ else{
        }
      }catch{box.textContent='Не удалось загрузить результаты симуляции'}
    };
+   window.chapters54(details,r,seek);
    return details;
  };
  window.install48=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,reachableRooms,pending})=>{
@@ -169,6 +170,7 @@ else{
    };
    $('#watch48').onchange=e=>{localStorage.setItem('watch48',e.target.checked?'on':'off');toggleWatch()};
    if(!team)return;
+   window.plan54(modal);
    $('#kind48').value=kind;
    $('#kind48').onchange=e=>{kind=e.target.value;path=[];draft()};
    $('#map48').onclick=e=>{

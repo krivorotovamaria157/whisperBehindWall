@@ -146,6 +146,7 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
        const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;
        const frame=scene.querySelector('.frame47');
        frame.textContent='Атака '+s.killerStrength+'　⚔　'+p.characterName+' · '+(card?'бонус +'+card.defense:'без предмета');
+       window.odds54(frame,s.defenseStats?.diceCount??0,need);
        if(motion()&&window.motion50()&&s.killerCharacter){
          frame.append(canvas);
          board.dispatchEvent(new CustomEvent('duel33',{detail:{canvas,room:p.position,hero:p.character,killer:s.killerCharacter,weapon:card?.kind==='ammo'?'revolver':card?.kind||'',preview47:true,duration:1e9}}));

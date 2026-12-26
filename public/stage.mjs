@@ -162,9 +162,15 @@ export function makeStage(board,angle,onLost){
    barrier.visible=false;
    for(let i=0;i<3;i++){
      const plank=group(barrier,0,0,3*i+2);
-     box(plank,i===1?oak:0xbc8143,0,0,0,17,1.3,2.2);
+     const halves=[];
      for(const side of [-1,1]){
-       const pin=box(plank,steel,side*6.8,-.72,.1,.61,.21,.65);
+       const half=group(plank,side*4.25,0,0);halves.push(half);
+       box(half,i===1?oak:0xbc8143,0,0,0,8.5,1.3,2.2);
+       for(let tooth=0;tooth<3;tooth++)box(half,0xc98847,-side*4.22,0,tooth*.63-.6,.88,1.21,.36).rotation.y=side*(tooth-1)*.52;
+     }
+     plank.userData.halves=halves;
+     for(const side of [-1,1]){
+       const pin=box(halves[side===1?1:0],steel,side*2.55,-.72,.1,.61,.21,.65);
        pin.userData.nail46=true;
      }
    }
@@ -298,6 +304,10 @@ export function makeStage(board,angle,onLost){
  box(panel25,brass,0,-2.62,6,9,.35,4);
  const dial25=box(panel25,ink,0,-2.96,6,.47,.3,3);
  box(panel25,steel,4,0,13,.4,.4,10);
+ const waves54=[0,1,2].map(()=>{
+   const wave=new T.Mesh(new T.RingGeometry(.94,1,40),new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,color:0x84ffcc}));
+   wave.position.set(4,0,18);panel25.add(wave);return wave;
+ });
  const bulbs25=Array.from({length:5},(_,i)=>ball(panel25,brass,i*1.8-3.6,-2.7,2.4,.59,.49,.59));
  const lamp25=new T.PointLight(0xffaa52,0,49,1.8);
  scene.add(lamp25);
@@ -325,7 +335,11 @@ export function makeStage(board,angle,onLost){
    box(cupboard,brass,0,-2.44,9.78,14.4,.22,.21);
    box(tray,oak,0,0,0,10,3,.6);
    for(let j=0;j<3;j++)box(tray,j===1?ivory:brass,j*3-3,0,.72,2,2,.75).rotation.z=j*.32;
-   shelves23.set(r.id,{x,y,doors,open:0,tray,cupboard});
+   const slip=group(tray);
+   box(slip,ivory,0,0,0,4,.23,5.6);box(slip,0x345348,0,-.15,0,3.54,.15,5.18);
+   for(const a of [-1,1])box(slip,brass,0,-.26,0,.26,.12,3.1).rotation.y=a*.79;
+   slip.visible=false;
+   shelves23.set(r.id,{x,y,doors,open:0,tray,cupboard,slip});
  }
  const bulbs=Array.from({length:5},(_,i)=>ball(scene,new T.MeshBasicMaterial({color:0x493827}),41+i*3, -51,9,1,1,1));
  const aura=new T.PointLight(0xffa442,0,45,1.8);scene.add(aura);
@@ -562,6 +576,10 @@ export function makeStage(board,angle,onLost){
  const eye38=new T.Vector3(),aim38=new T.Vector3();
  const orbit39=new T.PerspectiveCamera(49,413/320,.2,1200);
  orbit39.up.set(0,0,1);
+ board.project54=(x,y,z)=>{
+   const p=new T.Vector3(x,-y,z).project(orbit39);
+   return [(1+p.x)*206.5,(1-p.y)*160];
+ };
  const aim39=new T.Vector3(),eye39=new T.Vector3(),point39=new T.Vector3();
  const locks39=Array.from({length:5},(_,i)=>{
    const x=14+i*6,root=group(scene,x,-100,1),shackle=group(root,0,0,3);
@@ -580,17 +598,18 @@ export function makeStage(board,angle,onLost){
    if(!c)return false;
    const dt=still()?1:1-Math.exp(-Math.min(70,time-(c.last||time-16))/85);
    c.last=time;
-   const mode=board.camera51;
+   const follow54=board.observe54&&!still()&&!board.close43&&board.camera51!=='free'&&board.camera51!=='wide';
+   const mode=follow54?'film':board.camera51;
    const shot52=mode==='film'&&!still()&&!state.paused&&!board.close43&&board.cut52;
    const age52=shot52?(time-shot52.start)/shot52.ms:2;
    const focus52=age52>=0&&age52<1?Math.min(T.MathUtils.smoothstep(age52,0,.24),1-T.MathUtils.smoothstep(age52,.69,1)):0;
    if(mode&&mode!=='free'&&!board.close43){
-     const key=mode==='ally'?board.ally51:state.pendingAttack?.currentTargetId||(state.phase==='monster'?'killer':state.actingHeroId||state.youId);
+     const key=follow54?board.observe54:mode==='ally'?board.ally51:state.pendingAttack?.currentTargetId||(state.phase==='monster'?'killer':state.actingHeroId||state.youId);
      const actor=(mode==='film'||mode==='active')&&[...actors.values()].find(v=>v.moving41&&v.root.visible)||actors.get(key);
      const follow=mode!=='wide'&&actor?.root.visible&&Number.isFinite(actor.x);
      const rate=still()?1:dt*.47;
      c.x+=((follow?actor.x:206.5)-c.x)*rate;c.y+=((follow?actor.y:160)-c.y)*rate;
-     const zoom=mode==='film'?(state.pendingAttack?96:actor?.moving41?171:130):205;
+     const zoom=mode==='film'?(state.pendingAttack?96:actor?.moving41?171:follow54?148:130):205;
      c.range+=((follow?zoom:477)-c.range)*rate;
      c.dirty=true;
    }
@@ -613,7 +632,21 @@ export function makeStage(board,angle,onLost){
      }
    }else c.frame42=null;
    let [x,y,range]=c.frame42||[c.x,c.y,c.range];
-   const yaw=c.yaw+focus52*.37+(mode==='film'&&!still()&&!state.paused?.12*Math.sin(time*.00037):0),pitch=c.pitch, shot=(!mode||mode==='film')&&board.watch49;
+   const shot54=!still()&&!board.close43&&(mode==='film'||!mode)&&!state.paused;
+   const work54=shot54&&board.repair54;
+   const phase54=work54?(time-work54.start)/work54.ms:2;
+   const install54=phase54>=0&&phase54<1?Math.sin(Math.PI*phase54)**2:0;
+   if(install54){
+     x+=(panel25.position.x-x)*install54;y+=(-panel25.position.y-y)*install54;
+     range+=(82-range)*install54;c.dirty=true;
+   }
+   const pan54=shot54&&board.find54?(time-board.find54.start)/board.find54.ms:2;
+   const inspect54=pan54>=0&&pan54<1?Math.sin(Math.PI*pan54)**2:0;
+   if(inspect54){
+     const shelf=shelves23.get(board.find54.room);
+     if(shelf){x+=(shelf.x-x)*inspect54;y+=(shelf.y-y)*inspect54;range+=(84-range)*inspect54;c.dirty=true}
+   }
+   const yaw=c.yaw+install54*.35-inspect54*.23+focus52*.37+(mode==='film'&&!still()&&!state.paused?.12*Math.sin(time*.00037):0),pitch=c.pitch+(Math.min(.56,c.pitch)-c.pitch)*Math.max(install54,inspect54), shot=(!mode||mode==='film')&&board.watch49;
    if(shot){
      const actor=actors.get(shot.key),elapsed=performance.now()-shot.at;
      if(elapsed>=shot.ms||!actor?.root.visible||board.close43||still()||!Number.isFinite(actor.x))board.watch49=null;
@@ -1667,7 +1700,7 @@ export function makeStage(board,angle,onLost){
    batch38(jaw,'jaw45'+sign);
  }
  board.addEventListener('duel33',({detail:d})=>{
-   if(!active||still())return;
+   if(!active&&!d.fallen||still())return;
    if(fight)retire43(fight.h,fight.k);
    const h=figure(d.hero,d.weapon),k=figure(d.killer,'');
    for(const f of [h,k]){
@@ -1676,6 +1709,15 @@ export function makeStage(board,angle,onLost){
    }
    themes42.forEach((g,i)=>g.visible=MANOR.rooms[i].id===d.room);
    fight={...d,h,k,start:d.start52??performance.now()};
+   if(d.fallen){
+     const ending=fight;
+     function finalFrame(time){
+       if(fight!==ending||active)return;
+       showFight(time);
+       if(fight===ending)requestAnimationFrame(finalFrame);
+     }
+     requestAnimationFrame(finalFrame);
+   }
  });
  function showFight(time){
    if(!fight)return;
@@ -1859,6 +1901,18 @@ export function makeStage(board,angle,onLost){
      lens.position.lerp(focus,.25*close);
      const target=lens.getWorldDirection(new T.Vector3()).multiplyScalar(36).add(lens.position);
      lens.lookAt(target.lerp(focus,.46*close));
+   }
+   if(fight.fallen){
+     const fall=T.MathUtils.smoothstep(t,.66,.97);
+     const lift=k.phantom?Math.sin(fall*Math.PI)*6:0;
+     const roll=k.id==='maniac'?-1:1;
+     h.root.rotation.y=roll*fall*1.5;h.root.position.z=lift+fall*2.4;
+     h.root.position.x-=fall*5;
+     k.body.rotation.x+=fall*(k.phantom?-.3:k.id==='butcher'?.48:.22);
+     k.limbs[1].arm.rotation.x-=fall*(k.id==='butcher'?1.1:.52);
+     lens.position.x+=roll*fall*11;lens.position.z+=fall*(k.phantom?12:5);
+     lens.lookAt(-4*fall,0,10-5*fall+lift*.5);
+     rim.intensity*=1-.76*fall;
    }
    renderer.render(ring,lens);out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);
    out.classList.add('ready');
@@ -2116,7 +2170,7 @@ export function makeStage(board,angle,onLost){
      flame.scale.z=breeze?1.18+.28*Math.sin(now*13+i)+.18*Math.cos(now*17-i):1;
      flame.rotation.y=breeze?.23*Math.sin(now*6+i):0;
    });
-   details46.visible=!!breeze&&!level;
+   details46.visible=!!breeze&&!level&&board.haunt54!==false;
    if(details46.visible){
      const u=(now%24)/3.3;
      rat46.visible=u<1;
@@ -2193,10 +2247,20 @@ export function makeStage(board,angle,onLost){
    sun.position.x=-90+(breeze?Math.sin(now*.33)*24+flash*83:0);
    sun.position.y=-284+(breeze?Math.cos(now*.26)*17:0);
    if(ornaments.visible)flames.forEach((f,i)=>f.scale.z=1+(breeze?.27*Math.sin(i+now*11):0));
-   dial25.rotation.y=0;
+   const signal54=board.repair54?(time-board.repair54.start)/board.repair54.ms:2;
+   const transmitting=state.radio?.complete||signal54>=0&&signal54<1;
+   dial25.rotation.y=-.89+.35*(state.radio?.progress||0)+(transmitting?.13*Math.sin(now*23):0);
+   waves54.forEach((wave,i)=>{
+     wave.visible=!!transmitting&&!lite&&!still();
+     if(!wave.visible)return;
+     const t=(now*.85+i/3)%1;
+     wave.scale.setScalar(1+12*t);wave.material.opacity=.76*(1-t);
+     wave.position.z=18+t*5;
+   });
    bulbs25.forEach((v,i)=>v.material=mat(i<(state.radio?.progress||0)?0x63ffb7:0x493325));
    const pass=now%35;
-   shadow.visible=pass>31&&pass<34;
+   shadow.visible=board.haunt54!==false&&pass>31&&pass<34;
+   if(board.haunt54&&breeze&&now%37<1.38)lamp25.intensity*=.57+.43*Math.cos(now*43);
    shadow.position.x=131+(pass-31)*5;
    sun.position.x=-90+(breeze?Math.sin(now*.23)*12+flash*65:0);
    sun.position.y=-284+(breeze?Math.cos(now*.23)*11:0);
@@ -2906,6 +2970,20 @@ export function makeStage(board,angle,onLost){
          f.loader53.visible=true;f.loader53.position.x=-reach*1.63;f.loader53.rotation.y=age53*6.28;
        }
      }
+     if(vivid&&!isHunter&&!pose&&!state.paused&&age53>=1){
+       const wary=T.MathUtils.clamp((p.fear||0)/3,0,1);
+       const glance=Math.sin(now*1.72+id.length);
+       f.head.rotation.z+=wary*glance**7*.89;
+       f.body.rotation.x+=wary*.08*(1+Math.sin(now*7));
+       if(p.hp===1){
+         const limp=walking?Math.max(0,Math.sin(beat)):.23;
+         f.body.position.z-=limp*.58;f.body.rotation.y+=.11*limp;
+         f.limbs[0].arm.rotation.y-=.53;f.limbs[0].elbow.rotation.x-=.62;
+       }
+       if(['sword','shortSword','axe','revolver'].includes(weapon)&&!walking&&!state.pendingAttack){
+         f.limbs[1].arm.rotation.x-=.34+wary*.24;f.limbs[1].elbow.rotation.x-=.38;
+       }
+     }
      f.last35=vivid?now:undefined;
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        beam51.visible=!lite&&!level;beam51.position.set(x,-y,15);
@@ -2922,6 +3000,15 @@ export function makeStage(board,angle,onLost){
      }
      if(state.floorMarks?.[id]?.drawer)shelf.open=Math.max(shelf.open,.42);
      shelf.doors.forEach((hinge,i)=>hinge.rotation.z=(i?1:-1)*shelf.open*1.38);
+     const reveal54=board.find54?.room===id?(time-board.find54.start)/board.find54.ms:2;
+     shelf.slip.visible=!still()&&reveal54>=0&&reveal54<1;
+     if(shelf.slip.visible){
+       const open=T.MathUtils.smoothstep(reveal54,0,.26);
+       shelf.open=Math.max(shelf.open,open);
+       shelf.slip.position.set(0,-2.5,1+9*T.MathUtils.smoothstep(reveal54,.14,.8));
+       shelf.slip.rotation.set((1-open)*1.55,0,reveal54*Math.PI*2);
+       shelf.slip.scale.setScalar(Math.min(open,1-T.MathUtils.smoothstep(reveal54,.83,1)));
+     }
      shelf.tray.position.y=-1.35-shelf.open*4;
      shelf.open=0;
    }
@@ -2958,11 +3045,18 @@ export function makeStage(board,angle,onLost){
      if(!b.barrier.visible)continue;
      b.barrier.children.forEach((plank,i)=>{
        const t=up?0:Math.max(0,dt-i*.06),sign=i===1?-1:1;
+       plank.userData.halves.forEach((half,j)=>{
+         const side=j?1:-1,split=Math.min(1,t*3.4);
+         half.position.x=side*(4.25+split*3.1);
+         half.position.y=side*split*2.7;
+         half.rotation.y=side*sign*split*.78;
+         half.rotation.z=side*split*(1+i*.36);
+       });
        plank.position.set(t*sign*7,t*(i-1)*15,Math.max(.75,2+i*3+12*t-46*t*t));
        plank.rotation.set(sign*t*6,(i-1)*.21*(1-t),sign*t*3);
        if(up&&b.raise25!=null&&!still()){
          const lift=Math.max(0,Math.min(1,(now-b.raise25-i*.21)*3));
-         for(const pin of plank.children)if(pin.userData.nail46)pin.position.y=-.72-1.6*Math.max(0,1-lift*1.1);
+         for(const half of plank.userData.halves)for(const pin of half.children)if(pin.userData.nail46)pin.position.y=-.72-1.6*Math.max(0,1-lift*1.1);
          plank.position.y+=.36*Math.sin(lift*5*Math.PI)*(1-lift);
          plank.position.z*=lift;plank.rotation.z=(1-lift)*sign*.55;
        }
@@ -3008,7 +3102,10 @@ export function makeStage(board,angle,onLost){
       d.crack.visible=broken||!!state.doorDamage?.[d.edge];
       d.marker.visible=!!board.gates51?.has(d.edge)&&!state.paused;
       const peeked=previewEdge===d.edge&&!state.paused&&!state.barricades.includes(d.edge)&&!still();
-      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:!still()&&d.ajar44>time&&!state.barricades.includes(d.edge)?(d.side||1)*.34*(d.ajar44-time)/1030:0;
+      // Independent of actor data so it cannot signal an unseen player.
+      const clock54=(now+leaves.indexOf(d)*2.71)%61;
+      const gust54=board.haunt54&&breeze&&!state.paused&&!state.barricades.includes(d.edge)&&clock54<2.6?.46*Math.sin(clock54*Math.PI/2.6)**2:0;
+      const target=(open||broken)?(d.side||1)*(broken?1.78:1.51):peeked?.34:!still()&&d.ajar44>time&&!state.barricades.includes(d.edge)?(d.side||1)*.34*(d.ajar44-time)/1030:gust54;
       const tilt=broken?.68:0;
       d.pivot.rotation.x+=(tilt-d.pivot.rotation.x)*(still()||lite?1:.16);
       d.pivot.position.z=broken?-.9:0;

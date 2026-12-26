@@ -108,7 +108,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       const canvas=document.createElement('canvas');canvas.className='arena33';canvas.width=516;canvas.height=400;
       canvas.setAttribute('aria-hidden','true');$('#scene-body').prepend(canvas);
       $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,start52:scene.start52,clock44:scene.clock44,room:target.position,hero:target.character,killer:killer(s).character,
-        weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,trap:!!c.trapBonus,duration:duelLength()}}));
+        weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,fallen:!c.defended&&target.hp===0&&!s.awaitingAmulet,trap:!!c.trapBonus,duration:duelLength()}}));
     }
     if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,duelLength(),(i)=>sound.play('tap-die',0,i%2?.28:-.28));
   }
