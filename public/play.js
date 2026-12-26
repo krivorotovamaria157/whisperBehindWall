@@ -26,7 +26,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
  }
  const tools=$('#orders'), names={search:'Ищи здесь',go:'Иду сюда',help:'Мне нужна помощь',danger:'Здесь опасно',item:'Нужен предмет',repair:'Я ремонтирую',meet:'Встречаемся здесь',exit:'Бежим к выходу'};
  tools.insertAdjacentHTML('afterend','<button id="signal" hidden>Сигнал</button><button id="draft" hidden>Следующий ход</button>');
- $('#map-frame').insertAdjacentHTML('beforebegin','<div id="signals" aria-live="polite"></div><div id="draft-card" hidden></div>');
+ $('#map-frame').insertAdjacentHTML('beforebegin','<div id="signals" aria-live="polite" role="status"></div><div id="draft-card" hidden></div>');
  const menu=mk('dialog','atlas play-picker',document.body);
  menu.addEventListener('keydown',e=>e.stopPropagation());
  const close=()=>menu.close();
@@ -40,7 +40,7 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
    if($('#signal').hidden||!getState())return;
    const items=getState().players.filter(p=>p.role==='survivor'&&p.hp&&!p.escaped&&p.controllerId!==getState().controllerId).flatMap(p=>p.inventory.map(c=>'<option value="'+esc(c.uid)+'">'+esc(p.characterName+' · '+c.name)+'</option>'));
    const extra={keys:'Ищем ключи',ammo:'Нужны патроны',quiet:'Не шумите',block:'Я поставлю баррикаду',request:'Передайте мне'};
-   const commands=wheel?Object.entries(names):Object.entries({...names,...extra}).filter(([k])=>k!=='request'||items.length);
+   const commands=wheel?['go','danger','keys','repair','help','ammo','exit','quiet'].map(k=>[k,({...names,...extra})[k]]):Object.entries({...names,...extra}).filter(([k])=>k!=='request'||items.length);
    ask('Сообщить команде','<label>Где<select id="ping-place">'+rooms()+'</select></label><div class="commands">'+commands.map(([k,v])=>'<button data-ping="'+k+'">'+v+'</button>').join('')+'</div>'+(!wheel&&items.length?'<label>Предмет для запроса<select id="ping-item">'+items.join('')+'</select></label>':'')+'<small>'+(wheel?'Другие команды и запрос предмета — в меню «Сигнал». ':'')+'Видно только союзникам в течение 20 секунд.</small>');
    menu.classList.toggle('wheel17',wheel);
    menu.onclose=()=>menu.classList.remove('wheel17');
@@ -54,6 +54,13 @@ window.installPlay=function({socket,emit,getState,me,isMonster,esc,roomById,toas
      if(r?.ok)close();else toast(r?.error);
    });
  }
+ document.addEventListener('contextmenu',e=>{
+   if(e.defaultPrevented||$('#signal').hidden||isMonster()||getState()?.crossroads)return;
+   const node=e.target.closest('[data-seat33],[data-hero],[data-place]');
+   if(!node)return;
+   const id=node.dataset.place||getState()?.players.find(p=>p.role==='survivor'&&p.id===(node.dataset.seat33||node.dataset.hero))?.position;
+   if(id&&roomById(id)){e.preventDefault();ping(id,true)}
+ });
  $('#signal').onclick=()=>ping(me().position);
  board.addEventListener('contextmenu',e=>{const room=e.target.closest('[data-room]');if(room&&!$('#signal').hidden){e.preventDefault();ping(room.dataset.room,true)}});
  function at(room,cls){

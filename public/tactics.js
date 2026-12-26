@@ -214,7 +214,7 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
    $('#clips35').onchange=e=>{localStorage.setItem('clips35',Number(e.target.checked));if(!e.target.checked)stop()};
    $('#camera36').value=localStorage.getItem('camera36')||'auto';
    $('#camera36').onchange=e=>{localStorage.setItem('camera36',e.target.value);game.dataset.camera36=e.target.value;board.dispatchEvent(new Event('skip36'))};
-   window.settings50($('#options50'));
+   window.settings50($('#options50'));window.cameras51($('#options50'));
    const quality=$('#quality22');
    $('#quality36').value=quality.value;
    $('#quality36').onchange=e=>{quality.value=e.target.value;quality.dispatchEvent(new Event('input',{bubbles:true}));quality.dispatchEvent(new Event('change'))};
@@ -229,11 +229,11 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
  }
  function circle(piece){
    const h=me(),hunter=isMonster();
-   const entries=[];
+   const entries=[],locked=[];
    if(!hunter&&!canAct()&&!$('#actions [data-action=finish-free]:enabled')&&!$('#inventory [data-give]:enabled'))return false;
    for(const [key,text] of [['move','Идти'],['search',hunter?'Искать':'Обыск'],['repair','Ремонт'],['clear-fear','Снять страх'],['use-special','Предмет'],['secret-step','Проход'],['unbarricade','Баррикада'],['finish-free','Завершить']]){
-     const n=$('#actions [data-action="'+key+'"]:enabled');
-     if(n)entries.push([text,()=>n.click(),n]);
+     const n=$('#actions [data-action="'+key+'"]');
+     if(n)(n.disabled?locked:entries).push([text,()=>n.click(),n]);
    }
    if(!hunter&&$('#inventory [data-give]:enabled'))entries.push(['Обмен',()=>board.trade49()]);
    if(hunter||$('#actions [data-action=move]:enabled'))entries.push([hunter?'Охота':'Маршрут',()=>open()]);
@@ -247,6 +247,7 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
    }
    if(!entries.length)return false;
    if(h.position)entries.push(['Осмотр',()=>board.inspect43(h.position)]);
+   entries.push(...locked);
    wheel.replaceChildren();
    const rect=piece.getBoundingClientRect(),size=Math.min(348,innerWidth-8,innerHeight-8),r=size/2;
    wheel.style.cssText='width:'+size+'px;height:'+size+'px;left:'+Math.min(innerWidth-size-4,Math.max(4,rect.left+rect.width/2-r))+'px;top:'+Math.min(innerHeight-size-4,Math.max(4,rect.top+rect.height/2-r))+'px';
@@ -267,7 +268,10 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
        if(glyph)n.prepend(glyph.cloneNode(true));
        else n.insertAdjacentHTML('afterbegin',icon(({'Побег':'passage','Рюкзак':'tools','Обмен':'keep','Маршрут':'move'})[text]||(next?'move':'attack')));
        if(source?.querySelector('.noise-warning')){n.insertAdjacentHTML('afterbegin','<b class="loud44" aria-label="Шум">▲</b>');n.title='Действие создаёт шум'}
-       n.onclick=()=>{if(!next)wheel.close();fn()};
+       if(source?.disabled){
+         n.className='locked51';n.setAttribute('aria-label',text+' · Почему недоступно? '+source.title);n.title=source.title;
+         n.onclick=()=>{center.textContent=source.title||'Недоступно';center.classList.add('reason51');center.setAttribute('aria-live','polite')};
+       }else n.onclick=()=>{if(!next)wheel.close();fn()};
      });
    }
    arrange();

@@ -160,6 +160,7 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
       const p=all37.pairs39;
       body.insertAdjacentHTML('afterbegin','<h3>Парное сравнение</h3><p>Одинаковые стартовые колоды. Победа команды только с приоритетом ключей · '+num37(p.keysOnly)+', только с рацией · '+num37(p.radioOnly)+', в обеих партиях · '+num37(p.both)+', ни в одной · '+num37(p.neither)+'. Совместный исход не считается победой команды.</p>');
     }
+    window.balance51(body,itemCatalog,esc);
     body.insertAdjacentHTML('beforeend','<h3>Экипировка</h3><p>Учтены отдельные предложения и взятия. Применения включают активные действия и защиту. Пассивные свойства не считаются. Победа команды после взятия не доказывает пользу карты.</p><div class="scroll"><table><tr><th>Карта</th><th>Показана</th><th>Взята</th><th>Применена</th><th>Взята в победной партии</th></tr>'+Object.entries(items).map(([id,v])=>'<tr><th>'+esc(itemCatalog[id]?.name||id)+'</th><td>'+v.shown+'</td><td>'+v.taken+'</td><td>'+v.used+'</td><td>'+v.won+'</td></tr>').join('')+'</table></div>');
    }catch{if(tab==='stats')body.textContent='Нет связи с отчётом.';}
   }

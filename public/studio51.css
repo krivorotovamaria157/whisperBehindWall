@@ -1,0 +1,27 @@
+#game.screen33 .map-column>#signals:not(:empty){display:flex!important;position:absolute;bottom:calc(var(--b) + 10px);left:calc(var(--l) + 10px);width:max-content;max-width:min(360px,40vw);max-height:23vh;flex-direction:column-reverse;overflow:auto;z-index:11;gap:4px;pointer-events:none}
+#game.screen33 #signals .signal-line{background:#10211ff2;color:#ffdfa6;border:1px solid #aa8558;font:13px/1.35 system-ui;padding:6px 10px;box-shadow:0 3px 15px #0009;border-radius:8px}
+#game.screen33 #signals .signal-line button{pointer-events:auto}
+#game .photo40.mood51,#game #seats33 button .photo40.mood51{background-image:url(/assets/portraits51.webp)!important;background-position:var(--pos51)!important;background-size:500% 500%!important}
+#game .photo40.lost51{filter:grayscale(1) brightness(.66)}
+#tray51{position:fixed;top:12vh;right:clamp(8px,2vw,40px);max-height:80vh;overflow:auto;z-index:1500;display:grid;justify-items:end;gap:3px}
+#tray51 #search44:not([hidden]){position:static;width:min(224px,84vw)}
+#choose51:not([hidden]){display:flex;position:relative;z-index:85;gap:4px;padding:4px;background:#10211f;border:1px solid #a68b60;border-radius:10px;box-shadow:0 6px 24px #000b}
+#choose51 button{padding:6px 9px;min-height:36px;font-size:13px}
+#choose51 button:first-child{background:#d7b87d;color:#181713}
+#choose51 button:nth-child(2){color:#ffb8a4}
+#center35.reason51{font:12px/1.1 system-ui;overflow:auto;white-space:normal;overflow-wrap:anywhere;padding:4px}
+#wheel35 button.locked51{opacity:.73;cursor:help}
+#wheel35 button.locked51:after{content:"?";font-weight:700;color:#ffda8b}
+#options50 select{max-width:100%;margin:4px}
+.lab51,.chron51{border:1px solid #b9935f6b;background:#0e1c1be0;padding:10px;border-radius:8px;margin:6px 0;color:#e4d7bf}
+.lab51 details,.chron51 li{border-top:1px solid #af997338;padding:6px 0}
+.chron51 summary,.lab51 summary{color:#ecc888;cursor:pointer;font-size:14px}
+.chron51>div{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.chron51 input,.chron51 select{min-width:0;width:100%;flex:1 1 98px;font-size:13px;padding:5px}
+.chron51 ol,.lab51>div{max-height:42vh;overflow:auto;overscroll-behavior:contain}
+.chron51 ol{list-style:none;padding:0;margin:6px 0;font:13px/1.38 system-ui}
+.chron51 li.turn51{position:sticky;top:0;background:#20312b;color:#fbd799;padding:4px}
+.chron51 li.fight{color:#ffa995}.chron51 li.goal{color:#b0e6c6}
+.chron51 li button{font:inherit;text-align:left;width:100%;padding:5px;white-space:normal;color:inherit}
+@media(max-width:600px){body:has(#choose51:not([hidden])) :is(#tip48,#hint43,#preview44){display:none!important}
+#tray51{top:max(55px,env(safe-area-inset-top));right:8px}#choose51 button{min-height:40px}}

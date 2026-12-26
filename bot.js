@@ -63,7 +63,9 @@ function decide(v,level=2,memory={}) {
       const recentMiss=memory.checked===id&&memory.checkedRound===v.round&&!v.hadCollision;
       const cluster=mine.character==='ghost'?neighbors[id].filter(r=>sounds.includes(r)).length:0;
       const ambush=mine.character==='maniac'&&['s1','k1','z5'].includes(id);
-      return distance+(recentMiss?7:0)-cluster*.55-(ambush?.75:0)-(id===at?1:0);
+      const density=sounds.filter(x=>x===id).length;
+      const approach=mine.character==='butcher'&&distance<=1&&v.hand.some(c=>c.kind==='roar'&&c.cost<v.hand.length);
+      return distance-Math.min(1.1,(density-1)*.52)-(approach?.65:0)+(recentMiss?7:0)-cluster*.55-(ambush?.75:0)-(id===at?1:0);
     };
     if(level===3){
       // A missed search rules out that location for this turn only.
@@ -81,6 +83,19 @@ function decide(v,level=2,memory={}) {
     const intercept=v.keysFound>=4?['k1','z5']:['s1','k2','z4','s4'];
     const repeats=memory.clues.filter(c=>sounds.includes(c.id)&&c.round<v.round&&v.round-c.round<=2);
     if(repeats.length)memory.ambush={id:repeats.at(-1).id,until:v.round+2};
+    // Project the last two turns of audible clues one step toward plausible objectives.
+    const likely=new Map();
+    if(level===3)for(const clue of memory.clues){
+      const age=v.round-clue.round;
+      if(age<1||age>2)continue;
+      for(const end of intercept){
+        const route=path(clue.id,end,v.barricades);
+        const id=route[Math.min(age,route.length-1)];
+        if(!id)continue;
+        const chance=style==='ghost'?1.1:style==='maniac'&&end==='k1'?2.4:.85;
+        likely.set(id,(likely.get(id)||0)+chance/age);
+      }
+    }
     const predicted=rooms.map(r=>{
       const score=memory.clues.reduce((n,c)=>n+(c.id===r.id?3:neighbors[c.id].includes(r.id)?1:0)/(1+v.round-c.round),0);
       const nearFight=memory.lastFight&&v.round-memory.lastFight.round<3&&neighbors[memory.lastFight.at].includes(r.id);
@@ -88,7 +103,7 @@ function decide(v,level=2,memory={}) {
       const exits=v.keysFound>=4?['k1','z5']:['s1'];
       const junction=level===3&&memory.clues.some(c=>c.round===v.round-1&&exits.some(end=>path(c.id,end)[1]===r.id));
       const weight=(junction?1.65:0)-(sweep?sweep.round===v.round?9:1.75:0)+(nearFight?2:0)+(r.id==='s1'&&!v.radio.complete?2:0)+(v.keysFound>=4&&r.id==='k1'?5:0);
-      return {id:r.id,score:score+weight+(memory.ambush?.until>=v.round&&neighbors[memory.ambush.id].includes(r.id)&&intercept.includes(r.id)?5:0)+
+      return {id:r.id,score:score+weight+(likely.get(r.id)||0)+(memory.ambush?.until>=v.round&&neighbors[memory.ambush.id].includes(r.id)&&intercept.includes(r.id)?5:0)+
         (style==='ghost'?neighbors[r.id].filter(i=>sounds.includes(i)).length*1.6:
          style==='maniac'&&intercept.includes(r.id)?2.4:style==='butcher'&&sounds.includes(r.id)?3:0)+Math.random()*.6-path(at,r.id).length*.18};
     }).sort((a,b)=>b.score-a.score)[0].id;
@@ -97,7 +112,7 @@ function decide(v,level=2,memory={}) {
     const patrol=!(level===3&&memory.ambush?.until>=v.round)&&!nearest&&(empty||v.round%4===0);
     const goal=level>1&&style==='maniac'&&v.keysFound>=4&&!empty?'k1':patrol?pick(neighbors[at]):level>1&&nearest||(level===3?predicted:pick(['k2','s4','z4','k1','s1']));
     const step=path(at,goal)[1] || pick(neighbors[at]);
-    const reserve=k=>(level===3&&k.type==='planning'&&k.cost+2<=v.hand.length?1.25:0)+Number(['roar','pursuit','stalk'].includes(k.kind))+(level===3&&nearest&&['pursuit','roar'].includes(k.kind)?2:0);
+    const reserve=k=>(level===3&&(style==='ghost'&&k.kind==='vanish'||style==='maniac'&&k.kind==='block'&&v.keysFound>=3||style==='butcher'&&k.kind==='roar'&&sounds.includes(at))?2:0)+(level===3&&k.type==='planning'&&k.cost+2<=v.hand.length?1.25:0)+Number(['roar','pursuit','stalk'].includes(k.kind))+(level===3&&nearest&&['pursuit','roar'].includes(k.kind)?2:0);
     const play=(c,to)=>({type:'play-card',cardId:c.uid,roomId:to,paymentIds:v.hand.filter(k=>k!==c).sort((a,b)=>reserve(a)-reserve(b)).slice(0,c.cost).map(k=>k.uid)});
     if(v.wildRepeatAvailable) return {type:'wild-repeat',roomId:step};
     if(!v.killerActions || v.powerPlayed) {
@@ -182,6 +197,11 @@ function decide(v,level=2,memory={}) {
     const ownsKind=(h,k)=>h.inventory.some(c=>c.kind===k);
     const wounded=peers.find(h=>h.hp===1);
     if(!p.acted&&p.character==='marco'&&has('bandage')&&wounded)return {...use('bandage'),targetId:wounded.id};
+    if(level===3&&p.hp===2){
+      const spare=p.inventory.filter(c=>c.defense&&c.kind!=='ammo').sort((a,b)=>a.defense-b.defense);
+      const exposed=peers.find(h=>h.hp===1&&h.inventory.length<h.maxSlots&&!h.inventory.some(c=>c.defense));
+      if(spare.length>1&&exposed)return {type:'exchange',itemId:spare[0].uid,targetId:exposed.id};
+    }
     for(const c of p.inventory){
       const target=peers.find(h=>h.inventory.length<h.maxSlots&&!ownsKind(h,c.kind)&&(
         c.kind==='lantern'&&h.character==='sofia'||
@@ -225,15 +245,19 @@ function decide(v,level=2,memory={}) {
     const score=h=>(path(h.position,'s1',v.barricades).length||30)-(h.inventory.some(i=>i.kind==='toolbox')?5:0)-(h.skill?.startsWith('Механик')?1.5:0)-(h.character==='johnson'?.7:0)+(h.hp===1?1:0);
     return score(a)-score(b);
   })[0]:team[0];
-  const focus39=!ready&&!v.radio.complete&&v.priority39;
+  const urgent=level===3&&!v.crossroads&&!ready&&!v.radio.complete;
+  const exposed=urgent&&p.hp===1&&p.character!=='anna'&&!v.flare&&v.killerPosition&&neighbors[at].includes(v.killerPosition);
+  const closeRepair=urgent&&v.radio.progress>=3&&arrival(engineer,'s1')<=1;
+  const closeKeys=urgent&&!closeRepair&&v.keysFound===4&&v.searchCardsLeft&&v.radio.progress<3;
+  const focus39=!ready&&!v.radio.complete&&(closeRepair&&p===engineer?'radio':closeKeys&&!exposed?'keys':v.priority39);
   const keys39=focus39==='keys'&&v.searchCardsLeft;
   const waypoint=assignment||patient?.position||(plan&&p===team.at(-1)&&team.length>1&&!ready?plan.locations[plan.progress]:null);
-  const search=rooms.find(r=>r.id===at).search && v.searchCardsLeft && safe;
+  const search=rooms.find(r=>r.id===at).search && v.searchCardsLeft && safe&&!exposed;
   if(keys39&&search)return {type:'search'};
   if(!focus39 && (!waypoint||waypoint===at) && search && !ready && !v.radio.complete && (v.crossroads || !has('toolbox') && p!==engineer)) return {type:'search'};
   const runner=p===engineer || has('toolbox') || v.crossroads || !v.searchCardsLeft;
-  const safeSearch=level===3&&!v.crossroads&&!runner&&!ready&&!v.radio.complete&&rooms.filter(r=>r.search&&r.id!==v.killerPosition)
-    .map(r=>({id:r.id,score:(path(at,r.id,v.barricades).length||40)+
+  const safeSearch=level===3&&!v.crossroads&&!runner&&!ready&&!v.radio.complete&&rooms.filter(r=>r.search&&r.id!==v.killerPosition&&(!exposed||r.id!==at))
+    .map(r=>({id:r.id,score:(path(at,r.id,v.barricades).length||40)+(v.killerPosition&&neighbors[r.id].includes(v.killerPosition)&&p.character!=='anna'?(p.hp===1?4:1):0)+
       team.filter(h=>h!==p&&(h.position===r.id||v.tasks?.[h.id]?.path.at(-1)===r.id)).length*3}))
     .sort((a,b)=>a.score-b.score)[0]?.id;
   const lastGear=level===3&&ready&&p===engineer&&!v.radio.complete&&v.radio.progress===4&&

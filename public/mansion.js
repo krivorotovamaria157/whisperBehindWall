@@ -206,7 +206,11 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const before=h=>old.players.find(p=>p.id===h.id);
    const hero=party.find(h=>h.id===(eventsActor(old,s)||old.actingHeroId||old.youId))||me();
    const healed=party.find(h=>before(h)?.hp<h.hp);
-   if(healed)return react(healed,13);
+   if(healed)return hero?.character==='marco'?react(hero,51):react(healed,13);
+   if(events.some(e=>e.sound==='combat')&&s.lastCombat?.defended){
+     const defender=party.find(h=>h.id===old.pendingAttack?.currentTargetId);
+     if(defender?.character==='william')return react(defender,52);
+   }
    if(s.radio.progress>old.radio.progress)return react(hero,s.radio.complete?6:s.radio.progress===4?15:7);
    if(s.keysFound>=5&&old.keysFound<5)return react(hero,14);
    if(events.some(e=>e.sound==='secret-step'))return react(hero,12);
@@ -215,7 +219,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
      if(recipient)return react(recipient,9);
    }
    if(s.barricades.length!==old.barricades.length&&old.phase==='survivors')return react(hero,s.barricades.length>old.barricades.length?10:11);
-   if(s.pendingSearch&&!old.pendingSearch&&s.pendingSearch.kind!=='key'&&s.round%2)return react(me(),4);
+   if(s.pendingSearch&&!old.pendingSearch&&s.pendingSearch.kind!=='key')return react(me(),4);
    for(const h of party){
      const newCards=h.inventory?.filter(c=>!before(h)?.inventory?.some(v=>v.uid===c.uid))||[];
      if(newCards.some(c=>c.kind==='revolver')&&!h.inventory.some(c=>c.kind==='ammo'))return react(h,8);
@@ -300,13 +304,14 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    const now=performance.now(),signature=hero.id+':'+kind;
    if(now<nextSpeech||signature===previous&&now<repeatUntil)return;
    nextSpeech=now+4800;repeatUntil=now+35000;previous=signature;
-   const line=lines[hero.character][kind]||extra23[actors23.indexOf(hero.character)][kind-4];
+   const take=window.line51(hero,kind);
+   const line=take?.text||lines[hero.character][kind]||extra23[actors23.indexOf(hero.character)][kind-4];
    clearTimeout(timeout);stopVoice();
    subtitle.textContent=hero.characterName+' · «'+line+'»';
    subtitle.hidden=!$('#captions22').checked;
-   timeout=setTimeout(()=>subtitle.hidden=true,2600);
+   timeout=setTimeout(()=>subtitle.hidden=true,take?3500:2600);
    if(!sound.enabled||!+$('#talk24').value||!$('#talk22').checked)return;
-   speaking=new Audio('/assets/voices/'+hero.character+kind+'.wav');
+   speaking=new Audio('/assets/voices/'+hero.character+(take?'v51'+take.i:kind)+'.wav');
    speaking.volume=$('#talk24').value/100;
    speaking.play().catch(()=>{});
  }

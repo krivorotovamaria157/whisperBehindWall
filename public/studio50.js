@@ -42,6 +42,7 @@ window.epilogue50=(film,s,theme)=>{
  film.append(cast);
 };
 window.review50=(details,r,esc,seek,usage)=>{
+ window.timeline51(details,r,esc,seek);
  const n=document.createElement('section');n.className='review50';
  n.innerHTML='<h3>Переломные моменты</h3><small>Нажмите на событие, чтобы перейти к нему в повторе.</small>';
  const jump=(title,i)=>{

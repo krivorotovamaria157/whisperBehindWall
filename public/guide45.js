@@ -15,16 +15,25 @@
  }
  function advice(s,h,c,path){
    if(!h||!c||s.spectator||h.role!=='survivor')return '';
+   const routeTo=id=>codes(path(h.position,id,15)||[])||'путь перекрыт';
+   if(!s.crossroads){
+     const candidate=s.players.filter(p=>live(p)&&p.id!==h.id&&p.position&&(
+       c.kind==='herb'&&h.hp>1&&p.hp===1||c.kind==='sedative'&&!h.fear&&p.fear||
+       c.kind==='toolbox'&&h.character!=='johnson'&&p.character==='johnson'&&!s.radio.complete||
+       c.kind==='lantern'&&h.character==='sofia'&&!owns(p,'lantern')))
+       .map(p=>({p,n:path(h.position,p.position,15)?.length})).filter(v=>v.n).sort((a,b)=>a.n-b.n)[0];
+     if(candidate)return 'Кому пригодится · '+first(candidate.p)+' · '+({herb:'ранение',sedative:'страх '+candidate.p.fear,toolbox:'ремонт +3 ⚙',lantern:'тайный ход'})[c.kind]+'. '+(candidate.n===1?'Можно встретиться здесь.':'К союзнику · '+routeTo(candidate.p.position));
+   }
    const pair={ammo:'revolver',revolver:'ammo'}[c.kind];
    if(pair){
      if(owns(h,pair))return 'Комплект у героя · защита +4 за один патрон.';
      const other=!s.crossroads&&s.players.find(p=>live(p)&&p.id!==h.id&&owns(p,pair));
      if(!other)return pair==='ammo'?'Нужна коробка патронов.':'Нужен револьвер.';
      const route=path(h.position,other.position,15);
-     const where=other.position===h.position?'рядом':route?.length?'переходов до встречи · '+(route.length-1):'путь перекрыт';
+     const where=other.position===h.position?'рядом':route?.length?routeTo(other.position):'путь перекрыт';
      return first(other)+' · '+(pair==='ammo'?'есть патроны':'есть револьвер')+' · '+where+'. Вместе дают +4 к защите.';
    }
-   if(c.kind==='map')return 'Ключи '+(s.crossroads?h.keys:s.keysFound)+'/'+s.keysRequired+' · для побега через З5. Единственный экземпляр в экипировке.';
+   if(c.kind==='map')return 'Ключи '+(s.crossroads?h.keys:s.keysFound)+'/'+s.keysRequired+' · для побега через З5. Единственный экземпляр в экипировке. До выхода · '+routeTo('z5');
    if(c.kind==='key')return 'Ключ не занимает места. Не хватает ещё '+Math.max(0,s.keysRequired-(s.crossroads?h.keys:s.keysFound)-1)+' после получения.';
    if(c.kind==='toolbox')return s.radio.complete?'Ремонт уже завершён.':'До вызова помощи · '+(5-s.radio.progress)+' ⚙. Ящик даёт '+(h.character==='johnson'?3:2)+' ⚙ до бонусов.';
    if(c.kind==='sedative'&&h.fear)return 'Защита после применения · '+(4-h.fear)+' → 4 кубика.';

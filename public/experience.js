@@ -125,8 +125,12 @@ window.installExperience44=({getState,me,isMonster,movePath,roomById,reachableRo
  }
  for(const evt of ['pointerover','focusin'])document.addEventListener(evt,draw);
  for(const evt of ['pointerout','focusout'])document.addEventListener(evt,e=>{const b=e.target.closest(match);if(b&&!b.contains(e.relatedTarget))reset()});
- function dismiss(){clearTimeout(hideFind);find.hidden=true;board.find44=null}
+ const tray=create('div','tray51',document.body);tray.append(find);
+ const choose=create('div','choose51',tray);choose.hidden=true;
+ function dismiss(){choose.hidden=true;choose.replaceChildren();clearTimeout(hideFind);find.hidden=true;board.find44=null}
  find.onclick=dismiss;
+ document.addEventListener('pointerdown',e=>{if(!choose.hidden&&!tray.contains(e.target))dismiss()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!find.hidden)dismiss()});
  function clear(){dismiss();reset();clearSignal();delete aura.dataset.hunter;aura.hidden=true;selected=drag=null}
  function update(old,s){
    if(old?.matchId!==s.matchId||s.status!=='playing')clear();
@@ -157,7 +161,20 @@ window.installExperience44=({getState,me,isMonster,movePath,roomById,reachableRo
      board.search42={id:h.position,at:performance.now()};
      board.find44={...board.search42,canvas:find.firstChild,duration};
    }
-   hideFind=setTimeout(dismiss,duration);
+   if(s.pendingSearch&&s.pendingSearch.uid===card.uid){
+     for(const [key,label] of [['keep-search','Взять'],['drop-search','Сбросить'],['','Скрыть']]){
+       const b=document.createElement('button'),source=key&&$('#actions [data-action="'+key+'"]');
+       b.textContent=key==='keep-search'&&/заменяемый/.test(source?.title)?'Заменить':label;b.title=source?.title||'Перейти к действиям';
+       if(source&&/шум/.test(source.title)&&!/Без шума/.test(source.title))b.textContent+=' ▲';
+       b.onclick=()=>{dismiss();if(key&&getState()?.pendingSearch?.uid===card.uid)$('#actions [data-action="'+key+'"]:enabled')?.click()};
+       choose.append(b);
+     }
+     if(innerWidth<740&&!dock.hidden)dock.querySelector('[data-op=close]')?.click();
+     choose.hidden=false;
+
+   }
+   if(choose.hidden)hideFind=setTimeout(dismiss,duration);
+
  }
  return {update,clear};
 };
