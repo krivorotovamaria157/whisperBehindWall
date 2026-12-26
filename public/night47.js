@@ -130,6 +130,7 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
    choices.forEach((b,i)=>{
      const card=p.inventory?.find(c=>c.uid===b.dataset.action.split(':')[1]);
      const item=document.createElement('button');
+     item.dataset.preview25=b.dataset.action;
      item.textContent=(card?(card.kind==='ammo'?'Выстрел':card.name)+' +'+card.defense:'Без предмета')+' · '+b.querySelector('.defense-odds')?.textContent;
      if(card)item.insertAdjacentHTML('afterbegin',window.art49(card.kind));
      scene.querySelector('.choices47').append(item);

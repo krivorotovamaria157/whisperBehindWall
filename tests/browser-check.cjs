@@ -258,8 +258,8 @@ async function phase(page, text) {
   assert(await art41.first().isVisible());
   assert.equal(await art41.evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).backgroundPosition)).size),6);
   assert(await art41.first().evaluate(async n=>{
-    const im=new Image();im.src='/assets/actions50.webp';await im.decode();
-    return getComputedStyle(n).backgroundImage.includes('actions50.webp')&&im.naturalWidth===1536&&im.naturalHeight===1024;
+    const im=new Image();im.src='/assets/actions52.webp';await im.decode();
+    return getComputedStyle(n).backgroundImage.includes('actions52.webp')&&im.naturalWidth===1254&&im.naturalHeight===1254;
   }));
   assert(await survivor.locator('#history').isHidden());
   assert(await survivor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

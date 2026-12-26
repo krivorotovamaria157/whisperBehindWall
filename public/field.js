@@ -338,7 +338,7 @@ window.installField43=function({getState,me,isMonster,roomById,movePath,reachabl
    const struck=heroes(s).filter(p=>a.players.some(q=>q.id===p.id&&q.hp>p.hp));
    if(!struck.length||fresh.some(e=>e.sound==='combat')||!fresh.some(e=>e.sound==='wound'))return;
    const p=struck[0],killer=s.killerCharacter;
-   const canvas=cut.querySelector('canvas'),duration=2350;
+   const canvas=cut.querySelector('canvas'),duration=({fast:1300,normal:2350,film:3500})[$('#scene-speed').value]||2350;
    canvas.classList.remove('ready');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
    cut.querySelector('figcaption').textContent=title[killer]+' · '+struck.map(q=>q.characterName.split(' ')[0]+' −'+(a.players.find(i=>i.id===q.id).hp-q.hp)+' ♥').join(' · ');
    cut.hidden=false;clearTimeout(cutTimer);cutTimer=setTimeout(()=>cut.hidden=true,duration+100);

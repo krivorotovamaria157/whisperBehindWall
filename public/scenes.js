@@ -39,7 +39,12 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     scene.hidden = false;
     quick.hidden=true;speedAt=Infinity;until=performance.now()+length;
     if(type.startsWith('duel')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const strip=document.createElement('output');strip.className='beats39';scene.append(strip);
+      const strip=document.createElement('output');strip.className='beats39';
+      const steps52=document.createElement('div');steps52.className='steps52';steps52.setAttribute('aria-hidden','true');
+      for(const name of ['Атака','Защита','Бросок','Исход']){
+        const el=document.createElement('span');el.textContent=name;steps52.append(el);
+      }
+      $('#scene-body').append(steps52);scene.append(strip);
       const old=scene.querySelectorAll('.beats39');if(old.length>1)old[0].remove();
       const attacker=getState().killerCharacter;
       strip.dataset.hunter=attacker;
@@ -49,13 +54,18 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       quick.style.left=Math.max(6,Math.min(innerWidth-56,(innerWidth-scene.offsetWidth)/2+7))+'px';
       quick.style.bottom=Math.min(innerHeight-48,Math.max(8,parseFloat(getComputedStyle(scene).bottom)||innerHeight-rect.bottom)+6)+'px';
       quick.hidden=false;
-      const start=performance.now();
+      const start=scene.start52=performance.now();
       stage(0);
       function tick(now){
         if(!strip.isConnected||scene.hidden)return;
         const t=(scene.clock44(now)-start)/length;
         const beat=[.13,.31,.47,.65,.79,.94].filter(at=>t>=at).length;
         if(+scene.dataset.beat39!==beat)stage(beat);
+        const part=t<.31?0:t<.47?1:t<.79?2:3;
+        if(steps52.dataset.part!==String(part)){
+          steps52.dataset.part=part;
+          Array.from(steps52.children).forEach((el,i)=>el.className=i===part?'on':i<part?'done':'');
+        }
         const terms=scene.querySelectorAll('.sum19 span');
         terms.forEach((v,i)=>v.classList.toggle('earned48',t>=.59+.24*i/terms.length));
         if(t<1)requestAnimationFrame(tick);
@@ -97,7 +107,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
       track.append(bar,threshold);scene.querySelector('.sum19').after(track);
       const canvas=document.createElement('canvas');canvas.className='arena33';canvas.width=516;canvas.height=400;
       canvas.setAttribute('aria-hidden','true');$('#scene-body').prepend(canvas);
-      $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,clock44:scene.clock44,room:target.position,hero:target.character,killer:killer(s).character,
+      $('#manor-map').dispatchEvent(new CustomEvent('duel33',{detail:{canvas,start52:scene.start52,clock44:scene.clock44,room:target.position,hero:target.character,killer:killer(s).character,
         weapon:weapon==='shot'?'revolver':weapon==='steel'?(c.used.some(v=>/топор/i.test(v))?'axe':'sword'):'',defended:c.defended,trap:!!c.trapBonus,duration:duelLength()}}));
     }
     if(!scene.hidden&&scene.classList.contains('duel'))window.throwDice?.(scene.querySelector('.roll'),c.dice,duelLength(),(i)=>sound.play('tap-die',0,i%2?.28:-.28));

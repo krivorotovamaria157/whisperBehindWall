@@ -18,7 +18,8 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const state = getState();
     if (!socket.connected || state?.status !== 'playing') return;
     const user = state.lobbyPlayers.find(p => p.id === state.controllerId);
-    if (localStorage.getItem("cursors38")==="0" || !user?.pointing || !event.target.closest('#game') || event.target.closest('textarea,input,dialog,#deduction-panel')) return hide();
+    const defense52=user?.role==='survivor'&&!state.crossroads&&event.target.closest('#scene47 .choices47 [data-preview25]');
+    if (localStorage.getItem("cursors38")==="0" || !user?.pointing || !defense52&&(!event.target.closest('#game') || event.target.closest('textarea,input,dialog,#deduction-panel'))) return hide();
     const now = performance.now();
     if (!click && now - last < 55) {
       trailing = setTimeout(() => send(event), 56 - (now - last));

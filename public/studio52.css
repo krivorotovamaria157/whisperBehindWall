@@ -1,0 +1,16 @@
+#actions .cost52{display:none}
+#game.screen33.fan33 #actions>.action-btn .cost52{display:block;position:absolute;top:7px;right:29px;border-radius:4px;padding:3px 6px;border:1px solid #e8c48573;color:#fce7bc;background:#101614e8;box-shadow:0 2px 6px #0007;font:600 11px/1.1 system-ui;z-index:2;pointer-events:none}
+#game.screen33.fan33 #actions>.action-btn:not(:has(kbd)) .cost52{right:7px}
+#game.screen33.fan33 #actions>.action-btn:has(.face50)>span{background:linear-gradient(180deg,#100e09bd,#0a1212f7);color:#fff1d2;text-shadow:0 1px 3px #000}
+#game #actions>.action-btn:enabled .noise-warning{color:#ffdc54;filter:drop-shadow(0 1px 2px #271b00)}
+#tip48 .effect52,#ally48 .effect52{display:block;border-top:1px solid #cba25c70;margin-top:6px;padding-top:5px;color:#ffe1a0;line-height:1.35}
+#ally48 .intent52{width:44px;height:44px;float:right;margin-left:6px;background-image:url(/assets/actions52.webp);background-size:303% 303%;border:1px solid #c19760;border-radius:5px}
+#scene-body .steps52{position:absolute;display:flex;gap:3px;top:5px;left:8%;right:8%;pointer-events:none;z-index:3}
+#scene-body .steps52 span{flex:1;background:#0b1417db;color:#dac698;text-align:center;padding:3px 1px;border-top:2px solid #75654a;font:600 clamp(10px,1vw,12px)/1.2 system-ui}
+#scene-body .steps52 .on{background:#e2c48f;color:#291b12;border-color:#ffedbf}
+#scene-body .steps52 .done{border-color:#9ec8a5}
+#film48 canvas.coda52{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#film48 .shot48{animation-duration:var(--ms52,3300ms)}
+#film48 strong{animation-duration:calc(var(--ms52,3300ms) * .335);background:linear-gradient(90deg,transparent,#04080794,transparent)}
+@media(max-height:500px){#scene-body .steps52{display:none}}
+@media(prefers-reduced-motion:reduce){#film48 canvas.coda52{display:none}}

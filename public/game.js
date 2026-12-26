@@ -1109,7 +1109,7 @@
       tile=({ammo:12,revolver:12,axe:4,lantern:8,herb:5,toolbox:2,barricade:3})[kind]??tile;
     }
     const art41=isMonster()&&['search','move','ghost-search','wild-repeat','panic-wound'].includes(action)?({butcher:6,maniac:7,ghost:8})[state.killerCharacter]:['move','search','repair','clear-fear','use-special','unbarricade'].indexOf(action);
-    const tile50=isMonster()?({search:7,'ghost-search':7,'end-turn':8})[action]:({'secret-step':6,'finish-free':8})[action]??(art41>=0?art41:undefined);
+    const tile50=isMonster()?({move:0,search:7,'ghost-search':7,'end-turn':8})[action]:({'secret-step':6,'finish-free':8})[action]??(art41>=0?art41:undefined);
     const artwork=tile50!==undefined?'<i class="art41 face50" aria-hidden="true" style="--art41:'+tile50%3*50+'% '+Math.floor(tile50/3)*50+'%"></i>':art41>=0?'<i class="art41" aria-hidden="true" style="--art41:'+art41%3*50+'% '+Math.floor(art41/3)*50+'%"></i>':window.etch37(action)||'<i class="art23" aria-hidden="true" style="background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></i>';
     if(!isMonster()&&['move','search','repair','clear-fear','use-special','unbarricade'].includes(action)){
       if(options.disabled&&me()?.acted)detail='Основное действие потрачено';
@@ -1120,11 +1120,14 @@
       else if(!options.disabled)detail='1 действие · '+detail;
     }
     const noise = actionNoise(type);
+    const activeItems52=type==='use-special'&&!options.disabled?specialItems():[];
+    const preview52=window.consequence52(state,me(),type,options.disabled,noise,activeItems52.length===1?activeItems52[0]:null);
+    const stamp52=tile50!==undefined&&!options.disabled&&preview52.cost?'<em class="cost52">'+esc(preview52.cost)+'</em>':'';
     if (noise && !options.disabled) {
       name = warning(noise) + name;
       if (type === 'search') detail += ' · возможен шум';
     }
-    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${artwork}${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
+    return `<button class="action-btn ${options.danger ? 'danger' : ''} ${options.selected ? 'selected' : ''}" data-action="${type}" ${options.key ? `aria-keyshortcuts="${options.key}"` : ""} data-effect52="${esc(preview52.line)}" title="${esc(detail)}" ${options.disabled ? 'disabled' : ''}>${artwork}${stamp52}${icon(iconName)}<span>${name}<small>${detail}</small></span>${options.key ? `<kbd>${options.key}</kbd>` : ''}</button>`; }
   function cardFace(card, extra = '', inventory = false) {
     const noise = inventory ? itemNoise(card) : drawNoise(card) ? 'Шум при любом выборе' : '';
     if (state.crossroads && card.kind === 'key') card = { ...card, text: 'Личный ключ. Соберите три для побега. Место в рюкзаке не занимает.' };

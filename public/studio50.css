@@ -1,4 +1,4 @@
-#game #actions .action-btn i.face50,.release50 i.face50{background-image:linear-gradient(180deg,#0a141400,#100f101a 35%,#080f13c4 92%),url(/assets/actions50.webp)!important;background-position:center,var(--art41);background-size:100% 100%,303% 305%}
+#game #actions .action-btn i.face50,.release50 i.face50{background-image:linear-gradient(180deg,#0a141400,#100f101a 35%,#080f13c4 92%),url(/assets/actions52.webp)!important;background-position:center,var(--art41);background-size:100% 100%,303% 305%}
 #game.screen33.fan33 #actions>.action-btn:has(.face50){justify-content:flex-end!important;padding-bottom:10px!important}
 #game.screen33.fan33 #actions>.action-btn:has(.face50)>svg{position:absolute;left:8px;top:7px;max-height:19px}
 #game.screen33.fan33 #actions>.action-btn:has(.face50)>span{box-sizing:border-box;flex:0 0 auto!important;min-height:0!important;height:auto!important;margin-top:auto!important;width:100%;background:linear-gradient(180deg,#100e09a0,#14100db8);border-top:1px solid #ccb27a66;padding:6px 3px}

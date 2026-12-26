@@ -45,7 +45,9 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
      const [x,y,z]=project(r.x*413,r.y*320,2);
      el.style.display=z>=1||z< -1||outline.some(a=>a[2]>1)?'none':'';
      shape.setAttribute('points',path39(outline));
-     label.setAttribute('x',x);label.setAttribute('y',y-9);
+     label.setAttribute('x',x);
+     const under=board.orbit39?.range<240&&label.dataset.occupied==='1'&&y<296;
+     label.setAttribute('y',under?y+18:y-9);
    }
    const waypoints=(hoverRoute.length?hoverRoute:route).flatMap((id,i,ids)=>{
      const r=roomById(id);if(!r)return [];
@@ -90,6 +92,7 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
      if(mode==='pins'&&checks.has(id))tag='✓Р'+checks.get(id);
      if(mode==='pins'&&marks.has(id))tag+=' ?Р'+marks.get(id);
      const visible=s.players.filter(p=>p.position===id&&!p.escaped&&(p.role==='monster'?s.killerPosition===id:p.hp));
+     label.dataset.occupied=visible.length?'1':'0';
      label.textContent=(open||tag)?r.code+(tag?' '+tag:'')+(open&&visible.length?' · '+(visible.length>1?visible.length:visible[0].characterName?.split(' ')[0]||'◆'):''):'';
      el.setAttribute('class',[warn?'red39':'',tag?'hot39':'',open&&can?'can39':'',open&&here?'here39':''].join(' '));
    }

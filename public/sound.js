@@ -4,6 +4,28 @@ window.WhisperSound = (() => {
   let enabled = localStorage.getItem('whisper-sound') !== 'off';
   let context, master, noise;
   const surfaces34=new Map();
+  // Share the two diffuse stereo tails across all voices on the effects bus.
+  const spaces52=new Map();
+  function reflections52(amp,room,walls,steps,level){
+    if(!context.createConvolver||!context.createBuffer||!level||level<.04||document.body.matches('.economy'))return;
+    const hall=['k1','k2','s2','z4'].includes(room),span=hall?.86:.39;
+    if(!spaces52.has(span)){
+      const node=context.createConvolver();
+      const impulse=context.createBuffer(2,Math.floor(context.sampleRate*span),context.sampleRate);
+      for(let channel=0;channel<2;channel++){
+        const data=impulse.getChannelData(channel);
+        let sample=0;
+        for(let i=Math.floor((.032+channel*.007)*context.sampleRate);i<data.length;i++){
+          sample=sample*.66+(.5-Math.random())*.34;
+          data[i]=sample*Math.pow(1-i/data.length,3);
+        }
+      }
+      node.buffer=impulse;node.connect(effectsLevel);spaces52.set(span,node);
+    }
+    const send=context.createGain();
+    send.gain.value=level*(hall?.96:.63)/(1+walls*.62+steps*.12);
+    amp.connect(send).connect(spaces52.get(span));
+  }
   const voices = new Set();
 
   let musicEnabled = localStorage.getItem('whisper-music') !== 'off';
@@ -385,6 +407,7 @@ window.WhisperSound = (() => {
       const tap=context.createDelay(.25),color=context.createBiquadFilter(),amount=context.createGain();
       color.frequency.value=cut;tap.delayTime.value=lag;amount.gain.value=level/(1+walls);
       amp.connect(tap).connect(color).connect(amount).connect(output);
+      if(!room.startsWith('z')||room==='z4')reflections52(amp,room,walls,steps,level);
       if(!room.startsWith('z')){
         const delayLine=context.createDelay(.3),echo=context.createGain();
         delayLine.delayTime.value=['k1','k2','s2'].includes(room)?.108:.053;

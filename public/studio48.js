@@ -213,13 +213,22 @@ else{
    const player=s.lobbyPlayers.find(u=>u.id===d.playerId&&u.pointing);
    const h=s.players.find(h=>h.id===d.actor&&h.controllerId===player?.id);
    if(!player||!h)return;
+   const intent=window.intent52(d,s,h);
    const action={move:'переход',repair:'ремонт',search:'поиск',exchange:'обмен','clear-fear':'снять страх','end-turn':'завершить ход','secret-step':'тайный проход'};
-   const detail=d.route?.length?names(d.route):d.kind==='item'?s.players.flatMap(p=>p.inventory||[]).find(c=>c.uid===d.id)?.name:
+   const detail=d.route?.length?names(d.route):intent?intent.text:d.kind==='item'?s.players.flatMap(p=>p.inventory||[]).find(c=>c.uid===d.id)?.name:
      d.kind==='room'?roomById(d.id)?.name:d.kind==='action'&&Object.hasOwn(action,d.id)?action[d.id]:'';
    if(!detail)return;
    const key=h.id+detail+d.click;
    if(ally.hidden||ally.dataset.key!==key){
      ally.innerHTML=photo40(h.character)+'<b>'+esc(short(h))+' · '+(d.click?'нажато':'рассматривает')+'</b><br>'+esc(detail);
+     const tile=['move','search','repair','clear-fear','use-special','unbarricade','secret-step'].indexOf(intent?.action);
+     if(tile>=0){
+       const art=document.createElement('i');art.className='intent52';
+       art.style.backgroundPosition=tile%3*50+'% '+Math.floor(tile/3)*50+'%';ally.prepend(art);
+     }else if(intent?.item)ally.insertAdjacentHTML('afterbegin',window.art49(intent.item)||'');
+     if(d.route?.length>1){
+       const note=document.createElement('small');note.className='effect52';note.textContent='Цель · '+roomById(d.route.at(-1)).name;ally.append(note);
+     }
      window.intent50?.(ally,d,s,h);ally.dataset.key=key;
    }
    ally.hidden=false;clearTimeout(observerTimer);observerTimer=setTimeout(()=>ally.hidden=true,1700);
@@ -271,7 +280,7 @@ else{
      const hunterAt=s.killerPosition||s.lastKnownKillerPosition;
      const near=!hunter&&hunterAt&&movePath(id,hunterAt,1,true).length;
      tip.innerHTML='<b>'+names(route)+'</b><br>'+[
-       (route.length-1)+' перех. · '+(impact.noise?'▲ Будет шум':'Тихий путь'),impact.gates.length?'Снос баррикад · '+impact.gates.length:'',
+       'Финиш · '+esc(roomById(id).name),impact.dice!=null&&!hunter?'При встрече с Призраком · '+impact.dice+' куб.':'',(route.length-1)+' перех. · '+(impact.noise?'▲ Будет шум':'Тихий путь'),impact.gates.length?'Снос баррикад · '+impact.gates.length:'',
        window.route50?.(s,h,id,hunter),
        !hunter&&roomById(id)?.search&&s.searchCardsLeft?'Есть место поиска':'',
        near?(s.killerPosition?'Убийца рядом':'Рядом с последней известной позицией убийцы'):'',
@@ -283,6 +292,10 @@ else{
      const item=h.inventory?.find(c=>c.uid===el.querySelector('[data-pointer-item]')?.dataset.pointerItem);
      const hint=item&&guide45.advice(s,h,item,movePath);
      tip.innerHTML=window.art49(item?.kind||el.dataset.kind,!!el.dataset.card)+'<b>'+esc(title)+'</b><br>'+esc(text)+(hint?'<br>'+esc(hint):'')+(el.draggable?'<br>Перетащите на подсвеченную цель':'');
+   }
+   const summary=el.dataset.effect52;
+   if(summary){
+     const n=document.createElement('small');n.className='effect52';n.textContent=summary;tip.append(n);
    }
    tip.hidden=false;
    const b=el.getBoundingClientRect();
@@ -308,7 +321,7 @@ else{
    const cuts={
      shared:['Рассвет','Цена спасения','Выживший и убийца побеждают'],
      evac:['План выполнен','Эвакуация','Уцелевшие покидают особняк'],
-     escape:['Холл · К1','Пять замков открыты','За порогом рассвет'],
+     escape:['Холл · К1',s.crossroads?'Три замка открыты':'Пять замков открыты','За порогом рассвет'],
      garden:['Сад · З5','Тайный ход найден','Калитка захлопнулась'],
      rescue:['Передатчик · С1','Сигнал принят','Спасатели у ворот'],
      ghost:['Холод в коридоре','Последний шёпот','Дом снова пуст'],
@@ -316,9 +329,12 @@ else{
      maniac:['Тень в дверях','Маска в полумраке','Свет погас']
    }[theme];
    if(!cuts||!motion()||window.motion50&&!window.motion50())return;
+   const ms=({fast:1850,normal:3300,film:5200})[$('#scene-speed').value]||0;
+   if(!ms)return;
+   ending.style.setProperty('--ms52',ms+'ms');
    ending.dataset.theme=theme;
-   ending.innerHTML='<div class="shot48">'+window.closingShot(theme==='evac'?'evacuation':theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*1.04+'s">'+v+'</strong>').join('');
-   window.epilogue50?.(ending,s,theme);ending.hidden=false;filmTimer=setTimeout(()=>ending.hidden=true,3300);
+   ending.innerHTML='<div class="shot48">'+window.closingShot(theme==='evac'?'evacuation':theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*ms*.000327+'s">'+v+'</strong>').join('');
+   window.epilogue50?.(ending,s,theme);ending.hidden=false;window.coda52(ending,theme,ms);filmTimer=setTimeout(()=>ending.hidden=true,ms);
  }
  document.addEventListener('pointerdown',()=>ending.hidden=true,true);
  document.addEventListener('keydown',()=>ending.hidden=true,true);
