@@ -283,7 +283,7 @@ else{
      const near=!hunter&&hunterAt&&movePath(id,hunterAt,1,true).length;
      tip.innerHTML='<b>'+names(route)+'</b><br>'+[
        'Финиш · '+esc(roomById(id).name),impact.dice!=null&&!hunter?'При встрече с Призраком · '+impact.dice+' куб.':'',(route.length-1)+' перех. · '+(impact.noise?'▲ Будет шум':'Тихий путь'),impact.gates.length?'Снос баррикад · '+impact.gates.length:'',
-       window.route50?.(s,h,id,hunter),
+       esc(window.table58.forecast(s,h,route)),window.route50?.(s,h,id,hunter),
        !hunter&&roomById(id)?.search&&s.searchCardsLeft?'Есть место поиска':'',
        near?(s.killerPosition?'Убийца рядом':'Рядом с последней известной позицией убийцы'):'',
        hunter?'−1 действие':'Расход основного действия'].filter(Boolean).join('<br>');
@@ -341,7 +341,7 @@ else{
    ending.style.setProperty('--ms52',ms+'ms');
    ending.dataset.theme=theme;
    ending.innerHTML='<div class="shot48">'+window.closingShot(theme==='evac'?'evacuation':theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*ms*.000327+'s">'+v+'</strong>').join('');
-   window.epilogue50?.(ending,s,theme);ending.hidden=false;window.coda52(ending,theme,ms,s);filmTimer=setTimeout(()=>ending.hidden=true,ms);
+   window.epilogue50?.(ending,s,theme);ending.hidden=false;window.coda52(ending,theme,ms,s);window.table58.finale(ending,s,theme);filmTimer=setTimeout(()=>ending.hidden=true,ms);
  }
  document.addEventListener('pointerdown',()=>ending.hidden=true,true);
  document.addEventListener('keydown',()=>ending.hidden=true,true);

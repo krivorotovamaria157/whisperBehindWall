@@ -469,7 +469,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
    lineTimer=setTimeout(()=>line.hidden=true,3200);
    if(voice.volume&&$('#talk22').checked){
      voice.src='/assets/voices/'+h.character+clip+'.wav';
-     voice.play().catch(()=>{});
+     sound.playSpeech(voice);
    }
    return true;
  }
@@ -509,7 +509,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
          if(voice.volume&&$('#talk22').checked){
            voice.src='/assets/voices/'+h.character+clip+'.wav';
            voice.onended=()=>{clearTimeout(lineTimer);lineTimer=setTimeout(next,290)};
-           voice.play().catch(()=>{});
+           sound.playSpeech(voice);
          }
        };
        play57(a,0);return true;
@@ -537,7 +537,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
      if(voice.volume&&$('#talk22').checked){
        voice.src='/assets/voices/'+h.character+(variation===null?j+16:43+variation+j-slot)+'.wav';
        voice.onended=()=>{clearTimeout(lineTimer);lineTimer=setTimeout(advance,340)};
-       voice.play().catch(()=>{});
+       sound.playSpeech(voice);
      }
      lineTimer=setTimeout(advance,2700);
    }
@@ -607,7 +607,7 @@ if(typeof window!=='undefined')window.installHall=({getState,me,character,esc,is
        if(old?.status==='playing'&&s.winner==='survivors'&&!isMonster()&&!s.crossroads&&!document.hidden&&s.radio.complete&&s.radio.countdown<=0){
          const rescued=s.players.find(p=>p.role==='survivor'&&p.hp&&s.controlledIds.includes(p.id));
          if(rescued){levels();if(voice.volume&&$('#talk22').checked){
-           voice.src='/assets/voices/'+rescued.character+'3.wav';voice.play().catch(()=>{});
+           voice.src='/assets/voices/'+rescued.character+'3.wav';sound.playSpeech(voice);
          }}
        }
        rememberBadges({...s,profile:s.controllerName,mine:isMonster()?['killer']:s.controlledIds});

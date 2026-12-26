@@ -1204,7 +1204,7 @@
       <p>Чтобы взять «${esc(incoming)}», выберите одну карту для сброса.</p>
       <button type="button" data-cancel-swap aria-keyshortcuts="Escape">Назад без замены · Esc</button></div>
       <div class="inventory-items">${hero.inventory.map((card, index) =>
-        `<div class="inventory-object">${cardFace(card, '', true)}<div class="item-controls">
+        `<div class="inventory-object">${cardFace(card, '', true)}${card.kind==='revolver'?rounds58:''}<div class="item-controls">
           ${incomingCard?'<small class="delta32">'+esc(compare32(hero,card,incomingCard))+'</small>':''}
           <button data-drop="${index}">Сбросить «${esc(card.name)}» и взять «${esc(incoming)}»</button>
         </div></div>`).join('')}</div>`;
@@ -1213,6 +1213,8 @@
     if (isMonster()) { $('#inventory').innerHTML = ''; return; }
     if (supplyChoice !== null) return renderReplacement();
     const kit=kit32(me().inventory);
+    const ammo58=window.table58.ammo(me().inventory);
+    const rounds58=ammo58===null?'':'<span class="ammo58 '+(!ammo58?'empty58':'')+'">'+'<i aria-hidden="true"></i>'.repeat(ammo58)+(ammo58?'Карт патронов · '+ammo58:'Нет патронов')+'</span>';
     const hint=kit.loaded?'Револьвер + патроны · защита +4, расходуются патроны':
       me().inventory.some(c=>c.kind==='ammo')?'Для патронов нужен револьвер':
       me().inventory.some(c=>c.kind==='revolver')?'Для выстрела нужны патроны':'';

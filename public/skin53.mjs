@@ -19,6 +19,15 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
        if(row===3)ctx.fillRect(x+Math.sin(h)*2,h,1,rand()*42);
        else ctx.fillRect(x,h,row===2?1:6,1);
      }
+     if(row===0){
+       const sheen=ctx.createLinearGradient(0,0,512,0);
+       for(let i=0;i<=16;i++)sheen.addColorStop(i/16,i%2?'#10090c26':'#ffeecc10');
+       ctx.fillStyle=sheen;ctx.fillRect(0,0,512,128);
+       if(id==='marco'||id==='johnson'){
+         ctx.fillStyle='#160f172b';
+         for(let j=0;j<512;j+=22){ctx.fillRect(j,0,5,128);ctx.fillRect(0,j,512,4)}
+       }
+     }
      if(row<2){
        for(let i=0;i<128;i+=3)for(let x=0;x<512;x+=8){ctx.fillStyle='#0f080a22';ctx.fillRect(x+i%8,y+i,5,1)}
        for(const x of [126,382]){
@@ -98,12 +107,12 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
      if(!ghost)loft([[-6.8,.85,.89,1],[-5.7,1,1,1],[-4.5,1.08,1.09,1],[-3.7,1,1.13,.56,-.12],[-3.1,1.08,1.16,.14],[-1.4,1.29,1.46],[.6,1.18,1.3]],1,j,j+1,l.sign*1.35,0,8);
      loft([[-5.6,ghost?1.84:.83,.9,1],[-5.2,.96,.96,1],[-4,1.04,1.03,1],[-3.1,1,1.02,.52,.11],[-2.65,1.02,1.1,.19],[-1.5,1.09,1.14],[0,heavy?1.5:1.13,1.21],[1,.52,.58]],0,j+2,j+3,l.sign*3.1,0,13);
    }
-   const bulk=heavy?1.19:id==='sofia'?.93:1;
+   const bulk=heavy?1.19:({anna:.94,sofia:.91,marco:1.1,william:.96,johnson:1.13})[id]||1;
    loft([[heavy?-3:-1.1,2.88,2.23],[.5,2.63,2],[1.35,2.43,1.92],[3.6,2.9,2.16,0,-.14],[5,3.2,1.92],[5.75,2.91,1.62,.04],[6.55,1.24,1.11,.22]],0,0,1,0,0,8);
    loft([[5.6,1,1],[6.45,1.02,1,.26],[7.5,1.18,1.23,.77,-.23]],2,0,1,0,0,8);
    // Loft the skull in the same bind space as the eyes, mouth and mask.
    const skullStart=pos.length;
-   const jaw=heavy?1.12:['anna','sofia'].includes(id)?.86:.98;
+   const jaw=heavy?1.12:({anna:.89,sofia:.83,william:.92,marco:1.05,johnson:1.08})[id]||.98;
    loft([[-2.45,.48,.58,.91,-.89],[-2,1.32*jaw,1.28,1,-.52],[-1.42,1.89*jaw,1.74,1,-.24],[-.42,2.18,1.94,1],[.5,2.31,1.99,1],[1.56,2.16,2,1],[2.5,1,1,1]],2,0,1,0,-.2,16.4);
    loft([[.6,2.4,2.03,1],[1.35,2.55,2.22,1],[2.35,2,1.88,1],[3,.87,.93,1],[3.11,.01,.01,1]],3,0,1,0,.24,16.4);
    const bind=new T.Matrix4().copy(root.matrixWorld).invert().multiply(head.matrixWorld);

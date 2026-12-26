@@ -1,5 +1,5 @@
 import * as T from '/vendor/three.module.js';
-import {suit53} from '/skin53.mjs?v=3';
+import {suit53} from '/skin53.mjs?v=4';
 
 // Coordinates are the board's logical units. The floor projects back to its exact 413×320 hit grid.
 export function makeStage(board,angle,onLost){
@@ -293,6 +293,11 @@ export function makeStage(board,angle,onLost){
    const patch=part(scene,pool,m,x,-y-14,.32,.54,.91,1);
    patch.castShadow=false;return patch;
  });
+ // One draw for all streaks. Keep droplets on the glazing, not in the rooms.
+ const rain58=new T.BufferGeometry(),drops58=new Float32Array(windows.length*16*6);
+ rain58.setAttribute('position',new T.BufferAttribute(drops58,3).setUsage(T.DynamicDrawUsage));
+ const streaks58=new T.LineSegments(rain58,new T.LineBasicMaterial({color:0xc2dcff,transparent:true,opacity:.32,depthWrite:false}));
+ streaks58.frustumCulled=false;scene.add(streaks58);
  const visitor=group(scene);
  ball(visitor,ink,0,0,10,1.66,1.23,2.1);
  ball(visitor,ink,0,0,4,3.55,1.62,4.7);
@@ -696,8 +701,9 @@ export function makeStage(board,angle,onLost){
      eye39.set(x+range*Math.cos(pitch)*Math.sin(yaw),-y-range*Math.cos(pitch)*Math.cos(yaw),range*Math.sin(pitch));
    }
    if(!c.ready){orbit39.position.copy(eye39);aim39.set(x,-y,0);c.ready=true}
-   orbit39.position.lerp(eye39,target57?1:dt);
-   aim39.lerp(point39.set(x,-y,aimZ57),target57?1:dt);orbit39.lookAt(aim39);
+   const ease58=target57?1:shoulder?1-Math.pow(1-dt,.68):dt;
+   orbit39.position.lerp(eye39,ease58);
+   aim39.lerp(point39.set(x,-y,aimZ57),ease58);orbit39.lookAt(aim39);
    orbit39.updateMatrixWorld();cull55(orbit39);
    if(c.dirty||orbit39.position.distanceToSquared(eye39)>.001||!c.done){
      c.done=orbit39.position.distanceToSquared(eye39)<=.001;c.dirty=false;
@@ -2082,6 +2088,22 @@ export function makeStage(board,angle,onLost){
      const target=lens.getWorldDirection(new T.Vector3()).multiplyScalar(36).add(lens.position);
      lens.lookAt(target.lerp(focus,.46*close));
    }
+   if(!fight.preview47){
+     const brace=Math.sin(Math.PI*T.MathUtils.smoothstep(t,.28,.67));
+     const snap=Math.exp(-(((t-.59)/.043)**2));
+     if(weapon==='revolver'){
+       h.limbs[1].elbow.rotation.x-=snap*.52;
+       lens.position.z+=snap*1.15;
+       ring.background.lerp(new T.Color(0xe4b879),snap*.47);
+     }
+     if(weapon==='sword'||weapon==='axe'){
+       h.limbs[0].arm.rotation.y+=brace*.38;
+       lens.rotateZ(.047*brace);
+     }
+     if(k.phantom)lens.rotateZ(.084*Math.sin(t*7)*brace);
+     else if(k.id==='butcher')lens.position.z-=1.6*brace;
+     else lens.position.x+=.58*Math.sin(t*61)*brace;
+   }
    if(fight.fallen){
      const fall=T.MathUtils.smoothstep(t,.66,.97);
      const lift=k.phantom?Math.sin(fall*Math.PI)*6:0;
@@ -2371,7 +2393,7 @@ export function makeStage(board,angle,onLost){
    if(auto&&quality==='auto'&&!still()&&interval<250){
      slow55=interval>44?slow55+1:Math.max(0,slow55-1);
      quick55=interval<37?quick55+1:0;
-     if(slow55>=12)lean55=true;
+     if(slow55>=6)lean55=true;
      if(quick55>=240)lean55=false;
    }else if(!auto||quality!=='auto')lean55=false;
    const lite=quality==='low'||level===2;
@@ -2379,7 +2401,7 @@ export function makeStage(board,angle,onLost){
    last=time;
    const bounds=board.getBoundingClientRect();if(!bounds.width)return;
    const dim=board.clientWidth+'x'+board.clientHeight+':'+lite+quality+level+auto+lean55;
-   const cap52=auto?(level===2?430000:lean55?445000:level?1040000:3000000):quality==='low'?520000:Infinity;
+   const cap52=auto?(level===2?290000:lean55?340000:level?720000:3000000):quality==='low'?520000:Infinity;
    if(dim!==size){
      ornaments.visible=!lean55&&!lite&&!level;
      rain.geometry.setDrawRange(0,level?80:quality==='normal'?128:200);dust.geometry.setDrawRange(0,level?32:quality==='normal'?48:80);
@@ -2485,6 +2507,16 @@ export function makeStage(board,angle,onLost){
    mist.forEach((g,i)=>{g.visible=!!breeze;if(breeze){
      g.position.x=42+i*77+Math.sin(now*.35+i)*26;g.position.y=-286+6*Math.sin(now*.42+i);g.material.opacity=.16+storm*.18;
    }});
+   streaks58.visible=!!breeze&&!lite&&!lean55&&weather.checked&&board.dataset.weather!=='off';
+   if(streaks58.visible){
+     for(let i=0;i<drops58.length/6;i++){
+       const [x,y]=windows[i>>4],z=2+12*(1-(now*(.55+.12*(i%6))+i*.618)%1);
+       const dx=x-8+(i*13.4)%16+.35*Math.sin(z+i);
+       drops58.set([dx,-y-.8,z,dx+.23,-y-.8,z+1+storm],6*i);
+     }
+     rain58.attributes.position.needsUpdate=true;
+     streaks58.material.opacity=.2+.23*storm+.35*flash;
+   }
    shine29.forEach((v,i)=>{
      v.visible=!lite;v.material.opacity=.16+flash*.33+(breeze?.036*Math.sin(i+now*2.7):0);
      v.rotation.z=-.29+i*.11+(breeze?.03*Math.cos(now+i):0);
@@ -2699,7 +2731,7 @@ export function makeStage(board,angle,onLost){
        const other=rival&&actors.get(isHunter?rival.id:'killer');
        if(other)f.yaw=Math.atan2(other.x-x,other.y-y);
      }
-     if(walking)f.travel53=(f.travel53||0)+Math.min(14,Math.hypot(dx,dy))/scale*.39;
+     if(walking)f.travel53=(f.travel53||0)+Math.min(14,Math.hypot(dx,dy))/scale*(({anna:.42,william:.35,sofia:.4,marco:.36,johnson:.33,butcher:.31,maniac:.45})[id]||.39);
      const beat=walking?f.travel53:now*(p.hp===1?8:({butcher:7,maniac:9,anna:14,sofia:11,marco:10,johnson:9,william:13}[id]||12)),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
      f.root.position.set(x,-y,f.phantom?2+1.3*Math.sin(now*3):walking?.6*Math.abs(Math.sin(beat)):0);
      f.body.rotation.x=(p.hp===1?.36:id==='maniac'?.28:.05)+(walking?.15:Math.sin(now*2)*.033);
@@ -2935,7 +2967,7 @@ export function makeStage(board,angle,onLost){
        }
      }
      const focus38=board.camera51==='shoulder'&&board.subject57===key||board.orbit39?.range<200||shot34?.id===key||board.camera38?.mode==='personal'&&board.camera38.id===key||board.camera38?.mode==='free'&&board.camera38.range<150;
-     const near57=focus38||walking||b.width>31;
+     const near57=focus38||walking||b.width>(lean55?53:31);
      f.lod57(!near57||lite&&!focus38);
      f.features.visible=near57&&(!lite||focus38);
      f.lips38.scale.z=1+Math.max(0,Math.sin(now*(p.fear?7:3)))*(p.hp===1?.9:.35);
@@ -3368,6 +3400,41 @@ export function makeStage(board,angle,onLost){
        f.head.rotation.z+=repair?.11*grip:.29*grip;
        f.body.rotation.x+=.18*active;
      }
+     if(vivid&&!state.paused&&!still()){
+       if(walking&&!f.phantom){
+         const foot=Math.sin(beat),lame=p.hp===1?Math.max(0,foot):0;
+         f.body.rotation.y+=foot*(id==='marco'?.105:id==='johnson'?.088:.052)+lame*.19;
+         f.body.position.z-=lame*.82;
+         f.head.rotation.x+=lame*.16;
+         f.body.rotation.z+=Math.cos(beat)*(id==='william'?.13:.072);
+       }
+       if(!walking&&!pose&&!work&&!fighting&&!striking){
+         if(!isHunter){
+           const watch=Math.min(1,(p.fear||0)*.46)*(window.fear44??55)/100;
+           f.head.rotation.z+=watch*Math.sin(now*2)*Math.pow(Math.cos(now*.83),6);
+           if(p.hp===1){
+             f.body.rotation.x+=.053*Math.sin(now*5.3);
+             f.limbs[0].elbow.rotation.y+=.63;
+           }
+         }else if(id==='maniac')f.head.rotation.z+=.31*Math.sin(now*28)*Math.pow(Math.sin(now*1.6),10);
+         else if(id==='butcher')f.body.rotation.y+=.067*Math.sin(now*1.7);
+         else if(f.phantom)f.root.position.x+=1.3*Math.sin(now*1.45);
+       }
+       if(!walking&&(pose==='search'||pose==='repair')){
+         const q=T.MathUtils.clamp((now-f.started23)/1.58,0,1);
+         const pull=Math.sin(Math.PI*T.MathUtils.smoothstep(q,.28,.96));
+         f.body.position.z-=1.5*Math.sin(Math.PI*q);
+         f.body.rotation.z+=pull*(pose==='repair'?.21:-.31);
+         f.limbs[1].arm.rotation.x-=.55*pull;
+         f.limbs[1].elbow.rotation.x-=.58*pull;
+         if(pose==='search'&&pull>.26){f.parcel.visible=true;f.hand.rotation.z+=.45*pull}
+       }
+       if(node.dataset.act23==='blade'&&f.since23!=null){
+         const q=T.MathUtils.clamp((now-f.since23)/1.38,0,1);
+         f.body.rotation.y+=.22*Math.sin(2*Math.PI*q);
+         f.limbs[0].arm.rotation.x-=1.2*Math.sin(Math.PI*q);
+       }
+     }
      const reaction57=board.reactions57;
      if(vivid&&!isHunter&&!walking&&!work&&!striking&&!fighting&&!pose&&reaction57&&!state.paused){
        const u=(time-reaction57.start)/1750;
@@ -3410,6 +3477,19 @@ export function makeStage(board,angle,onLost){
        beam51.rotation.z=.18*Math.sin(now*.55)+f.root.rotation.z;
        light.visible=true;light.position.set(x,-y,15);light.target.position.set(x+32*Math.sin(.18*Math.sin(now*.55)+f.root.rotation.z),-y-32*Math.cos(.18*Math.sin(now*.55)+f.root.rotation.z),0);
        bounce53.visible=!lite;bounce53.position.copy(light.target.position);bounce53.position.z=.61;
+       const reach58=light.target.position;
+       let reach=1;
+       for(const wall of walls){
+         const ax=wall.bx-wall.x,ay=wall.by-wall.y,dx=reach58.x-x,dy=-reach58.y-y;
+         const den=dx*ay-dy*ax;
+         if(Math.abs(den)<.001)continue;
+         const t=((wall.x-x)*ay-(wall.y-y)*ax)/den,u=((wall.x-x)*dy-(wall.y-y)*dx)/den;
+         if(t>0&&t<reach&&u>=0&&u<=1)reach=t;
+       }
+       bounce53.position.lerp(light.position,1-reach);
+       bounce53.position.z=.61;
+       bounce53.scale.y=.25+.75*reach;
+       beam51.scale.y=reach;
        bounce53.rotation.z=f.yaw+Math.PI*.5;bounce53.material.opacity=.32+.26*flash;
      }
    }
@@ -3496,12 +3576,15 @@ export function makeStage(board,angle,onLost){
          const dx=orbit39.position.x-p.x,dy=-orbit39.position.y-p.y;
          const ax=w.bx-w.x,ay=w.by-w.y,den=dx*ay-dy*ax;
          const t=((w.x-p.x)*ay-(w.y-p.y)*ax)/den,u=((w.x-p.x)*dy-(w.y-p.y)*dx)/den;
-         if(t>0&&t*orbit39.position.z<12&&u>=0&&u<=1)return true;
+         // Test the line from eye height to the lens, with clearance for the shoulders.
+         const height=7+t*(orbit39.position.z-7);
+         if(t>0&&t<1&&height<15&&u>=-2/w.len&&u<=1+2/w.len)return true;
        }
        const u=Math.max(0,Math.min(1,((p.x-w.x)*(w.bx-w.x)+(p.y+4-w.y)*(w.by-w.y))/(w.len*w.len)));
        return Math.hypot(w.x+u*(w.bx-w.x)-p.x,w.y+u*(w.by-w.y)-p.y-4)<14;
      });
-     const hidden=block&&(board.orbit39?.range<180||board.camera51==='shoulder');
+     if(block)w.clear58=time+145;
+     const hidden=(block||time<w.clear58)&&(board.orbit39?.range<180||board.camera51==='shoulder');
      if(w.cut56!==block||w.hidden56!==hidden){w.cut56=block;w.hidden56=hidden;dirty56=true}
    }
    if(dirty56)rebuildWalls56();

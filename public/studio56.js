@@ -74,6 +74,7 @@
      const {route,stride,turns}=plan56(h,id,movePath);
      const box=add(info,'section','journey56');
      add(box,'b','',h.characterName.split(' ')[0]+' · '+(turns===null?'Путь перекрыт':turns?'Перемещений до цели — '+turns:'Уже здесь'));
+     if(turns!==null)window.table58.plan(box,s,h,id,route,emit,toast,movePath);
      if(!turns)return;
      const map=add(box,'div','steps56');
      for(const [i,r] of route.entries()){

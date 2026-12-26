@@ -374,7 +374,7 @@ window.WhisperSound = (() => {
       musicLevel = context.createGain();
       musicLevel.gain.value = volume / defaultVolume;
       dynamics36=context.createGain();dynamics36.gain.value=focusLevel;
-      tensionBus=context.createGain();color41=context.createBiquadFilter();color41.type="lowpass";color41.Q.value=-4;trim41=context.createGain();mix41(phase41);duck.connect(tensionBus).connect(color41).connect(trim41).connect(dynamics36).connect(musicLevel).connect(master); refreshAir();
+      tensionBus=context.createGain();color41=context.createBiquadFilter();color41.type="lowpass";color41.Q.value=-4;trim41=context.createGain();mix41(phase41);duck.connect(tensionBus).connect(color41).connect(trim41).connect(dynamics36).connect(musicLevel).connect(bed58=context.createGain()).connect(master); refreshAir();
       updateMusic();
     }
     if (context.state !== 'running') context.resume().catch(() => {});
@@ -808,5 +808,33 @@ window.WhisperSound = (() => {
   function proximity(value){
     if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
   }
-  return { scene50,story47,mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  // A separate speech path keeps dialogue volume independent of the effects slider.
+  const takes58=new WeakMap(),talking58=new Set();
+  let bed58;
+  function playSpeech(el){
+    unlock();
+    if(context&&bed58&&context.createMediaElementSource){
+      if(!takes58.has(el)){
+        const level=context.createGain(),low=context.createBiquadFilter(),presence=context.createBiquadFilter();
+        low.type='highpass';low.frequency.value=77;low.Q.value=.7;
+        presence.type='peaking';presence.frequency.value=2700;presence.Q.value=.82;presence.gain.value=2;
+        const comp=context.createDynamicsCompressor();
+        comp.threshold.value=-17;comp.ratio.value=2.5;comp.knee.value=9;comp.attack.value=.009;comp.release.value=.14;
+        const source=context.createMediaElementSource(el);
+        source.connect(low).connect(presence).connect(level).connect(comp).connect(master);
+        takes58.set(el,level);
+        const refresh=()=>{
+          if(!el.paused&&!el.ended&&el.volume>0&&!el.muted&&!el.error&&el.readyState>=2)talking58.add(el);
+          else talking58.delete(el);
+          const on=talking58.size>0;
+          bed58.gain.setTargetAtTime(on?.42:1,context.currentTime,on?.045:.28);
+        };
+        for(const key of ['playing','pause','error','ended','volumechange','emptied'])el.addEventListener(key,refresh);
+      }
+      const key=el.src.split('/').pop().split('.')[0];
+      takes58.get(el).gain.value=window.levels58?.[key]??1;
+    }
+    el.play().catch(()=>{});
+  }
+  return { playSpeech,scene50,story47,mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

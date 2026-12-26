@@ -331,7 +331,7 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
    if(!sound.enabled||!+$('#talk24').value||!$('#talk22').checked)return;
    speaking=new Audio('/assets/voices/'+hero.character+(take?'v51'+take.i:kind)+'.wav');
    speaking.volume=$('#talk24').value/100;
-   speaking.play().catch(()=>{});
+   window.WhisperSound.playSpeech(speaking);
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
  $('#sound-btn').addEventListener('click',()=>{if(!sound.enabled)stopVoice()});

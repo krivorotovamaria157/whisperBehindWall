@@ -212,6 +212,8 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
  }
  const touch=document.createElement('button');touch.id='touch47';touch.textContent='Карты';$('#bar39').append(touch);
  touch.onclick=()=>{
+   const selected=hand.open&&hand.querySelector('nav [aria-pressed=true]')?.textContent;
+   const scroll=hand.open?hand.scrollTop:0;
    hand.innerHTML='<button data-x>К карте ×</button><h3>Действия и карты</h3><section></section>';
    hand.querySelector('button').onclick=()=>close(hand);
    const tabs=document.createElement('nav');tabs.id='tabs55';hand.querySelector('section').before(tabs);
@@ -238,8 +240,9 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
      b.onclick=()=>{close(hand);if(n.isConnected)n.click()};hand.querySelector('section').append(b);
      }
    }
-   first?.click();
-   hand.hidden=false;hand.showModal();
+   ([...tabs.children].find(tab=>tab.textContent===selected)||first)?.click();
+   hand.hidden=false;if(!hand.open)hand.showModal();
+   else hand.scrollTop=scroll;
  };
  let hold,pinch,block=0;
  const span=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -265,7 +268,11 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
    if(s.matchId!==match){clear();match=s.matchId;if($('#save47'))board.redraw45()}
    sound.story47(s);
    if(s.status!=='playing'){if(s.status==='ended'){summary.hidden=event.hidden=wait.hidden=true;close(scene);close(hand);trail?.remove();trail=null}return}
-   if(scene.open)close(scene);if(hand.open)close(hand);
+   if(scene.open)close(scene);
+   if(hand.open){
+     if(s.paused||s.waiting47||s.pendingAttack&&!a?.pendingAttack||s.youId!==a?.youId)close(hand);
+     else queueMicrotask(()=>{if(hand.open)touch.onclick()});
+   }
    if(a?.round!==s.round){draft={};if($('#save47'))board.redraw45()}
    waiting(s);
    const key='last47-'+s.matchId+'-'+(isMonster()?'killer':s.controlledIds?.join('-'));

@@ -384,6 +384,7 @@ window.installScenes = function ({ inspectTargets, getState, esc, character, roo
     }
     function stop() { clearInterval(replayTimer); replayTimer = null; play.textContent = 'Повтор'; }
     const seek25=i=>{stop();slider.value=i;frame()};
+    window.table58.review(index,report,seek25);
     focus38=window.replay38(report,seek25,s);
     $('#round36').onchange=e=>seek25(+e.target.value);
     $('#find36').onclick=()=>seek25((loot.find(v=>v.step>slider.valueAsNumber)||loot[0]).step);
