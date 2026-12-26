@@ -144,7 +144,8 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
  const rooms=$('#rooms23');rooms.checked=localStorage.getItem('rooms23')!=='off';
  rooms.onchange=()=>{localStorage.setItem('rooms23',rooms.checked?'on':'off');ambience()};
  let distant,farPan,filter29,source29;
- function quiet(){ambient?.pause();distant?.pause();ambientRoom=-1}
+ let fade49;
+ function quiet(){cancelAnimationFrame(fade49);ambient?.pause();distant?.pause();ambientRoom=-1}
  function far29(s,id){
    if(!panNode||!game.classList.contains('use-space')){distant?.pause();return}
    const ally=!isMonster()&&!s.crossroads&&s.players.find(p=>p.role==='survivor'&&p.hp&&!p.escaped&&p.position&&p.position!==id);
@@ -178,12 +179,21 @@ if(typeof window!=='undefined')window.installMansion=({getState,me,isMonster,soc
          panContext.createMediaElementSource(ambient).connect(panNode).connect(panContext.destination);
        }
      }
+     ambient.volume=0;
      ambient.src='/assets/place'+idx+'.wav';
    }
    if(panNode)panNode.pan.value=game.classList.contains('use-space')?(roomById(id).x-.5)*1.25:0;
    const near=!isMonster()&&s.killerPosition&&(s.killerPosition===id||MANOR.neighbors[id]?.includes(s.killerPosition));
    const pressure=pressure25(s,me(),isMonster(),near);
-   ambient.volume=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*$('#mix-air').value/65;
+   const level49=(idx===3?.07:.14)*(1+pressure*.45)*(s.pendingAttack?.45:1)*$('#mix-air').value/65;
+   cancelAnimationFrame(fade49);
+   const from49=ambient.volume,begin49=performance.now();
+   function settle49(now){
+     const t=Math.max(0,Math.min(1,(now-begin49)/430));
+     ambient.volume=from49+(level49-from49)*t*t*(3-2*t);
+     if(t<1)fade49=requestAnimationFrame(settle49);
+   }
+   fade49=requestAnimationFrame(settle49);
    far29(s,id);
    if(ambient.paused)ambient.play().catch(()=>{});
  }

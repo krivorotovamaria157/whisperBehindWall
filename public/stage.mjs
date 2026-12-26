@@ -560,7 +560,7 @@ export function makeStage(board,angle,onLost){
    if(!c)return false;
    const dt=still()?1:1-Math.exp(-Math.min(70,time-(c.last||time-16))/85);
    c.last=time;
-   if(board.follow41&&!board.close43&&!still()){
+   if(board.follow41&&!board.watch49&&!board.close43&&!still()){
      const moving=[...actors.values()].find(a=>a.moving41&&a.root.visible);
      const actor=moving||actors.get(state.phase==='monster'?'killer':state.actingHeroId||state.youId);
      if(moving)c.until41=time+950;
@@ -578,7 +578,16 @@ export function makeStage(board,angle,onLost){
        c.dirty=true
      }
    }else c.frame42=null;
-   const [x,y,range]=c.frame42||[c.x,c.y,c.range],{yaw,pitch}=c;
+   let [x,y,range]=c.frame42||[c.x,c.y,c.range];
+   const {yaw,pitch}=c, shot=board.watch49;
+   if(shot){
+     const actor=actors.get(shot.key),elapsed=performance.now()-shot.at;
+     if(elapsed>=shot.ms||!actor?.root.visible||board.close43||still()||!Number.isFinite(actor.x))board.watch49=null;
+     else{
+       const t=T.MathUtils.smoothstep(Math.min(elapsed,shot.ms-elapsed),0,440);
+       x+=(actor.x-x)*t;y+=(actor.y-y)*t;range+=(Math.min(range,shot.range)-range)*t;c.dirty=true;
+     }
+   }
    eye39.set(x+range*Math.cos(pitch)*Math.sin(yaw),-y-range*Math.cos(pitch)*Math.cos(yaw),range*Math.sin(pitch));
    if(!c.ready){orbit39.position.copy(eye39);aim39.set(x,-y,0);c.ready=true}
    orbit39.position.lerp(eye39,dt);
@@ -916,7 +925,9 @@ export function makeStage(board,angle,onLost){
        const swell=(center,spread)=>Math.exp(-((u-center)**2)/spread);
        const width=(leg?.88+.19*swell(.2,.04)+.09*swell(.78,.009):.8+.15*swell(.24,.028)+.13*swell(.67,.017))
          +.045*Math.cos(8*z)*Math.sin(Math.PI*w);
-       pos.setXY(i,pos.getX(i)*width,pos.getY(i)*width);
+       const seam=1+.026*Math.cos(12*Math.atan2(pos.getY(i),pos.getX(i))+.54*z)*swell(.52,.048);
+       const taper=1-.12*swell(.94,.008);
+       pos.setXY(i,pos.getX(i)*width*taper*seam,pos.getY(i)*width*seam+(leg?.13:-.09)*swell(.72,.02));
        idx.push(0,1,0,0);weights.push(1-w,w,0,0);
      }
      geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));
@@ -953,6 +964,12 @@ export function makeStage(board,angle,onLost){
      const arm=joint(body,sign*3.1,0,5),elbow=joint(arm,0,0,-3.1);
      tailor43(arm,elbow,coat,false);
      ball(elbow,face,0,0,-2.8,.93,.92,.89);
+     if(!phantom){
+       ball(calf,0x382d2e,0,-.38,-.1,.92,.75,.93);
+       ball(elbow,coat,0,.19,-.12,.84,.83,.94);
+       for(let j=0;j<3;j++)box(calf,0xa88b69,0,-1.06,-2.35-j*.34,1.31,.14,.12).rotation.y=(j%2?1:-1)*.16;
+       ball(elbow,brass,sign*.84,-.16,-1.95,.13,.15,.15);
+     }
      if(!phantom)ball(arm,coat,0,0,-.33,1.04,1.06,1.26);
      if(!phantom){
        const hand37=group(elbow);hands37.push(hand37);
@@ -2549,6 +2566,12 @@ export function makeStage(board,angle,onLost){
        f.head.rotation.x+=.32*reach;
      }
      if(vivid){
+       if(walking&&!state.paused&&!pose&&!work&&!fighting&&!striking&&id!=='ghost'){
+         const sway=Math.sin(f.limbs[0].thigh.rotation.x)*.18;
+         f.body.rotation.z+=sway;f.head.rotation.z-=sway*.8;
+         f.body.rotation.y+=sway*.45;
+         for(const l of f.limbs)l.elbow.rotation.x-=.12+.18*Math.abs(l.thigh.rotation.x);
+       }
        const blend=1-Math.exp(-18*Math.max(0,now-(f.last35??now-1)));
        for(const {node,last} of f.joints)node.quaternion.copy(last.slerp(node.quaternion,blend));
        const target=f.root.rotation.z,prev=f.turn35??target;

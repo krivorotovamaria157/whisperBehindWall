@@ -50,7 +50,7 @@ const path=require('node:path');
      const samples=new Float32Array(analyser.fftSize);
      const levels={};
      await new Promise(resolve=>setTimeout(resolve,2000));
-     for(const name of ['chains48','nerves48','frost48','panic48','hinge48','tap-die']){
+     for(const name of ['chains48','nerves48','frost48','panic48','hinge48','tap-die','axe','roar','build','break','search','exchange','steel','gunshot','heal','key','repair']){
        sound.play(name,0,0,.8);
        let peak=0;
        for(let i=0;i<20;i++){

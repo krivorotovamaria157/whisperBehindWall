@@ -280,7 +280,7 @@ else{
      if(!text)return;
      const item=h.inventory?.find(c=>c.uid===el.querySelector('[data-pointer-item]')?.dataset.pointerItem);
      const hint=item&&guide45.advice(s,h,item,movePath);
-     tip.innerHTML='<b>'+esc(title)+'</b><br>'+esc(text)+(hint?'<br>'+esc(hint):'')+(el.draggable?'<br>Перетащите на подсвеченную цель':'');
+     tip.innerHTML=window.art49(item?.kind||el.dataset.kind,!!el.dataset.card)+'<b>'+esc(title)+'</b><br>'+esc(text)+(hint?'<br>'+esc(hint):'')+(el.draggable?'<br>Перетащите на подсвеченную цель':'');
    }
    tip.hidden=false;
    const b=el.getBoundingClientRect();

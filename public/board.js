@@ -175,6 +175,7 @@ else window.installBoard39=({getState,me,isMonster,socket,roomById,esc,movePath,
  svg.onpointerup=e=>{
    const d=drag;drag=null;if(!d?.id||d.move||Date.now()-lastClick<250)return;
    lastClick=Date.now();
+   if(board.look49?.(d.id))return;
    if(e.altKey&&board.inspect43)return board.inspect43(d.id);
    if(board.classList.contains('plan40'))return offer(d.id);
    if(layer.value==='pins')return pin(d.id);

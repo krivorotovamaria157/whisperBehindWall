@@ -40,6 +40,7 @@ window.installEdition=function({actionNoise,itemNoise,socket,emit,getState,isMon
      const saved=JSON.stringify({code:result.code,token:result.token});
      localStorage.setItem(sessionKey,saved);sessionStorage.setItem(sessionKey,saved);modal.close();
    };
+   window.course49(page,trials);
  };
  const art=new Image();art.className='painting';art.alt='Ночной особняк и сад';art.src='/assets/estate.png';
  board.querySelector('.floorprint').after(art);

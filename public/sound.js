@@ -402,6 +402,25 @@ window.WhisperSound = (() => {
         voice('noise', 2050, 900, .26, .07, at + .07, .034);
       }
     }
+    // Short transients and damped resonances share the existing spatial bus.
+    const pitch49=.96+.08*Math.random();
+    function strike49(at,hz,level){
+      voice('noise',2800,320,.078,level,at,.002);
+      for(const [ratio,gain] of [[1,.7],[1.61,.3],[3.3,.14]]){
+        const f=hz*ratio*pitch49;
+        voice('sine',f*1.14,f,.21,level*gain,at,.003);
+      }
+    }
+    function metal49(at,hz,level){
+      for(const ratio of [1,1.43,2.38]){
+        const f=hz*pitch49*ratio;
+        voice('sine',f,f*.995,.31,level/ratio,at,.002);
+      }
+    }
+    if(effect==='exchange')voice('noise',870,2350,.21,.095,.08,.063);
+    if(effect==='key')metal49(.22,1280,.021);
+    if(effect==='search')strike49(.38,162,.072);
+    if(effect==='steel')metal49(.09,1125,.039);
     const layers={
       hinge45:[['drawer',.57,.22,0],['wood',.77,.25,.19]],
       bag45:[['swap',.78,.42,0],['key',.82,.12,.15]],
@@ -423,7 +442,7 @@ window.WhisperSound = (() => {
     const clip=surfaces34.get(({key:'key',search:'drawer',exchange:'swap',steel:'blade',scrape35:'blade'})[effect]);
     if(clip){
       const source=context.createBufferSource();
-      source.buffer=clip;source.connect(output);source.start(start);source.onended=()=>source.disconnect();
+      source.buffer=clip;source.playbackRate.value=pitch49;source.connect(output);source.start(start);source.onended=()=>source.disconnect();
       return;
     }
     if(effect.startsWith('floor-')){
@@ -502,10 +521,15 @@ window.WhisperSound = (() => {
     switch (effect) {
       case 'breath': voice('noise',800,1600,.75,.028,0,.34); voice('noise',1400,530,1.3,.035,.92,.28); break;
       case 'heartbeat': hit(0,83,.047); hit(.23,71,.038); break;
-      case 'gunshot': voice('noise',3700,280,.33,.32); hit(0,125,.22); hit(.18,74,.07); break;
+      case 'gunshot':
+        for(const [at,v] of [[.45,.042],[.58,.023],[.66,.012]])metal49(at,1610,v);
+        voice('noise',3700,280,.33,.32); hit(0,125,.22); hit(.18,74,.07); break;
       case 'steel': rings([1450,2110,3070],.024,.56,.05); hit(.02,285,.11); break;
       case 'roar': {
         // Uneven motor pulses accelerate, hold at high RPM and coast down.
+        strike49(0,164,.085);
+        voice('noise',2700,370,.155,.14,.015,.022);
+        metal49(.135,830,.027);
         const revs = [58, 68, 61, 90, 142, 175, 185, 171, 190, 186, 152, 108, 65];
         for (const ratio of [1, 2.013]) {
           const motor = context.createOscillator();
@@ -515,12 +539,12 @@ window.WhisperSound = (() => {
           filter.frequency.value = 1500;
           filter.Q.value = 2;
           revs.forEach((hz, i) => {
-            motor.frequency.linearRampToValueAtTime(hz * ratio, start + i * .105);
+            motor.frequency.linearRampToValueAtTime(hz * ratio*pitch49, start + i * .105);
             gain.gain.linearRampToValueAtTime(i && i < revs.length - 1 ? .035 + hz * .00034 : 0, start + i * .105);
           });
           motor.connect(filter).connect(gain).connect(output);
           voices.add(motor);
-          motor.onended = () => voices.delete(motor);
+          motor.onended = () => {voices.delete(motor);motor.disconnect();filter.disconnect();gain.disconnect()};
           motor.start(start);
           motor.stop(start + 1.28);
         }
@@ -528,9 +552,11 @@ window.WhisperSound = (() => {
         break;
       }
       case 'axe':
+        strike49(.226,119,.19);metal49(.24,724,.03);
         voice('noise', 430, 2500, .3, .18, 0, .22);
         break;
       case 'break':
+        strike49(.32,192,.085);strike49(.57,154,.06);metal49(.61,1190,.021);
         // Plank impact, split, then scattered chips with short resonances.
         voice('noise', 510, 155, .58, .48, 0, .009);
         voice('sine', 105, 68, .47, .16);
@@ -544,8 +570,7 @@ window.WhisperSound = (() => {
         break;
       case 'build':
         for (const at of [0, .19, .39]) {
-          hit(at, 290);
-          voice('triangle', 680, 440, .12, .08, at);
+          strike49(at,178+at*138,.147);metal49(at+.01,940+at*860,.032);
         }
         break;
       case 'move': footsteps(false); voice('noise', 970, 360, .18, .045, .17); break;
@@ -560,7 +585,9 @@ window.WhisperSound = (() => {
         voice('noise', 485, 225, .3, .32, .63);
         voice('sine', 95, 69, .42, .11, .64);
         break;
-      case 'repair': rustle(5, .065, 4100); rings([820, 1230, 780], .14, .2); break;
+      case 'repair':
+        for(const at of [0,.054,.102,.144,.18,.36,.41,.45])strike49(at,438+at*230,.052);
+        metal49(.51,916,.042);hit(.51,211,.087); break;
       case 'radio': voice('noise', 2400, 700, .9, .18); rings([740, 988, 740, 988], .17); break;
       case 'countdown': rings([740, 988]); break;
       case 'key': rings([1750, 2480, 2080, 3120], .046, .4, .055); break;
@@ -568,7 +595,7 @@ window.WhisperSound = (() => {
       case 'whiskey': hit(0, 280); rings([1690, 2400, 3100, 1890, 2620], .055, .4); rustle(5, .05, 6200); break;
       case 'flare': voice('noise', 5200, 240, .55, .31); hit(.01, 200, .27); break;
       case 'trap': hit(0, 360); rings([1440, 870], .04, .27); break;
-      case 'heal': rustle(2, .075); rings([392, 523, 659], .12, .65); break;
+      case 'heal': rustle(2, .075); voice('noise',3800,800,.38,.11,.14,.072);strike49(.55,312,.045); break;
       case 'calm': voice('noise', 1150, 270, .85, .12, 0, .19); rings([440, 330], .2, .8); break;
       case 'adrenaline': hit(0, 135); hit(.12, 110); hit(.38, 135); hit(.5, 110); break;
       case 'exchange': rustle(2, .07); rings([460, 615], .07, .22); break;

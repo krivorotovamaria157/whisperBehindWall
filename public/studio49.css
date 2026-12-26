@@ -1,0 +1,47 @@
+.pic49{display:block;width:100%;aspect-ratio:1;background:url('/assets/items49.webp') no-repeat;background-size:400% 500%;border-radius:7px;box-shadow:0 0 0 1px #e6be7555,inset 0 0 12px #160e0866;pointer-events:none}
+.pic49.hunter49{background-image:url('/assets/hunter49.webp')}
+#game .item-card .item-art:has(.pic49){background:none!important;display:grid;place-items:center;overflow:hidden}
+#game .item-art>.pic49{height:100%;width:auto;max-width:100%;max-height:100%}
+#game .killer-card>.pic49{float:right;width:clamp(44px,4.6vw,78px);margin:3px 4px 6px 6px;align-self:center;flex:none}
+#tip48>.pic49{width:88px;float:left;margin:1px 12px 6px 0}
+#game.screen33 #seats33{background:linear-gradient(145deg,#13231ff7,#101914f5)!important;padding:6px;gap:6px}
+#game.screen33 #seats33 button{border:1px solid #a692694f;border-radius:9px;box-shadow:inset 0 1px #efcc8714;background:linear-gradient(125deg,#24382f,#13221f)}
+#game.screen33 #seats33 button.hunter33{background:linear-gradient(125deg,#4a2824,#241818)}
+#game.screen33 #seats33 button[aria-pressed=true]{border-color:#eaba68;box-shadow:inset 3px 0 #f4c884,0 0 12px #dca35a26;background:linear-gradient(135deg,#564530,#28251f)}
+#game.screen33 #seats33 button b{font:700 clamp(14px,1.14vw,20px) Georgia;color:#ffe1ad}
+#game.screen33 #seats33 button small{line-height:1.26}
+#game.screen33 #seats33 .photo40{box-shadow:0 1px 5px #0008;border-radius:7px}
+#game.screen33 #foot33{background:#101f1cfa!important;padding:0 7px;gap:10px}
+#round49,#inline49{display:flex;align-items:center;gap:5px}
+#inline49{flex-wrap:wrap;margin:6px 0}
+#game.screen33 #inline49,#foot33:has(#cancel33:not([hidden])) #round49,#game:has([data-action="cancel-pending"]) #inline49{display:none!important}
+#game.screen33 #foot33 #round49 button,#inline49 button{padding:3px 8px;min-height:26px;font:600 12px system-ui;border-radius:6px}
+#round49 [disabled]{opacity:.75}
+#game #round49 button[aria-pressed=true],#inline49 button[aria-pressed=true],#trade49 [aria-pressed=true]{color:#ffe7ac;background:#594126;border:1px solid #ecc27d}
+#tips33{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#game .looking49,#game .looking49 *{cursor:zoom-in!important}
+#trade49{width:min(610px,94vw);max-height:88dvh;overflow:auto;background:linear-gradient(145deg,#21312c,#101916);border:1px solid #bc9964;color:#fae3c1;padding:20px;border-radius:14px}
+#trade49::backdrop{background:#060d0bd9}
+#trade49 form{float:right}
+.shelf49{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.shelf49 button{width:125px;display:grid;gap:7px;justify-items:center;align-content:start;padding:9px;font-size:14px}
+.shelf49 .pic49,.shelf49 .photo40{width:82px;height:82px}
+#confirm49{width:100%;background:#dfbb7a;color:#181710}
+.panel49{padding:14px;border:1px solid #977b4c;background:#14241fe6;color:#f5e1bb;margin:8px 0 16px;border-radius:9px}
+.panel49 summary{cursor:pointer;padding:8px;color:#edc888}
+.panel49 progress{display:block;width:100%;margin-top:8px;accent-color:#e6c688}
+.panel49 .scroll{overflow:auto;max-height:45vh}
+.lesson49{outline:2px solid #ffe6a1!important;outline-offset:-3px}
+.advice49{font-size:12px;line-height:1.1;color:#ffde91}
+@media(max-width:600px){.shelf49 button{width:45%}#inline49{gap:4px}#inline49 button{min-height:38px}}
+
+#trade49 .photo40{display:block;background-image:url('/assets/portraits40.webp');background-size:400% 200%;border-radius:8px}
+.pair49{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pair49>div{background:#09120f66;border:1px solid #f9da8f26;border-radius:9px;padding:8px;text-align:center}
+.pair49 .shelf49{justify-content:center;max-height:40dvh;overflow:auto}
+.pair49 h3,#trade49 h2{margin:4px 0}
+#trade49 button{border-radius:7px;min-height:40px;cursor:pointer}
+#trade49 button:disabled{opacity:.55;cursor:default}
+#trade49 .shelf49 button{width:min(100%,120px)}
+#trade49 p[role]{line-height:1.55}
+@media(max-width:500px){#trade49{padding:10px}.pair49{gap:6px}.pair49>div{padding:4px}.pair49 h3{font-size:15px}.pair49 .shelf49 button{padding:5px}}

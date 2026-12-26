@@ -234,7 +234,7 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
      const n=$('#actions [data-action="'+key+'"]:enabled');
      if(n)entries.push([text,()=>n.click(),n]);
    }
-   if(!hunter&&$('#inventory [data-give]:enabled'))entries.push(['Обмен',()=>open('bag')]);
+   if(!hunter&&$('#inventory [data-give]:enabled'))entries.push(['Обмен',()=>board.trade49()]);
    if(hunter||$('#actions [data-action=move]:enabled'))entries.push([hunter?'Охота':'Маршрут',()=>open()]);
    if(!hunter){
      entries.push(['Побег',()=>board.open44('goals')],['Рюкзак',()=>board.open44('bag')]);
@@ -245,6 +245,7 @@ if(typeof window!=='undefined')window.installTactics=({icon,getState,me,isMonste
      }
    }
    if(!entries.length)return false;
+   if(h.position)entries.push(['Осмотр',()=>board.inspect43(h.position)]);
    wheel.replaceChildren();
    const rect=piece.getBoundingClientRect(),size=Math.min(348,innerWidth-8,innerHeight-8),r=size/2;
    wheel.style.cssText='width:'+size+'px;height:'+size+'px;left:'+Math.min(innerWidth-size-4,Math.max(4,rect.left+rect.width/2-r))+'px;top:'+Math.min(innerHeight-size-4,Math.max(4,rect.top+rect.height/2-r))+'px';

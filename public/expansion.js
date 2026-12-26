@@ -139,6 +139,7 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
    const show=()=>{
     const list=games.filter(g=>g.profile===names[$('#who').value]);
     window.showCareer($('#career19'),list,esc);
+    window.records49($('#career19'),list,esc);
     const actors=list.flatMap(g=>g.report.actors.filter(a=>g.mine.includes(a.id)));
     const badges=[['Первый вечер',list.length,1],['Знаток особняка',new Set(actors.map(a=>a.character)).size,5],['Щит команды',actors.reduce((n,a)=>n+a.guards,0),5],['Радиомеханик',actors.reduce((n,a)=>n+a.gears,0),5],['Ночная охота',list.filter(g=>g.mine.includes('killer')&&g.winner==='monster').length,3]];
     window.ledger.panel($('#real-balance'),esc);
@@ -154,6 +155,7 @@ window.installExpansion=function({socket,emit,getState,me,isMonster,esc,roomById
     const label=k=>({keys39:"Сначала ключи",radio39:"Сначала рация"})[k]||k.split(' / ').map(t=>content.killers[t]?.name||content.survivors[t]?.name.split(' ')[0]||t).join(' · ');
     const all37=rows['Все'],num37=n=>n.toLocaleString('ru-RU');
     body.innerHTML='<p>'+num37(all37.n)+' завершённых партий на серверных правилах. Проверены 5 400 комбинаций. Повторов из-за лимита · '+all37.capped+'. В '+num37(all37.neverOffered)+' партиях план не предлагали, в '+num37(all37.declined)+' предлагали, но команда не взяла. Побеги через Сад · '+all37.garden+'. В — уровень выживших, У — уровень убийцы. В начале фазы убийцы условия выхода выполнялись в '+num37(all37.atGate)+' партиях. Без побега через двери завершились '+num37(all37.missedGate)+' из них. Строки героев показывают результаты команды с их участием. Истощение означает пропуск раздачи. Поражение после него могло иметь другую причину. Результаты зависят от стратегии ИИ. Смешанные победы вынесены отдельно.</p><div class="scroll"><table><thead><tr>'+['Срез','Игр','Убийца','Команда','Совместно','Раунды ∅','План здания','Побеги','Планы выполнены','Эвакуация','Холл','Сад','Передатчик','План предложен','Истощение','Поражения после него','Ключи собраны','Радио собрано','Без предложения плана','Предложен, не взят','Победа с ключами','Победа после ремонта','У выхода перед охотой','Без побега у двери','Повторы по лимиту','Сбои'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+Object.entries(rows).map(([k,g])=>'<tr><th>'+esc(label(k))+'</th>'+[g.n,g.monster,g.survivors,g.shared,(g.rounds/g.n).toFixed(1),g.map,g.escapes,g.rewards,g.plans,g.hall,g.garden,g.radio,g.offered,g.empty,g.lossAfterEmpty,g.keysReady,g.radioReady,g.neverOffered,g.declined,g.wonWithKeys,g.wonAfterRadio,g.atGate,g.missedGate,g.capped,g.stalled].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    window.balance49(body,itemCatalog,esc);
     if(all37.pairs39){
       const p=all37.pairs39;
       body.insertAdjacentHTML('afterbegin','<h3>Парное сравнение</h3><p>Одинаковые стартовые колоды. Победа команды только с приоритетом ключей · '+num37(p.keysOnly)+', только с рацией · '+num37(p.radioOnly)+', в обеих партиях · '+num37(p.both)+', ни в одной · '+num37(p.neither)+'. Совместный исход не считается победой команды.</p>');
