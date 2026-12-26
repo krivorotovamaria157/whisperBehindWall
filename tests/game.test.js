@@ -1729,6 +1729,20 @@ test('Просьбы адресованы союзнику, замена отк�
  await emit(back,'leave-game');
 });
 
+test('Board drawings are bounded, owned, private, round-specific and survive refresh',async()=>{
+ const {game,survivors,killer}=await match(2),hero=game.players.get('hero-anna');
+ const owner=survivors.find(s=>s.id===hero.controllerId),partner=survivors.find(s=>s!==owner);
+ const d={hero:hero.id,round:game.round,matchId:game.matchId,kind:'route',path:['k1','k2'],text:'private'};
+ for(const s of [killer,partner])assert.equal((await emit(s,'sketch48',d)).ok,false);
+ for(const bad of [{path:['x','k2']},{path:Array(16).fill('k1')},{kind:'wall',path:['k1','z5']},{round:0},{kind:'foo'}])
+   assert.equal((await emit(owner,'sketch48',{...d,...bad})).ok,false);
+ let leaked=false;killer.on('sketch48',()=>leaked=true);
+ const update=new Promise(resolve=>partner.once('sketch48',resolve));
+ assert.ok((await emit(owner,'sketch48',d)).ok);
+ assert.deepEqual((await update).marks[hero.id],[{round:game.round,kind:d.kind,path:d.path}]);
+ assert.equal(killer.latest.sketch48,undefined);assert.equal(leaked,false);
+ assert.deepEqual(game.sketch48[hero.id][0].path,d.path);
+});
 test('Three-round strategy is shared only with teammates and strips unexpected fields',async()=>{
  const {survivors,killer,game}=await match(2);
  const hero=game.players.get('hero-anna');

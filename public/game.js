@@ -47,7 +47,7 @@
       resolve(error ? { ok: false, temporary: true, error: 'Ответ сервера не получен. Проверьте подключение.' } : response);
     }));
   }
-  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
+  function setScreen(id) { if(id!=='game'){sound.mix41("menu");const n=$(".shot41");if(n)n.hidden=true} if (id !== 'game') { studio48.clear();night47.clear();play45.clear();experience44.clear();field43.clear();board39.clear();brief38.clear();immersive.clear();detail36.clear();tactics.clear();evening.clear();screen33.clear();tableSession.clear();atmosphere.clear();study.clear();watch28.clear();crew.clear();salon.clear();lantern.clear();night.clear();studio.clear();focus21.clear();mansion.clear();hall.clear();sound.combatMix(false);  $('#local-actions')?.setAttribute('hidden',''); $('#scene').hidden = true; $('#inspection').close(); } sound.setGame(id === 'game' && state?.status === 'playing'); $$('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== id)); $('#leave-btn').classList.toggle('hidden', id === 'landing'); if (id !== 'game') $('#ending').classList.add('hidden'); }
   const sound = window.WhisperSound;
   const volumeSlider = $('#music-volume');
   const mixer = $('#audio-mix');
@@ -1442,7 +1442,7 @@
       const hero = heroById(id), data = character(hero), selected = id === state.youId;
       return `<button class="hero-tab ${selected ? 'selected' : ''}" aria-pressed="${selected}" data-hero="${id}"
         ${locked && id !== state.actingHeroId ? 'disabled' : ''} title="Переключиться: ${esc(hero.characterName)}">
-        <span class="team-art"><img src="/assets/official/${data.portrait}.webp" alt=""></span>
+        <span class="team-art">${window.photo40(hero.character)}</span>
         <span><b>${esc(data.name.split(' ')[0])}</b>${vitals(hero)}<em>${heroStatus(hero)}</em></span>
       </button>`;
     }).join('')}</div>`;
@@ -1453,7 +1453,7 @@
     const location = state.status === 'ended' ? roomById(hero.position)?.name : '';
     const detail = [heroStatus(hero), location, state.crossroads && !isMonster() ? 'Ключей ' + hero.keys : ''].filter(Boolean).join(' · ');
     return `<div data-team-hero="${esc(hero.id)}" class="mini-player ${!isMonster() && hero.id === turnToken() ? 'acting' : ''}">
-      <div class="mini-head"><span class="team-art"><img src="/assets/official/${character(hero).portrait}.webp" alt=""></span>
+      <div class="mini-head"><span class="team-art">${window.photo40(hero.character)}</span>
         <div><b title="${esc(hero.characterName)}">${esc(hero.characterName.split(' ')[0])}</b><small title="${esc(owner)}">${esc(owner)}</small></div>
       </div>${vitals(hero)}${detail ? `<div class="hero-detail">${esc(detail)}</div>` : ''}
     </div>`;
@@ -1533,7 +1533,7 @@
     $('#identity-card').innerHTML = `${heroTabs()}
       <div class="identity">
         <div class="identity-top">
-          ${isMonster() ? '<img class="role-portrait" src="/assets/official/' + data.portrait + '.webp" alt="">' : ''}
+          ${isMonster() ? '<span class="role-portrait">'+window.photo40(player.character)+'</span>' : ''}
           <div>
             <span class="role-label">${esc(location)}</span>
             <h2>${esc(data.name)}</h2>
@@ -1862,7 +1862,7 @@
     updatePlay(before,next);updateCast(before,next);
     updateScenes(before, next);house.update(before,next);
     roundTools(before,next);night.update(before,next);studio.update(before,next);journal.update(next);focus21.update(before,next);mansion.update(before,next,hall.update(before,next));lantern.update(before,next);salon.update(before,next);crew.update(before,next);watch28.update(before,next);study.update(before,next);atmosphere.update(before,next);tableSession.update(before,next);screen33.update(before,next);evening.update(before,next);tactics.update(before,next);detail36.update(before,next);immersive.update(before,next);brief38.update(before,next);board39.update(before,next);
-    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);window.table46.update(before,next);
+    window.update41(before,next,sound);next42(before,next);field43.update(before,next);experience44.update(before,next);play45.update(before,next);night47.update(before,next);studio48.update(before,next);window.table46.update(before,next);
     playChanges(before, next);
     delete next.movement;
   });
@@ -2086,5 +2086,6 @@
   const experience44=window.installExperience44({getState:()=>state,me,isMonster,movePath,roomById,reachableRooms,emit,socket,toast,esc,sound,pending:()=>pendingAction});
   const play45=window.install45({getState:()=>state,me,emit,socket,doAction,movePath,reachableRooms,esc,toast,pending:()=>pendingAction,canAct,bandageTargets,canUseItem,sound});
   const night47=window.install47({getState:()=>state,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,showRules});
+  const studio48=window.install48({getState:()=>state,me,emit,socket,movePath,roomById,esc,isMonster,sound,toast,reachableRooms,pending:()=>pendingAction});
   updateSoundButton(); renderConnections();
 })();

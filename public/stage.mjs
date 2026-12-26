@@ -481,6 +481,10 @@ export function makeStage(board,angle,onLost){
  block(147,114,7,12,1,14,brass);const glass43=new T.WebGLRenderTarget(128,154),mirrorEye43=new T.PerspectiveCamera(39,10/12,.3,99);
  mirrorEye43.up.set(0,0,1);
  const silver43=box(scene,new T.MeshBasicMaterial({map:glass43.texture,color:0xb5cfd7}),147,-114.6,7,10,.53,12);
+ // Visible only to the reflection camera, independent of game positions.
+ const visitor48=group(scene,147,-130,6);
+ ball(visitor48,ink,0,0,1,6,2,8);ball(visitor48,ink,0,0,8,2.4,2,3);
+ visitor48.visible=false;
  let reflected43=-Infinity;
  function mirror43(time){
    const eye=orbit39.position;
@@ -493,7 +497,10 @@ export function makeStage(board,angle,onLost){
    mirrorEye43.projectionMatrix.makePerspective(142-eye.x,152-eye.x,13-eye.z,1-eye.z,depth+.2,depth+105);
    mirrorEye43.projectionMatrixInverse.copy(mirrorEye43.projectionMatrix).invert();
    silver43.visible=false;const target=renderer.getRenderTarget();
-   renderer.setRenderTarget(glass43);renderer.render(scene,mirrorEye43);renderer.setRenderTarget(target);silver43.visible=true;
+   const phase48=time*.001%19;
+   visitor48.visible=!still()&&phase48<2.8;
+   visitor48.position.x=135+phase48*8;
+   renderer.setRenderTarget(glass43);renderer.render(scene,mirrorEye43);visitor48.visible=false;renderer.setRenderTarget(target);silver43.visible=true;
  }
  for(let i=0;i<8;i++)block(143+i,115,10-i*.65,.92,.35,.36,ink);
  for(let i=0;i<12;i++)block(179+i,188,7, .77,3,1+Math.sin(i*.27)*2,oak);
@@ -790,6 +797,16 @@ export function makeStage(board,angle,onLost){
    const one=new T.Mesh(rigid38.get(key),paint38);one.castShadow=one.receiveShadow=true;group.add(one);
  }
  // One static batch per room. Moving details keep their own pivots.
+ const flames48=[];
+ for(const id of ['s1','k2','z4','k5']){
+   const r=MANOR.rooms.find(room=>room.id===id);
+   const c=group(scene,r.x*413+r.w*139,-r.y*320+r.h*96,0);
+   box(c,oak,0,0,3,2,2,6);box(c,brass,0,0,6,4,4,.5);
+   for(const side of [-1,1]){
+     box(c,ivory,side,0,7.5,.7,.7,2.8);
+     flames48.push(ball(c,new T.MeshBasicMaterial({color:0xffbf55}),side,0,9.5,.48,.48,1.2));
+   }
+ }
  const twilight47=new T.Color(0xacc7ff),signal47=new T.Color(0xff7857);
  const interiors45=group(scene),moving45=[];
  for(const r of MANOR.rooms){
@@ -1233,6 +1250,14 @@ export function makeStage(board,angle,onLost){
      ball(features,face,0,-2.42,-.33,.29,.34,.45);
      box(features,0x844c40,0,-2.2,-1.01,1.14,.27,.12);
    }
+   const prop48=group(hand);
+   const paper48=box(prop48,0xe4c690,0,-1.7,0,2.32,3.8,.14);
+   const cable48=group(prop48),wrap48=group(prop48);
+   for(let j=0;j<7;j++){
+     box(cable48,j%2?0xa23520:brass,.55*Math.sin(j),-.43*j,0,.32,.7,.36).rotation.z=.76*Math.cos(j);
+     box(wrap48,ivory,0,-.46*j,.25*Math.sin(j),1.25,.62,.18);
+   }
+   prop48.visible=false;
    const trim=group(body),tails=[],fumes=[],gear47={},fringe47=[];
    if(killer){
      for(const side of [-1,1]){
@@ -1380,7 +1405,7 @@ export function makeStage(board,angle,onLost){
    }
    for(const [i,node] of [features,trim,...hands37,...eyes29,...limbs.map(l=>l.calf),...limbs.flatMap(l=>[l.thigh,l.arm,l.elbow])].entries())batch38(node,id+'.'+i);
    accents.visible=false;
-   return {gear47,fringe47,medic40,lips38,hands37,joints,axe,pickup,paper,ribbon,accents,kit,features,eyes29,trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   return {prop48,paper48,cable48,wrap48,gear47,fringe47,medic40,lips38,hands37,joints,axe,pickup,paper,ribbon,accents,kit,features,eyes29,trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
  // Reuse the board renderer and shared geometry. No hidden map positions enter this scene.
@@ -1851,7 +1876,10 @@ export function makeStage(board,angle,onLost){
    for(const gate of gates35){
      const u=(now-gate.at)/1.45;
      gate.root.visible=!!now&&!lite&&u>=0&&u<1;
-     if(gate.root.visible)gate.hinge.rotation.z=-1.52*Math.sin(Math.PI*u);
+     if(gate.root.visible){
+       gate.hinge.rotation.z=-1.52*Math.sin(Math.PI*u);
+       gate.hinge.position.y=-.4-Math.sin(Math.PI*u)*.8;
+     }
    }
    const install40=(time-lastGear40)/950;
    glow40.forEach((v,i)=>{
@@ -1870,6 +1898,10 @@ export function makeStage(board,angle,onLost){
    const storm=Math.min(1,state.round/9),flash=weather.checked&&board.dataset.weather!=='off'&&now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
    // A scenic silhouette follows a fixed clock, independent of hidden movement.
    const breeze=!lite&&weather.checked&&board.dataset.weather!=='off'&&now;
+   flames48.forEach((flame,i)=>{
+     flame.scale.z=breeze?1.18+.28*Math.sin(now*13+i)+.18*Math.cos(now*17-i):1;
+     flame.rotation.y=breeze?.23*Math.sin(now*6+i):0;
+   });
    details46.visible=!!breeze&&!level;
    if(details46.visible){
      const u=(now%24)/3.3;
@@ -2140,6 +2172,15 @@ export function makeStage(board,angle,onLost){
        f.head.rotation.x+=.45*reach;
      }
      if(!isHunter)f.hand.rotation.y=0;
+     f.prop48.visible=false;
+     if(!lite&&!still()&&!isHunter){
+       f.paper48.visible=pose==='search'&&Math.sin(now*5)>.15;
+       f.cable48.visible=pose==='repair';
+       f.wrap48.visible=false;
+       f.prop48.visible=f.paper48.visible||f.cable48.visible;
+       f.paper48.rotation.x=.45*Math.sin(now*6);
+       f.cable48.rotation.z=.53*phase;
+     }
      f.tool.visible=pose==='repair';
      f.parcel.visible=pose==='give'||pose==='search'&&phase>.2;
      if(pose&&!still()){
@@ -2167,7 +2208,11 @@ export function makeStage(board,angle,onLost){
      f.links.forEach((v,i)=>{
        v.visible=!lite;v.position.set(-4+Math.sin(i*.65-now*3)*(walking?1.5:.24),i*1.26,Math.max(.57,5-i*1.12)+(walking?.24*Math.sin(i+beat):0));v.rotation.y=i%2*1.38;
      });
-     f.teeth.forEach((v,i)=>v.position.y=-3-i-(now*(striking?21:7))%1);
+     f.teeth.forEach((v,i)=>v.position.y=-3-i-(now*(striking?29:7))%1);
+     if(id==='butcher'&&striking&&!still()){
+       f.hand.rotation.y=.14*Math.sin(now*53);
+       f.limbs[1].elbow.rotation.x-=.18+.08*Math.sin(now*35);
+     }
      f.cuffs.forEach((v,i)=>v.rotation.z=pose?Math.sin(now*8+i)*.44:0);
      if(!still()&&!walking){
        const act=node.dataset.act23;
@@ -2186,6 +2231,7 @@ export function makeStage(board,angle,onLost){
          if(act==='fire'&&t<.22){aura.color.setHex(0xffbc57);aura.intensity=1100*(1-t/.22);aura.position.set(x,-y,12)}
        }
        if(act==='medic'||act==='wrap'){
+          if(!lite){f.prop48.visible=f.wrap48.visible=true;f.wrap48.scale.y=.35+swing;f.wrap48.rotation.x=t*6.28}
           f.medic40.visible=t<.97;
           f.medic40.rotation.z=-swing*.61;
           f.body.position.z-=1.85*swing;f.body.rotation.x+=.26*swing;
@@ -2561,7 +2607,7 @@ export function makeStage(board,angle,onLost){
        if(up)b.raise25=now;
      }
      if(!up&&b.up)b.down=now;
-     b.up=up;b.splinter.visible=!up&&b.down!=null&&now-b.down>.4&&now-b.down<6&&!still();
+     b.up=up;b.splinter.visible=!up&&!!state.doorDamage?.[b.edge]&&(b.down==null||now-b.down>.4||still());
      const dt=now-(b.down??-10);
      b.shards.visible=!up&&!lite&&b.down!=null&&dt>=0;
      if(b.shards.visible)b.shards.children.forEach((v,j)=>{
@@ -2578,6 +2624,7 @@ export function makeStage(board,angle,onLost){
        if(up&&b.raise25!=null&&!still()){
          const lift=Math.max(0,Math.min(1,(now-b.raise25-i*.21)*3));
          for(const pin of plank.children)if(pin.userData.nail46)pin.position.y=-.72-1.6*Math.max(0,1-lift*1.1);
+         plank.position.y+=.36*Math.sin(lift*5*Math.PI)*(1-lift);
          plank.position.z*=lift;plank.rotation.z=(1-lift)*sign*.55;
        }
      });

@@ -587,7 +587,18 @@ window.WhisperSound = (() => {
       case 'fatal': case 'reveal': case 'encounter':
         voice('sawtooth', 93, 37, .82, .095);
         voice('noise', 160, 2800, .5, .2, 0, .13); hit(.13, 135); break;
-      case 'tap-die': voice('triangle',920+Math.random()*580,320,.055,.077);voice('noise',1350,400,.035,.038);break;
+      case 'panic48': {
+        const gain=Math.min(1,Math.max(0,stride));
+        if(!gain)return;
+        hit(0,86,.034*gain);hit(.19,62,.025*gain);
+        if(gain>.28){voice('noise',570,1290,.46,.017*gain,.03,.24);voice('noise',1320,411,.72,.021*gain,.52,.2)}
+        break;
+      }
+      case 'chains48': rings([785,1110,793,1492],.109,.45,.019);hit(.38,105,.043);break;
+      case 'nerves48': voice('noise',2900,780,.09,.047);voice('triangle',181,53,.28,.036,.13);break;
+      case 'frost48': voice('noise',2200,510,1.9,.029,0,.54);voice('noise',540,2100,1.1,.017,.54,.27);break;
+      case 'hinge48': voice('triangle',149,317,.38,.012);voice('noise',437,165,.53,.024);break;
+      case 'tap-die': hit(0,199,.031);voice('triangle',920+Math.random()*580,320,.055,.077);voice('noise',1350,400,.035,.038);break;
       case 'dice':
         for (const at of [0, .045, .082, .119]) voice('triangle', 700 + Math.random() * 600, 310, .05, .13, at);
         break;

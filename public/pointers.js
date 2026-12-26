@@ -114,7 +114,7 @@ window.installGamePointers = function (socket, getState, secretMove, drawPath) {
     const state = getState();
     if (state?.status !== 'playing') return;
     const user = state.lobbyPlayers.find(p => p.id === data.playerId);
-    if (!user?.pointing || data.kind === 'hide') return remove(data.playerId);
+    if (document.body.classList.contains('noWatch48') || !user?.pointing || data.kind === 'hide') return remove(data.playerId);
     let marker = markers.get(user.id);
     if (!marker) {
       const node = document.createElement('div');

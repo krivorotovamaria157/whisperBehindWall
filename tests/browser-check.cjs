@@ -273,7 +273,9 @@ async function phase(page, text) {
   await survivor.click('#route-summary');
   assert.equal(await survivor.locator('.hero-tab').count(), 3);
   for (const page of [survivor, killer]) {
-    assert.equal(await page.locator('.mini-head img').count(), 3);
+    const portraits48=page.locator('.mini-head .photo40');
+    assert.equal(await portraits48.count(),3);
+    assert(await portraits48.evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).backgroundImage.includes('portraits40.webp')&&el.clientWidth>0&&el.clientHeight>0)));
     await page.locator('#survivor-list').screenshot({path:path.join(artifacts,page === killer ? 'mobile-team.png' : 'desktop-team.png'),scale:'css'});
   }
   assert.equal(await killer.locator('.mini-player.acting,.hero-detail').count(), 0);

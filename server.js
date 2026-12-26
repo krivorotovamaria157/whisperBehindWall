@@ -688,7 +688,7 @@ function beginSurvivorPhase(game) {
   game.digest=game.digest?.filter(e=>e.round===game.round);
   if(game.orders45)for(const [id,p] of Object.entries(game.orders45))if(p.round<game.round)delete game.orders45[id];
   if(game.nextTasks){game.tasks={...game.tasks,...game.nextTasks};delete game.nextTasks;}
-  game.round += 1; game.phase = 'survivors'; game.noises = []; game.flare = false; game.instinct = null;
+  game.sketch48={};game.round += 1; game.phase = 'survivors'; game.noises = []; game.flare = false; game.instinct = null;
   game.radio.repairedThisRound = false; game.killerBonusStrength = 0; game.attackBonus = 0;
   game.killerActions = 2; game.pendingAttack = null; game.pendingRevealTarget = null;
   game.ghostSearchOffer = false; game.wildRepeatAvailable = false; game.panicOffer = null;
@@ -1075,6 +1075,7 @@ function handleSurvivorAction(game, player, data, callback) {
     if (!route || route.length < 1 || route.length > limit + 1) return fail(callback, `Можно пройти только 0–${limit} доступные локации.`);
     if (route.length === 1 && player.character !== 'william') return fail(callback, 'Выберите другую локацию.');
     movePiece(game, player, route);
+    if(route.length>1&&(route.length<4||game.flare))record(game,player,'quiet48');
     if (player.character === 'william' && route.length === 4) makeNoise(game, player.position, player, 'Третий шаг');
     return completeSurvivorAction(game, player, callback, `${roomName(player.position)}.${route.length === 4 && !game.flare ? ' Третий шаг создал шум.' : ' Перемещение не создало шум.'}`);
   }
@@ -1537,7 +1538,7 @@ io.on('connection', socket => {
     game.users=new Map([...game.users.values()].map(u=>[u.id,u]));
     for(const h of survivors(game))h.controllerId=ids.get(h.controllerId);
     game.players=new Map([...game.players.values()].map(h=>[h.id,h]));
-    Object.assign(game,{hostId:socket.id,code:code(),matchId:token(),branch:true,lab:true,wait47:data.friends47===true,plans47:{},orders45:{},fastBots:false,chapter:null,trial:null,editing:false});
+    Object.assign(game,{hostId:socket.id,code:code(),matchId:token(),branch:true,lab:true,wait47:data.friends47===true,sketch48:{},plans47:{},orders45:{},fastBots:false,chapter:null,trial:null,editing:false});
     startReport(game);addLog(game,'Альтернативная партия. Вы управляете участником, принимавшим решение.','good');
     games.set(game.code,game);socket.data.gameCode=game.code;socket.join(game.code);
     cb?.({ok:true,code:game.code,token:human.session});broadcast(game);
@@ -1783,7 +1784,7 @@ function startMatch(game,player,callback,confirmHost = false){
       return fail(callback, 'Распределите героев между всеми выжившими.');
     if(game.lab && ([...game.users.values()].filter(p=>!p.bot).length!==1||game.difficulty||game.plans||game.crossroads))return fail(callback,'Для редактора нужны базовые правила.');
     if (duel) player.ready = true;
-    game.plans47={};game.wait47=false;game.orders45={};game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
+    game.sketch48={};game.plans47={};game.wait47=false;game.orders45={};game.roomJournal={};game.breaches={};game.tablePaused=false;council.resetVotes(game);
     game.doorDamage={};game.floorMarks={};game.finds=[];game.editing=!!game.lab;
     game.status = 'playing'; game.phase = 'survivors'; game.round = 1;
     game.killerDeck = makeKillerDeck(killer.character); game.killerDiscard = [];
@@ -2086,7 +2087,7 @@ function project(game,player,movement){
       digest: (game.digest||game.log.slice().reverse())
         .filter(e=>e.audience==='all'||e.audience===(isMonster?'monster':'survivors'))
         .map(e=>({round:e.round,text:e.text,sound:e.sound,room:isMonster?e.room:e.teamRoom||e.room})),
-      ...(!isMonster&&!game.crossroads&&!game.study35?{orders45:game.orders45||{},plans47:game.plans47||{}}:{}),
+      ...(!isMonster&&!game.crossroads&&!game.study35?{orders45:game.orders45||{},plans47:game.plans47||{},sketch48:game.sketch48||{}}:{}),
       nextTasks: !isMonster&&!game.crossroads?game.nextTasks:undefined,
       log: game.log.filter(entry => entry.audience === 'all' || entry.audience === (isMonster ? 'monster' : 'survivors')),
       barricades: [...game.barricades.keys()], barricadeDetails: [...game.barricades].map(([edge, owner]) => ({ edge, owner })),
@@ -2354,6 +2355,30 @@ function setupEdition(socket){
     if(typeof ack!=='function')return;
     if(!game?.branch||!game.wait47||game.status!=='playing'||game.hostId!==player?.id||d?.matchId!==game.matchId)return fail(ack,'Только ведущий может продолжить.');
     game.wait47=false;broadcast(game);ack?.({ok:true});
+  });
+  // Store bounded room IDs, never client-supplied SVG, labels or coordinates.
+  socket.on('sketch48',(d,ack)=>{
+    if(typeof ack!=='function')return;
+    const {game,player}=locate(socket);
+    if(!game||game.status!=='playing'||player.role!=='survivor'||game.crossroads||game.study35||
+       game.editing||paused(game)||game.matchId!==d?.matchId||game.round!==d.round)
+      return fail(ack,'Схема недоступна или раунд сменился.');
+    const hero=game.players.get(d.hero);
+    const path=d.path;
+    if(!hero||hero.controllerId!==player.id||hero.role!=='survivor'||!hero.hp||hero.escaped||
+       !['route','meet','danger','wall','hunter','clear'].includes(d.kind)||
+       !Array.isArray(path)||path.length>15||path.some(id=>!roomIds.has(id))||
+       (d.kind==='route'?path.length<2:d.kind==='wall'?path.length!==2||!neighbors[path[0]].includes(path[1]):
+         path.length!==(d.kind==='clear'?0:1)))
+      return fail(ack,'Проверьте отметки и выбранного героя.');
+    if(socket.data.sketchAt48>Date.now())return fail(ack,'Подождите секунду.');
+    socket.data.sketchAt48=Date.now()+200;
+    const marks=game.sketch48??={};
+    if(d.kind==='clear')delete marks[hero.id];
+    else marks[hero.id]=[...(marks[hero.id]||[]).filter(m=>m.round===game.round).slice(-5),
+      {round:game.round,kind:d.kind,path:[...path]}];
+    for(const u of controllers(game))if(u.connected&&!u.bot)io.to(u.id).emit('sketch48',{matchId:game.matchId,marks});
+    vault?.put(game);ack({ok:true});
   });
   socket.on('plan47',(data,ack)=>{
     if(typeof ack!=='function')return;

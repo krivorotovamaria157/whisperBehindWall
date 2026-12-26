@@ -1,0 +1,60 @@
+/* Compact tactical overlay, kept outside the action grid */
+#lab48,#tip48,#ally48,.turn48{box-sizing:border-box;color:#f6ead1;background:linear-gradient(140deg,#21352f,#0a1515 80%);border:1px solid #b38e50;border-radius:12px;box-shadow:0 12px 45px #000b;padding:15px;font:14px/1.45 system-ui}
+#lab48{width:min(660px,96vw);max-height:92dvh;margin:auto;overflow:auto}
+#lab48::backdrop{background:#010809b5}
+#lab48 h2,#lab48 h3,#stats48 h3{color:#f3cd85;font-family:Georgia,serif;margin:10px 0}
+#lab48 button,#lab48 select,#stats48 button{background:#182925;border:1px solid #a48a56;color:#ffe5af;padding:8px;border-radius:6px;min-height:37px;cursor:pointer;margin:2px}
+#lab48 button:is(:hover,[aria-pressed=true]),#stats48 button:hover,#lab48 #send48{color:#171a14;background:#e6c27f}
+#lab48 button:disabled,#lab48 #send48:disabled{color:#d5c6ab;background:#303933;border-color:#675d4a;cursor:default}
+#lab48 label,#draft48{display:flex;align-items:center;gap:8px;margin:12px 0}
+#close48{float:right}
+#lab48 p,#stats48 p{margin:5px 0}
+.teams48,.awards48{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:7px;clear:both}
+.teams48 article,.awards48 p{background:#ffffff08;padding:10px;border:1px solid #ffdb9a33;border-radius:7px}
+.teams48 small,.awards48 b{color:#f8cc83}
+#lab48 .photo40,#ally48 .photo40{width:37px;height:40px;display:block;float:left;margin-right:8px;border-radius:6px}
+#map48,.heat48{position:relative;width:min(100%,443px);margin:10px auto;aspect-ratio:413/320;background:linear-gradient(#07110c63,#031a1e99),url(/assets/official/manor-board.webp) center/100% 100%;border-radius:8px}
+#map48 #sketch48,#manor-map #ink48{display:block!important;position:absolute;inset:0;width:100%;height:100%;z-index:24;pointer-events:none!important;filter:drop-shadow(0 1px 2px #000)}
+#ink48 *,#sketch48 *{pointer-events:none}
+#lab48 #map48 button,.heat48 span{position:absolute;transform:translate(-50%,-50%);margin:0;padding:5px;min-height:29px;font-size:12px;text-align:center;border-radius:7px;color:#fff;text-shadow:0 1px 3px #000}
+#lab48 #map48 button[aria-pressed=true]{background:#876124}
+#map48 #sketch48{transform:translateY(-16px)}
+#stats48{padding:10px;border:1px solid #dcb5716b;border-radius:9px;margin:8px 0}
+#stats48 summary{cursor:pointer;color:#fcd89b}
+.heat48 .hit48{border:2px solid #ff907a}
+#tip48,#ally48,#film48,.turn48,#shade48{position:fixed;pointer-events:none;z-index:7300}
+#tip48{width:min(255px,94vw);padding:11px}
+#ally48{left:12px;bottom:15px;max-width:min(320px,74vw);padding:8px}
+#ally48 b,#tip48 b{color:#f2cb86}
+.noWatch48 .remote-pointer,.noWatch48 .pointer-pulse,.noWatch48 .trail45,.noWatch48 .ally-route,#film48[hidden],#shade48[hidden],#tip48[hidden],#ally48[hidden]{display:none!important}
+#shade48{inset:0;z-index:450;background:radial-gradient(ellipse,transparent 58%,#4c0b0485);transition:opacity 1.5s}
+#game :is(.team-art,.role-portrait)>.photo40,#lab48 .photo40,#ally48 .photo40{background-image:url(/assets/portraits40.webp);background-size:400% 200%;display:block}
+#game :is(.team-art,.role-portrait)>.photo40{width:100%;height:100%;aspect-ratio:1;border-radius:4px}
+#map48 button{touch-action:none}
+#game .spooked48 .photo40{background-image:url(/assets/portraits48.png)!important;background-size:400% 200%!important}
+#game .alive48 .photo40{animation:breathing48 3.4s ease-in-out infinite}
+@keyframes breathing48{50%{scale:1.04;filter:brightness(1.13)}}
+#game.horror48[data-hunt48=ghost] #map-frame{box-shadow:inset 0 0 40px #88ecff66,0 0 20px #90e9ff59}
+#game.horror48[data-hunt48=maniac] #map-frame{outline:2px solid #b85137;animation:shock48 .48s ease-out}
+#game.horror48[data-hunt48=butcher] #map-frame{box-shadow:0 0 25px #e37c3966;outline:2px dashed #aa7c52}
+@keyframes shock48{30%{filter:contrast(1.3) saturate(.62)}}
+#scene .sum19 .earned48{color:#fff2b7;text-shadow:0 0 10px #ffd067;box-shadow:inset 0 -2px #edc377}
+#scene .dice-tray{background:repeating-linear-gradient(5deg,#4a2d1aca 0 3px,#58391fcc 4px 5px);border-radius:8px;box-shadow:inset 0 0 15px #170f08}
+#game .pair48 .item-card{outline:2px solid #6ecab2;outline-offset:-3px}
+#game .drop45{box-shadow:inset 0 0 14px #ffe38c;outline:2px solid #ffdb80}
+.turn48{display:grid;place-items:center;overflow:hidden;text-align:center;animation:deal48 .5s ease-in forwards}
+@keyframes deal48{to{transform:perspective(480px) translate(12px,-56px) rotateY(145deg) scale(.6);opacity:0}}
+@media(hover:hover) and (min-width:860px) and (prefers-reduced-motion:no-preference){
+ body:not(.economy,.still-manor) #game :is(.inventory-object,.killer-card){rotate:var(--tilt48,0deg);transform-origin:center 85%;transition:rotate .2s,translate .2s,scale .2s}
+ body:not(.economy,.still-manor) #game :is(.inventory-object,.killer-card,.action-btn):is(:hover,:focus-within){rotate:0deg;translate:0 -4px;scale:1.035;z-index:10}
+}
+#film48{overflow:hidden;left:50%;transform:translateX(-50%);width:min(520px,96vw);height:min(22vh,170px);top:4%;background:#0b1413;border:1px solid #c7a361;border-radius:8px;box-shadow:0 8px 35px #000a}
+#film48 .shot48{position:absolute;inset:0;overflow:hidden;animation:reveal48 3.25s ease-out both}
+#film48 .shot48 svg{width:100%;height:100%}
+#film48 strong{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent,#07100988);font:clamp(18px,3vw,26px) Georgia;color:#fff0c1;text-shadow:0 2px 6px black;opacity:0;animation:caption48 1.08s var(--delay48) ease both}
+#film48[data-theme=ghost]{background:radial-gradient(#537580,#0b1318)}
+#film48[data-theme=butcher],#film48[data-theme=maniac]{background:radial-gradient(#8b3921,#190e12)}
+#film48[data-theme=rescue]{background:linear-gradient(120deg,#143657,#633932)}
+@keyframes reveal48{from{clip-path:inset(48% 0)}to{clip-path:inset(0)}}
+@keyframes caption48{0%,100%{opacity:0}22%,78%{opacity:1}}
+@media(max-width:700px){#lab48{padding:12px}.teams48{grid-template-columns:1fr}#ally48{bottom:auto;top:10%}#tip48{display:none!important}}

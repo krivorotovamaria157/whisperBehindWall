@@ -79,7 +79,9 @@ window.throwDice=(slot,values,ms,hit)=>{
   function tick(now){
     now=clock(now);
     if(!slot.isConnected||slot.closest('[hidden]'))return;
-    const t=Math.max(0,Math.min(1,(now-start)/duration));
+    // Ease the last tumbles without changing the result or scene clock.
+    const u=Math.max(0,Math.min(1,(now-start)/duration));
+    const t=u*(1.55-.55*u);
     if(!launched&&t>0){slot.classList.remove('await-throw');launched=true;slot.onpointerup=slot.onpointerdown=null}
     dice.forEach(({frames,impacts},i)=>{
       if(impacts.length&&impacts[0]<=t*2.75){hit?.(i);impacts.shift()}

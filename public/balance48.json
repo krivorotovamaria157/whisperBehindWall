@@ -1,0 +1,26 @@
+[
+  {
+    "hunter": "butcher",
+    "games": 200,
+    "wins": 54,
+    "rounds": 1595,
+    "unseen": 105,
+    "errors": 0
+  },
+  {
+    "hunter": "maniac",
+    "games": 200,
+    "wins": 66,
+    "rounds": 1935,
+    "unseen": 81,
+    "errors": 0
+  },
+  {
+    "hunter": "ghost",
+    "games": 200,
+    "wins": 137,
+    "rounds": 2181,
+    "unseen": 72,
+    "errors": 0
+  }
+]
