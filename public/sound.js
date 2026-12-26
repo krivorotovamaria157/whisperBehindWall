@@ -561,7 +561,22 @@ window.WhisperSound = (() => {
     }
     if(effect.startsWith('floor-')){
       const id=effect.slice(6);
-      const sample=surfaces34.get(id.startsWith('z')&&id!=='z3'?'grass':['s3','s2','k1','k2'].includes(id)?'stone':'wood');
+      const material=window.floor56(id);
+      const sample=surfaces34.get(material);
+      // Heel, fabric and toe roll share the same wall filter and pan as the visible step.
+      if(localStorage.getItem('evening34-foley')!=='0'){
+        const heavy=stride===5,dt=heavy?.23:.15;
+        voice('noise',1480,450,.16,heavy?.036:.023,.04,.05);
+        if(material==='wood'){
+          voice('sine',heavy?153:185,87,.18,.034,0,.003);
+          voice('triangle',377,248,.09,.011,dt,.014);
+        }else if(material==='grass'){
+          for(let j=0;j<4;j++)voice('noise',3600-j*330,910,.055,.022,j*.039,.011);
+        }else{
+          strike49(.012,heavy?122:204,.024);
+          voice('noise',2950,1430,.059,.03,dt,.004);
+        }
+      }
       if(sample&&localStorage.getItem('evening34-foley')!=='0'){
         const source=context.createBufferSource();
         source.buffer=sample;
@@ -637,6 +652,14 @@ window.WhisperSound = (() => {
     if(spatial&&['move','hunter','pursuit'].includes(effect)){
       if(['k3','k5','s4'].includes(spatial.room))voice('triangle',390,93,.36,.04,.16);
       if(['s3','z4','s5'].includes(spatial.room))rings([1820,2100],.065,.16,.022);
+    }
+    if(localStorage.getItem('evening34-foley')!=='0'){
+      if(effect==='search'){
+        voice('triangle',203,128,.25,.023,.02,.055);
+        strike49(.36,251,.031);voice('noise',3250,720,.31,.043,.47,.067);
+      }
+      if(effect==='repair'){metal49(.12,1320,.016);metal49(.31,964,.019);strike49(.64,175,.029)}
+      if(effect==='breath')voice('noise',671,350,.43,.018,.32,.1);
     }
     switch (effect) {
       case 'breath': voice('noise',800,1600,.75,.028,0,.34); voice('noise',1400,530,1.3,.035,.92,.28); break;

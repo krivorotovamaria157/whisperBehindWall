@@ -26,6 +26,21 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
          ctx.fillStyle='#fff4c388';for(let j=y;j<y+128;j+=6)ctx.fillRect(x+1,j,1,3);
        }
      }
+     if(row<2){
+       for(let j=0;j<8;j++){
+         const crease=ctx.createLinearGradient(0,y+j*16,0,y+j*16+16);
+         crease.addColorStop(0,'#00000026');crease.addColorStop(.24,'#ffe9c009');crease.addColorStop(1,'#00000000');
+         ctx.fillStyle=crease;ctx.fillRect(0,y+j*16,512,16);
+       }
+     }
+     if(row===2&&!heavy&&!ghost){
+       for(const side of [-1,1]){
+         const cx=256+side*50;
+         const blush=ctx.createRadialGradient(cx,y+63,1,cx,y+63,30);
+         blush.addColorStop(0,'#992d2852');blush.addColorStop(1,'#a3312400');
+         ctx.fillStyle=blush;ctx.fillRect(cx-32,y+30,64,66);
+       }
+     }
      if(row===0&&heavy){
        ctx.fillStyle='#b79877';ctx.fillRect(169,17,174,111);
        for(let i=0;i<95;i++){
@@ -60,8 +75,16 @@ export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
    const bulk=heavy?1.19:id==='sofia'?.93:1;
    loft([[heavy?-3:-1.1,2.88,2.23],[.5,2.63,2],[1.35,2.43,1.92],[3.6,2.9,2.16,0,-.14],[5,3.2,1.92],[5.75,2.91,1.62,.04],[6.55,1.24,1.11,.22]],0,0,1,0,0,8);
    loft([[5.6,1,1],[6.45,1.02,1,.26],[7.5,1.18,1.23,.77,-.23]],2,0,1,0,0,8);
-   loft([[-2.45,.42,.55,.91,-.89],[-2,1.34,1.33,1,-.55],[-1.42,1.89,1.88,1,-.24],[-.42,2.25,2.18,1],[.5,2.34,2.16,1],[1.56,2.16,2,1],[2.5,1,1,1]],2,0,1,0,-.2,16.4);
+   // Loft the skull in the same bind space as the eyes, mouth and mask.
+   const skullStart=pos.length;
+   const jaw=heavy?1.12:['anna','sofia'].includes(id)?.86:.98;
+   loft([[-2.45,.48,.58,.91,-.89],[-2,1.32*jaw,1.28,1,-.52],[-1.42,1.89*jaw,1.74,1,-.24],[-.42,2.18,1.94,1],[.5,2.31,1.99,1],[1.56,2.16,2,1],[2.5,1,1,1]],2,0,1,0,-.2,16.4);
    loft([[.6,2.4,2.03,1],[1.35,2.55,2.22,1],[2.35,2,1.88,1],[3,.87,.93,1],[3.11,.01,.01,1]],3,0,1,0,.24,16.4);
+   const bind=new T.Matrix4().copy(root.matrixWorld).invert().multiply(head.matrixWorld);
+   const v=new T.Vector3();
+   for(let i=skullStart;i<pos.length;i+=3){
+     v.set(pos[i],pos[i+1]+.2,pos[i+2]-16.4).applyMatrix4(bind).toArray(pos,i);
+   }
    for(let i=0;i<pos.length;i+=3)if(idx[i/3*4]===0&&uv[i/3*2+1]>.75)pos[i]*=bulk;
    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));

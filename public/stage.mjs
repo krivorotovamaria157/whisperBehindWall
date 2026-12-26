@@ -1,5 +1,5 @@
 import * as T from '/vendor/three.module.js';
-import {suit53} from '/skin53.mjs?v=1';
+import {suit53} from '/skin53.mjs?v=2';
 
 // Coordinates are the board's logical units. The floor projects back to its exact 413×320 hit grid.
 export function makeStage(board,angle,onLost){
@@ -653,7 +653,7 @@ export function makeStage(board,angle,onLost){
      const shelf=shelves23.get(board.find54.room);
      if(shelf){x+=(shelf.x-x)*inspect54;y+=(shelf.y-y)*inspect54;range+=(84-range)*inspect54;c.dirty=true}
    }
-   const yaw=c.yaw+install54*.35-inspect54*.23+focus52*.37+(mode==='film'&&!still()&&!state.paused?.12*Math.sin(time*.00037):0),pitch=c.pitch+(Math.min(.56,c.pitch)-c.pitch)*Math.max(install54,inspect54), shot=(!mode||mode==='film')&&board.watch49;
+   let yaw=c.yaw+install54*.35-inspect54*.23+focus52*.37+(mode==='film'&&!still()&&!state.paused?.12*Math.sin(time*.00037):0),pitch=c.pitch+(Math.min(.56,c.pitch)-c.pitch)*Math.max(install54,inspect54), shot=(!mode||mode==='film')&&board.watch49;
    if(shot){
      const actor=actors.get(shot.key),elapsed=performance.now()-shot.at;
      if(elapsed>=shot.ms||!actor?.root.visible||board.close43||still()||!Number.isFinite(actor.x))board.watch49=null;
@@ -666,6 +666,12 @@ export function makeStage(board,angle,onLost){
      x+=(shot52.x-x)*focus52;y+=(shot52.y-y)*focus52;
      range+=(shot52.zoom-range)*focus52;c.dirty=true;
    }
+   if(mode==='film'&&!still()&&!board.close43&&range<215){
+     const due=!c.ray56||Math.hypot(x-c.ray56.x,y-c.ray56.y)>5||Math.abs(c.yaw-c.ray56.yaw)>.2;
+     if(due)c.ray56={x,y,yaw:c.yaw,offset:angle56(x,y,yaw,pitch)};
+     c.bias56=(c.bias56||0)+(c.ray56.offset-(c.bias56||0))*dt*.48;
+     yaw+=c.bias56;c.dirty=true;
+   }else{c.bias56=0;c.ray56=null}
    eye39.set(x+range*Math.cos(pitch)*Math.sin(yaw),-y-range*Math.cos(pitch)*Math.cos(yaw),range*Math.sin(pitch));
    if(!c.ready){orbit39.position.copy(eye39);aim39.set(x,-y,0);c.ready=true}
    orbit39.position.lerp(eye39,dt);
@@ -902,7 +908,7 @@ export function makeStage(board,angle,onLost){
      mesh.setIndex(indices);mesh.computeBoundingSphere();rigid38.set(key,mesh);
    }
    group.remove(...parts);
-   const one=new T.Mesh(rigid38.get(key),material);one.castShadow=one.receiveShadow=true;group.add(one);
+   const one=new T.Mesh(rigid38.get(key),material);one.matrixAutoUpdate=false;one.castShadow=one.receiveShadow=true;group.add(one);
  }
  // One static batch per room. Moving details keep their own pivots.
  const flames48=[];
@@ -925,6 +931,44 @@ export function makeStage(board,angle,onLost){
    const g=group(interiors45,r.x*413,-r.y*320);
    const y=r.h*133,x=r.w*165;
    g.userData.radius55=Math.hypot(y,x)+22;
+   // Architectural details are merged once into each room's rigid batch.
+   const index56=MANOR.rooms.indexOf(r);
+   if(r.id.startsWith('z')&&r.id!=='z4'){
+     const rail=0x46514a;
+     for(let j=0;j<7;j++){
+       const px=(j-3)*2.5;
+       box(g,rail,px,y*.79,3,.32,.38,6);
+       ball(g,brass,px,y*.79,6.32,.37,.37,.61);
+       ball(g,j%2?0x374837:0x52613b,px,y*.88,1.35+Math.sin(j),1.87,1.98,2.1);
+     }
+     for(const z of [1,5])box(g,rail,0,y*.79,z,16,.49,.39);
+   }else{
+     const fabric=[0x752f28,0x245449,0x443649,0x4c3a2f][index56%4];
+     const w=Math.min(x*.55,13),d=Math.min(y*.49,9);
+     box(g,fabric,0,0,.19,2*w,2*d,.09);
+     for(const a of [-1,1]){
+       box(g,brass,a*(w-.78),0,.26,.23,d*1.86,.04);
+       box(g,brass,0,a*(d-.68),.26,w*1.87,.23,.04);
+       for(let j=-4;j<=4;j++)box(g,ivory,a*(w+.4),j*d*.2,.2,1.1,.17,.08);
+     }
+     for(let j=0;j<8;j++)box(g,brass,Math.sin(j*.785)*3,Math.cos(j*.785)*3,.27,1.5,.4,.05).rotation.z=-j*.785;
+     // A gilt miniature with a different skyline in each room.
+     const left=-x*.55;
+     box(g,oak,left,y*.91,7,9,.78,9);
+     box(g,0x25313b,left,y*.91-.5,7,7,.25,7);
+     ball(g,ivory,left+1.3,y*.91-.71,8.35,.86,.08,.86);
+     for(let j=0;j<6;j++){
+       const h=1.1+Math.abs(Math.sin(j*3.7+index56))*2.7;
+       box(g,ink,left-2.6+j,y*.91-.77,3.55+h/2,.95,.1,h);
+     }
+     for(const a of [-1,1]){
+       box(g,brass,left+a*4,y*.91-.84,7,.4,.36,8.4);
+       box(g,brass,left,y*.91-.84,7+a*4,8.35,.36,.4);
+     }
+     if(r.id==='k1'||r.id==='k3'){
+       for(let j=0;j<6;j++)box(g,j%2?oak:0x845431,x*.57,y*.25+j*1.85,j*.45+.32,9,1.85,.64+j*.9);
+     }
+   }
    // Parquet inlays, fluted wainscot and a stained-glass fanlight.
    for(const side of [-1,1]){
      box(g,brass,side*x*.91,0,.24,.21,1.8*y,.13);
@@ -1610,6 +1654,17 @@ export function makeStage(board,angle,onLost){
      if(id==='sofia')for(const side of [-1,1])ball(features,brass,side*2.38,-.46,-1.13,.14,.16,.37);
      if(id==='anna')ball(trim,0x42796d,0,-2.44,5.23,.47,.29,.63);
    }
+   if(!killer){
+     for(const side of [-1,1]){
+       // Folded lapels, stitched cuffs and a raised collar.
+       box(trim,coat,side*1.04,-1.98,5.08,.82,.39,2.4).rotation.y=side*.51;
+       box(trim,0xb99465,side*.73,-2.24,4.88,.07,.08,2.24).rotation.y=side*.51;
+       ball(trim,coat,side*.98,.22,6.17,.73,1.29,.57);
+       ball(features,hair,side*.94,-2.29,.63,.66,.095,.099).rotation.y=side*.18;
+     }
+     for(const l of limbs)for(let j=0;j<3;j++)
+       ball(l.elbow,brass,l.sign*.85,-.37,-2.18+j*.28,.106,.106,.106);
+   }
    for(const [i,node] of [features,trim,...hands37,...eyes29,...limbs.map(l=>l.calf),...limbs.flatMap(l=>[l.thigh,l.arm,l.elbow])].entries())batch38(node,id+'.'+i);
    accents.visible=false;
    suit53(T,id,{root,head,body,limbs},coat,face,hair);
@@ -1760,6 +1815,8 @@ export function makeStage(board,angle,onLost){
      requestAnimationFrame(finalFrame);
    }
  });
+ const contact56=new T.PointLight(0xffc891,0,32,1.8);
+ ring.add(contact56);
  function showFight(time){
    if(!fight)return;
    if(!fight.started43&&fight.canvas.closest('#cut43')){fight.start=time;fight.started43=true}
@@ -1777,6 +1834,7 @@ export function makeStage(board,angle,onLost){
    const recoil=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.65)/.35)));
    k.root.position.set(12-7*swing+(defended?4*recoil:0),1,k.phantom?1.5+swing:0);
    h.root.position.set(-10+2*swing-(defended?0:4*recoil),0,0);
+   k.body.rotation.z=0;h.body.rotation.y=0;
    k.root.rotation.z=-1.24;h.root.rotation.z=1.28;
    h.limbs[1].calf.rotation.x=.32*push;
    h.limbs[1].thigh.rotation.x=-.24*push;
@@ -1955,6 +2013,29 @@ export function makeStage(board,angle,onLost){
      lens.lookAt(-4*fall,0,10-5*fall+lift*.5);
      rim.intensity*=1-.76*fall;
    }
+   if(!fight.preview47&&!fight.fallen){
+     // Tight cut on the wind-up, followed by a parry or a stagger.
+     const anticipation=Math.sin(Math.PI*T.MathUtils.smoothstep(t,.04,.43));
+     const after=Math.sin(Math.PI*T.MathUtils.smoothstep(t,.63,.985));
+     k.body.rotation.z-=anticipation*.25;
+     h.head.rotation.z+=anticipation*.29;
+     h.root.position.y+=(defended?-1:1)*after*2.3;
+     h.limbs[0].thigh.rotation.x-=after*(defended?.45:.76);
+     h.limbs[0].calf.rotation.x+=after*(defended?.51:1);
+     if(defended){
+       h.body.rotation.y-=.23*after;
+       k.root.rotation.z+=after*.34;
+     }else{
+       h.body.rotation.x+=.45*after;
+       h.limbs[0].elbow.rotation.x-=1.4*after;
+     }
+     const pan=anticipation*4-(defended?-1:1)*after*3;
+     lens.position.x+=pan;lens.position.z+=2*after;
+     lens.rotateY(.021*pan);lens.rotateZ(.019*after);
+     contact56.position.set(.5,-3,weapon==='revolver'?12:9);
+     contact56.color.setHex(defended?0xb7e4ff:0xff9d64);
+     contact56.intensity=390*sting+60*after;
+   }else contact56.intensity=0;
    renderer.render(ring,lens);out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);
    out.classList.add('ready');
  }
@@ -2045,6 +2126,51 @@ export function makeStage(board,angle,onLost){
  }
  const sparkMatrix36=new T.Matrix4(),sparkScale36=new T.Vector3(),eye36=new T.Vector3();
 
+ // Four draw calls for the wall runs, including their translucent cutaways.
+ // Detached originals retain the exact static transforms used for line-of-sight tests.
+ const wallRuns56=[paper43,mat(0xbf9055),faded,faded].map((material,i)=>{
+   const m=new T.InstancedMesh(cube,material,walls.length);
+   m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   m.castShadow=m.receiveShadow=i<2;
+   scene.add(m);return m;
+ });
+ for(const w of walls){
+   for(const n of [w.mesh,w.cap]){n.updateMatrix();scene.remove(n)}
+ }
+ function rebuildWalls56(){
+   for(const m of wallRuns56)m.count=0;
+   for(const w of walls){
+     if(w.hidden56)continue;
+     const i=w.cut56?2:0;
+     for(const j of [0,1]){
+       const m=wallRuns56[i+j];
+       m.setMatrixAt(m.count++,(j?w.cap:w.mesh).matrix);
+     }
+   }
+   for(const m of wallRuns56)m.instanceMatrix.needsUpdate=true;
+ }
+ rebuildWalls56();
+ // Score camera rays at torso height. Keep the chosen side until the subject moves.
+ function angle56(x,y,yaw,pitch){
+   const distance=10/Math.max(.15,Math.tan(pitch));
+   function score(a){
+     const dx=Math.sin(a)*distance,dy=Math.cos(a)*distance;
+     let hits=0;
+     for(const w of walls){
+       const ax=w.bx-w.x,ay=w.by-w.y,det=dx*ay-dy*ax;
+       if(Math.abs(det)<.001)continue;
+       const t=((w.x-x)*ay-(w.y-y)*ax)/det,u=((w.x-x)*dy-(w.y-y)*dx)/det;
+       if(t>=0&&t<1&&u>=0&&u<=1)hits+=2-t;
+     }
+     return hits;
+   }
+   let best=score(yaw),offset=0;
+   if(best)for(const d of [.45,-.45,.87,-.87]){
+     const n=score(yaw+d)+Math.abs(d)*.42;
+     if(n<best){best=n;offset=d}
+   }
+   return offset;
+ }
  const ornaments=group(scene),flames=[],webThreads=[];
  const wax=new T.MeshBasicMaterial({color:0xffdd85});
  for(const w of walls.filter(w=>w.len>24).filter((_,i)=>i%3===0)){
@@ -2120,6 +2246,7 @@ export function makeStage(board,angle,onLost){
    raf=0;if(!active||!visible||document.hidden||boardNode.classList.contains('hidden'))return;
    start();
    if(board.overview55&&!fight&&!board.tour53)return;
+   if(!fight&&time-last<180&&document.querySelector('#sheet55[open],#opts54[open]'))return;
    if(time-last<(still()?80:adaptive.level===2?47:board.dataset.fps38==='60'?15.5:lean55?28:32))return;
    // Update shadow maps at most once per scene tick, including inset renders.
    sun.shadow.autoUpdate=false;
@@ -2304,8 +2431,14 @@ export function makeStage(board,angle,onLost){
      }
      if(dt>1)shake=null;
    }
-   lamp25.position.set(source25.spill.position.x,source25.spill.position.y,17);
-   lamp25.intensity=lite?0:345*(1+flicker)*(1-flash*.5);
+   const glide56=still()?1:1-Math.exp(-interval/240);
+   lamp25.position.x+=(source25.spill.position.x-lamp25.position.x)*glide56;
+   lamp25.position.y+=(source25.spill.position.y-lamp25.position.y)*glide56;
+   lamp25.position.z=17+1.5*flicker;
+   const dip56=breeze&&danger?Math.max(0,Math.sin(now*1.83))**28:0;
+   lamp25.intensity=lite?0:345*(1+flicker)*(1-flash*.5)*(1-.56*dip56);
+   source25.spill.material.opacity*=1-.68*dip56;
+   if(breeze)source25.spill.position.x+=1.46*Math.sin(now*2.7);
    sun.position.x=-90+(breeze?Math.sin(now*.33)*24+flash*83:0);
    sun.position.y=-284+(breeze?Math.cos(now*.26)*17:0);
    if(ornaments.visible)flames.forEach((f,i)=>f.scale.z=1+(breeze?.27*Math.sin(i+now*11):0));
@@ -2522,7 +2655,7 @@ export function makeStage(board,angle,onLost){
      }
      if(f.work23!==pose){f.work23=pose;f.started23=now}
      if(!walking&&!still()&&!isHunter&&(pose==='search'||pose==='repair')){
-       const t=Math.min(1,(now-f.started23)/1.58),reach=Math.min(1,t*4,(1-t)*4);
+       const t=Math.min(1,(now-f.started23)/1.58),reach=T.MathUtils.smoothstep(t,0,.26)*(1-T.MathUtils.smoothstep(t,.74,1));
        const r=MANOR.rooms.find(r=>r.id===p.position);
        const shelf=shelves23.get(r.id);
        if(shelf&&pose==='search')shelf.open=reach;
@@ -3071,6 +3204,66 @@ export function makeStage(board,angle,onLost){
        f.limbs[1].elbow.rotation.x-=lift*.38;
        f.hand.rotation.x+=lift*.79;
      }
+     if(vivid&&!state.paused&&!striking&&!fighting&&!work&&!pose){
+       const left=f.limbs[0],right=f.limbs[1];
+       if(walking&&!f.phantom){
+         // Match weight transfer to distance travelled, including the stop at a door.
+         const speed=Math.min(1,Math.hypot(dx,dy)*38/Math.max(1,interval));
+         const roll=Math.sin(beat+.35)*speed;
+         f.body.rotation.y+=roll*(p.hp===1?.084:.052);
+         f.head.rotation.y-=roll*.047;
+         for(const l of f.limbs){
+           const foot=Math.sin(beat)*l.sign;
+           l.calf.rotation.x+=.31*speed*Math.max(0,Math.cos(beat)*l.sign);
+           l.arm.rotation.z-=.1*foot*speed;
+           l.elbow.rotation.x-=.21*Math.max(0,foot)*speed;
+         }
+         const turning=f.yaw-f.root.rotation.z;
+         f.head.rotation.z+=.34*Math.sin(turning);
+         f.body.rotation.z+=.18*Math.sin(turning);
+       }
+       if(!isHunter){
+         const fear=Math.min(1,(p.fear||0)/3)*(window.fear44??55)/100;
+         const flinch=fear*Math.pow(Math.max(0,Math.cos(now*1.72+id.length)),6);
+         f.head.rotation.z+=flinch*Math.sin(now*6)*.92;
+         f.body.position.z+=.24*fear*Math.sin(now*8);
+         left.elbow.rotation.x-=flinch;
+         if(p.hp===1){
+           left.arm.rotation.x=-.67+.06*Math.sin(now*4);
+           left.arm.rotation.y=-.31;
+           left.elbow.rotation.x=-1.42;
+           left.elbow.rotation.y=-.93;
+           f.body.rotation.y-=.13;
+           f.head.rotation.x+=.15*Math.sin(now*2);
+         }
+       }else if(id==='butcher'&&walking){
+         right.arm.rotation.x=.58+.08*Math.sin(beat);
+         right.elbow.rotation.x=-.18;f.hand.rotation.x=-1.05+.12*Math.sin(beat*2);
+         f.body.rotation.y+=.14;
+       }else if(id==='maniac'){
+         const twitch=Math.max(0,Math.sin(now*2.35))**12;
+         f.head.rotation.z+=twitch*Math.sin(now*12)*.88;
+         f.body.rotation.x+=twitch*.15;right.elbow.rotation.x-=twitch*.68;
+       }else if(f.phantom&&walking){
+         const veil=.5+.5*Math.cos(beat*.41);
+         f.root.scale.x*=1-.56*veil;f.root.scale.y*=1-.34*veil;
+         f.root.position.z+=veil*2.8;
+         for(const l of f.limbs)l.arm.rotation.y+=l.sign*.6*veil;
+       }
+     }
+     if(!isHunter&&!walking&&!still()&&!state.paused&&(pose==='search'||pose==='repair')){
+       const u=T.MathUtils.clamp((now-f.started23)/1.58,0,1);
+       const active=T.MathUtils.smoothstep(u,.09,.28)*(1-T.MathUtils.smoothstep(u,.77,.98));
+       const grip=Math.sin(u*Math.PI*6)*active;
+       const repair=pose==='repair';
+       f.limbs[0].arm.rotation.x=-active*1.34;
+       f.limbs[0].elbow.rotation.x=-.37-active*.64;
+       f.limbs[1].arm.rotation.x=-active*1.51+.29*grip;
+       f.limbs[1].elbow.rotation.x=-.32-active*.78-.42*grip;
+       f.hand.rotation.z=repair?grip*1.26:active*.32;
+       f.head.rotation.z+=repair?.11*grip:.29*grip;
+       f.body.rotation.x+=.18*active;
+     }
      f.last35=vivid?now:undefined;
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        beam51.visible=!lite&&!level;beam51.position.set(x,-y,15);
@@ -3149,6 +3342,7 @@ export function makeStage(board,angle,onLost){
        }
      });
    }
+   let dirty56=false;
    for(const w of walls){
      const block=spots.some(p=>{
        if(board.orbit39){
@@ -3160,9 +3354,10 @@ export function makeStage(board,angle,onLost){
        const u=Math.max(0,Math.min(1,((p.x-w.x)*(w.bx-w.x)+(p.y+4-w.y)*(w.by-w.y))/(w.len*w.len)));
        return Math.hypot(w.x+u*(w.bx-w.x)-p.x,w.y+u*(w.by-w.y)-p.y-4)<14;
      });
-     w.mesh.visible=w.cap.visible=!(block&&board.orbit39?.range<180);
-     w.mesh.material=block?faded:paper43;w.cap.material=block?faded:mat(0xbf9055);
+     const hidden=block&&board.orbit39?.range<180;
+     if(w.cut56!==block||w.hidden56!==hidden){w.cut56=block;w.hidden56=hidden;dirty56=true}
    }
+   if(dirty56)rebuildWalls56();
    const crossing=board.querySelector('.moving-piece[data-gate]')?.dataset;
    const gate=crossing?.gate;
    for(const l of chandeliers)if(l.pivot.visible&&spots.some(p=>Math.hypot(p.x-l.x,p.y-l.y)<16))l.pivot.visible=false;

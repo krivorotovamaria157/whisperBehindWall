@@ -1,0 +1,25 @@
+#preset56{display:block;width:100%;margin:7px 0;background:#142521;color:#f5d9a8;border:1px solid #977d52;padding:9px}
+#journey56{padding:10px 12px;background:#1f332f;border-inline-start:2px solid #dcb376;color:#ffe1a4;margin:8px 0}
+#journey56 small{display:block;line-height:1.45;margin:6px 0}
+#steps56{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+#steps56 span{padding:4px;color:#bfecd9;font:bold 14px system-ui}
+#steps56 span+span:before{content:'→';padding-right:7px;color:#b29c71}
+#steps56 span.stop56{outline:1px dashed #b29c71}
+#steps56 span.risk56{background:#762d1c;color:white}
+.flight56{pointer-events:none;position:fixed;inset:-72px auto auto -52px;width:104px;height:144px;transform-style:preserve-3d;z-index:4301}
+.flight56>div{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;background:radial-gradient(#415246,#101814);color:#ffe0a6;border:3px double #cda56a;border-radius:9px;backface-visibility:hidden;box-shadow:0 12px 26px #000b;text-align:center;padding:6px;font:14px Georgia}
+.flight56>div>:first-child{width:78px;height:82px;display:block}
+.flight56 .back56{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#552721 0 3px,#481b15 3px 6px);font-size:38px;outline:1px solid #b79b5e;outline-offset:-10px}
+#game.screen33.clean56{--l:0px!important}
+#game.screen33.clean56 #seats33{display:none!important}
+#game.screen33.clean56 #bar39:not(:hover,:focus-within){opacity:.75}
+#game.screen33.clean56 #bar39{transition:opacity .2s}
+#game.screen33.clean56 #foot33 .action-btn{box-shadow:0 3px 12px #0005}
+@media(max-width:800px){#sheet55 #journey56 button{min-height:44px}}
+@media(min-width:950px){
+ #game.screen33.clean56:not(.focus53) #bag53{display:block!important}
+ #game.screen33.clean56:not(.focus53,.log33,.showBag53,.needs56) #map-frame{right:0!important}
+ #game.screen33.clean56:not(.focus53,.log33,.showBag53,.needs56) .action-panel{background:none!important;border:none!important;pointer-events:none}
+ #game.screen33.clean56:not(.focus53,.log33,.showBag53,.needs56) .action-panel>:not(#actions){display:none!important}
+ #game.screen33.clean56 #actions{pointer-events:auto}
+}

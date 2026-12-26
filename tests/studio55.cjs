@@ -34,6 +34,7 @@ const local=require('../server');
    assert.equal(await a.locator('#rooms55 button').count(),15);
    await a.click('#rooms55 [data-site=z5]');
    assert.match(await a.innerText('#bio55'),/Сад/);
+   assert.match(await a.innerText('#journey56'),/Перемещений/);
    await a.click('#close55');
    await a.click('#overview55');
    assert.equal(await a.locator('.node55').count(),15);
@@ -41,12 +42,28 @@ const local=require('../server');
    await b.click('#folio55');
    await b.click('#cast55 [data-cast=hero-marco]');
    assert.doesNotMatch(await b.innerText('#bio55'),/Аптечка|Холл|Рюкзак/);
+   await b.click('#rooms55 [data-site=k2]');
+   assert.equal(await b.locator('#journey56').count(),0);
    await b.click('#close55');
+   await a.click('#more53');
+   await a.click('#minimal56');
+   await a.waitForSelector('#game.clean56');
+   assert(!await a.isVisible('#seats33'));
+   assert(await a.isVisible('#actions [data-action=move]'));
+   await a.hover('#bag53');
+   await a.waitForSelector('#inventory');
+   await a.click('#more53');
+   await a.click('#minimal56');
    await a.click('#more53');
    await a.click('#order55');
    await a.waitForSelector('#actions .blocked55');
    await a.click('#more53');
    await a.click('#prefs54');
+   for(const q of ['low','high','auto']){
+     await a.selectOption('#preset56',q);
+     assert.equal(await a.getAttribute('#manor-map','data-quality'),q);
+     assert.equal(await a.getAttribute('#manor-map','data-fps38'),'60');
+   }
    await a.check('#ears55');
    await a.click('#opts54 button');
    const pan=await a.evaluate(async()=>{
@@ -66,6 +83,6 @@ const local=require('../server');
    await a.click('#touch47');
    await a.waitForSelector('#hand47[open] #tabs55 button');
    assert.deepEqual(errors,[]);
-   console.log('Room atlas, dossiers, private inventory, overview, ordering, HRTF and mobile controls passed');
+   console.log('Routes, compact view, graphics profiles, room atlas, dossiers, private inventory, overview, ordering, HRTF and mobile controls passed');
  }finally{await browser.close();local.server.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

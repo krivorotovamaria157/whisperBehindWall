@@ -136,6 +136,7 @@
      if(place){
        const r=room(id);
        add(info,'p','',[r.search?'Здесь можно искать предметы':'Без знака обыска',id===MANOR.radio?'Передатчик':'',id===MANOR.secret?'Тайный выход':''].filter(Boolean).join(' · '));
+       root.journey56(info,h,id);
        add(info,'h3','','Соседние локации');
        for(const next of MANOR.neighbors[id]){
          const blocked=s.barricades.includes([id,next].sort().join('|'));
