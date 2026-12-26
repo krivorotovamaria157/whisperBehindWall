@@ -236,28 +236,37 @@ window.WhisperSound = (() => {
   }
   window.addEventListener('mix50',()=>scene50(mode50));
   const slices50={saw:[0,2.88],door:[2.88,1.07],blade:[3.95,2.2],reload:[6.15,1.42],steps:[7.57,1.79],breath:[9.36,.95],wood0:[10.31,1.24],wood1:[11.55,1.17],wood2:[12.72,.67],wood3:[13.39,.62],wood4:[14.01,.66],wood5:[14.67,.75]};
+  // Alternate attacks and tails from the existing recordings, independently per effect.
+  const variations53=new Map();
   function detail50(effect,at,out){
     if(!foley50||localStorage.getItem('foley50')==='off')return;
-    const wood=()=> 'wood'+(2+Math.floor(Math.random()*4));
+    const take=((variations53.get(effect)??-1)+1)%3;
+    variations53.set(effect,take);
+    const wood=()=> 'wood'+(2+(take+(effect==='axe'?1:0))%4);
     const play=(name,volume,delay=0,rate=1)=>{
       const [from,length]=slices50[name],src=context.createBufferSource(),g=context.createGain();
       src.buffer=foley50;src.playbackRate.value=rate*(.93+Math.random()*.14);
       g.gain.value=volume;src.connect(g).connect(out);voices.add(src);
       src.onended=()=>{voices.delete(src);src.disconnect();g.disconnect()};
-      src.start(at+delay,from,length);
+      const skip=Math.min(length*.08,({saw:.13,steps:.055,breath:.037}[name]||0)*take);
+      const duration=length-skip;
+      const when=at+delay,end=when+duration/src.playbackRate.value;
+      g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(volume,when+.005);
+      g.gain.setValueAtTime(volume,end-Math.min(.11,duration*.15));g.gain.linearRampToValueAtTime(0,end);
+      src.start(when,from+skip,duration);
     };
     switch(effect){
-      case 'roar':play('saw',.41);break;
+      case 'roar':play('saw',.39,0,[.93,1.04,.98][take]);if(take===1)play('blade',.075,.18,.72);break;
       case 'axe':play(wood(),.36,.17,.82);break;
       case 'break':play(wood(),.22,.13,.74);break;
       case 'build':play(wood(),.19);play(wood(),.2,.37,1.15);break;
       case 'search':play(Math.random()<.5?'wood0':'wood1',.24);break;
-      case 'steel':play('blade',.31);break;
+      case 'steel':play('blade',.28,0,[.91,1.07,1][take]);if(take===2)play('reload',.09,.12,1.15);break;
       case 'reload45':play('reload',.36);break;
       case 'gunshot':play('reload',.16,.45);break;
       case 'hinge48':play('door',.12,0,.81);break;
       case 'secret-step':play('wood0',.18);play('door',.23,.66);break;
-      case 'panic48':case 'wound':play('breath',.19);break;
+      case 'panic48':case 'wound':play('breath',.18,0,[1.09,.94,1][take]);break;
       case 'hunter':play('steps',.2,0,.8);break;
       case 'floor-z1':case 'floor-z2':case 'floor-z4':case 'floor-z5':play('steps',.11);break;
     }
@@ -534,8 +543,8 @@ window.WhisperSound = (() => {
         const wood=surfaces34.get('drawer');
         if(wood&&sample===surfaces34.get('wood')&&['s1','k5','k3','s5','z3'].includes(id)){
           const creak=context.createBufferSource(),trim=context.createGain();
-          creak.buffer=wood;creak.playbackRate.value=.78;trim.gain.value=.092;
-          creak.connect(trim).connect(output);creak.start(start+.07);creak.onended=()=>{creak.disconnect();trim.disconnect()};
+          creak.buffer=wood;creak.playbackRate.value=[.73,.88,.81][Math.abs(stride)%3]||.78;trim.gain.value=.079;
+          creak.connect(trim).connect(output);creak.start(start+.07,.04*(Math.abs(stride)%3||0));creak.onended=()=>{creak.disconnect();trim.disconnect()};
         }
         const surface42={k1:1.04,k2:.97,k3:.93,k4:.99,k5:.92,s1:.86,s2:1.09,s3:1.02,s4:.96,s5:.89,z1:1,z2:.91,z3:.94,z4:1.06,z5:1.1};
         source.playbackRate.value=(surface42[id]||1)*(stride===5?.9:.965+Math.max(0,stride%5)*.021);

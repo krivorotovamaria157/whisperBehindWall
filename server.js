@@ -2273,7 +2273,15 @@ function evaluateTrial(game){
  if(win)t.result='won';
  else if(game.status==='ended'||game.round>1)t.result='lost';
 }
+const propose53=require('./proposals53')({alive,paused,maxSlots,pathBetween,token});
 function setupEdition(socket){
+  socket.on('propose53',(data,ack)=>{
+    const {game,player}=locate(socket);
+    const result=propose53(game,player,data);
+    if(!result)return fail(ack,'Предложение недоступно или уже устарело.');
+    for(const id of result.users)io.to(id).emit('proposal53',{...result.message,own:id===result.users[0]});
+    if(typeof ack==='function')ack({ok:true});
+  });
   // Short-lived signals stay on the survivor channel, outside public snapshots and replays.
   council.connect(socket,{locate,io,paused,broadcast,fail,token,roomIds,roomName});
   socket.on('map-ping',(data,ack)=>{

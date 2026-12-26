@@ -1,4 +1,5 @@
 import * as T from '/vendor/three.module.js';
+import {suit53} from '/skin53.mjs?v=1';
 
 // Coordinates are the board's logical units. The floor projects back to its exact 413×320 hit grid.
 export function makeStage(board,angle,onLost){
@@ -713,8 +714,7 @@ export function makeStage(board,angle,onLost){
    geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));geom.setIndex(indices);geom.computeVertexNormals();
    return geom;
  }
- const coat24=sections24([[-1,2.77,2.12],[.45,2.61,1.96],[1.3,2.37,1.85],[3.6,2.87,2.12,-.14],[5,3.2,1.83],[5.75,2.85,1.52],[6.55,1.19,1.17]]);
- const skull24=sections24([[-2.45,.42,.55,-.89],[-2,1.34,1.33,-.55],[-1.42,1.89,1.88,-.24],[-.42,2.25,2.18],[.5,2.34,2.16],[1.56,2.16,2],[2.43,1,1]]);
+
  const damage24=new Map();
  let incident,shake;
  board.addEventListener('impact28',e=>{
@@ -867,7 +867,11 @@ export function makeStage(board,angle,onLost){
    }
  }
  const twilight47=new T.Color(0xacc7ff),signal47=new T.Color(0xff7857);
- const interiors45=group(scene),moving45=[];
+ const glint53=part(scene,pool,new T.MeshBasicMaterial({map:halo,color:0x96ceff,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending}),206,-160,.66,6,.86,1);
+ glint53.rotation.z=.42;glint53.castShadow=glint53.receiveShadow=false;
+ const bounce53=part(scene,pool,new T.MeshBasicMaterial({map:halo,color:0xffdf96,transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending}),0,0,.61,.54,.32,1);
+ bounce53.castShadow=bounce53.receiveShadow=false;
+ const interiors45=group(scene),moving45=[],sets53=new Map();
  for(const r of MANOR.rooms){
    const g=group(interiors45,r.x*413,-r.y*320);
    const y=r.h*133,x=r.w*165;
@@ -975,7 +979,32 @@ export function makeStage(board,angle,onLost){
      case 'z5':
        oval(steel,0,0,3,1.5,1.5,3);oval(steel,0,0,6,5,5,1.2);oval(0x5b8796,0,0,6.6,4.45,4.45,.78);oval(ivory,0,0,8,1,1,1.5);break;
    }
+   const alcove=group(g,-x*.59,y*.75,.25);
+   const accent=[0x336059,0x815134,0x794139,0x45596b,0x647453][Number(r.id[1])-1];
+   if(r.id==='k1'||r.id==='s5'){
+     for(let j=0;j<6;j++){
+       box(alcove,oak,0,j-3,j*.8,10,1.3,1.25);
+       box(alcove,accent,0,j-3,j*.8+.69,5,1.27,.14);
+       for(const side of [-1,1])box(alcove,brass,side*4,j-3,j*.8+2.6,.3,.3,4);
+     }
+   }else if(r.id[0]==='z'){
+     for(let j=-2;j<=2;j++){
+       box(alcove,oak,j*2,0,4,.45,.55,8);
+       ball(alcove,accent,j*2,0,4+Math.sin(j)*2,1.6,1.3,2.1);
+       ball(alcove,ivory,j*2,-1,5+Math.sin(j)*2,.66,.58,.67);
+     }
+     box(alcove,oak,0,0,7.8,10,.6,.6);
+   }else{
+     box(alcove,oak,0,0,6,11,1,12);
+     box(alcove,brass,0,-.58,8,7,.2,6);box(alcove,accent,0,-.72,8,6.4,.15,5.4);
+     ball(alcove,ivory,-1,-.9,9,1,.1,1);
+     ball(alcove,ink,1,-1,6.7,2.3,.14,1.4);
+     for(const z of [.3,4.7,12])box(alcove,oak,0,-1,z,11,3,.54);
+     for(let j=-4;j<=4;j++)box(alcove,[accent,green,red,ivory][(j+4)%4],j,-1.45,2,1,1.6,3+Math.sin(j)).rotation.y=.06*j;
+   }
+   batch38(alcove,'alcove53'+r.id);
    batch38(vignette,'vignette51'+r.id);
+   sets53.set(r.id,[alcove,vignette]);
    batch38(g,'interior45'+r.id);
  }
  const details46=group(scene);
@@ -998,48 +1027,25 @@ export function makeStage(board,angle,onLost){
  const spill46=new T.Mesh(pool,new T.MeshBasicMaterial({map:halo,color:0xffcc79,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  scene.add(spill46);
  // Two weighted joints per segment. Garment vertices are in the proximal bone's bind space.
- const garments43=new Map();
+
  // Metallic fittings share geometry between every hinge on the board.
  for(const d of leaves){
    batch38(d.pivot,'hardware43');batch38(d.crack,'damage43');batch38(d.pivot.parent,'posts43');
  }
- function tailor43(upper,lower,color,leg){
-   if(!garments43.has(leg)){
-     const length=leg?6.76:5.48,r=leg?1.19:1.04;
-     const geo=new T.CylinderGeometry(r*.82,r,length,16,18).translate(0,-length/2,0).rotateX(Math.PI/2);
-     const idx=[],weights=[],pos=geo.attributes.position;
-     for(let i=0;i<pos.count;i++){
-       const z=-pos.getZ(i),w=T.MathUtils.smoothstep(z,-lower.position.z-.94,-lower.position.z+.94);
-       const u=z/length;
-       const swell=(center,spread)=>Math.exp(-((u-center)**2)/spread);
-       const width=(leg?.88+.19*swell(.2,.04)+.09*swell(.78,.009):.8+.15*swell(.24,.028)+.13*swell(.67,.017))
-         +.045*Math.cos(8*z)*Math.sin(Math.PI*w);
-       const seam=1+.026*Math.cos(12*Math.atan2(pos.getY(i),pos.getX(i))+.54*z)*swell(.52,.048);
-       const taper=1-.12*swell(.94,.008);
-       pos.setXY(i,pos.getX(i)*width*taper*seam,pos.getY(i)*width*seam+(leg?.13:-.09)*swell(.72,.02));
-       idx.push(0,1,0,0);weights.push(1-w,w,0,0);
-     }
-     geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));
-     geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
-     geo.computeVertexNormals();garments43.set(leg,geo);
-   }
-   const skin=new T.SkinnedMesh(garments43.get(leg),mat(color));
-   upper.add(skin);skin.updateWorldMatrix(true,false);lower.updateWorldMatrix(true,false);
-   skin.bind(new T.Skeleton([upper,lower]));skin.frustumCulled=false;skin.castShadow=skin.receiveShadow=true;
- }
+
  function retire43(...figures){
    for(const f of figures){
      f.root.removeFromParent();
      f.root.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.dispose()});
    }
  }
- const neck44=sections24([[4.96,1.42,1.32],[5.87,1.07,1.04],[6.68,.94,.98,-.11],[7.54,1.22,1.24,-.23]]);
+
  const boot44=sections24([[-4.34,1.06,1.91,-.79],[-4.09,1.08,1.93,-.79],[-3.61,1.01,1.82,-.76],[-3.24,.96,1.29,-.39],[-2.83,.93,1],[-1.95,1.06,1.08]]);
  function figure(id,weapon){
    const root=group(scene),body=joint(root,0,0,8),coat=suits[id]||oak;
    const phantom=id==='ghost',killer=phantom||id==='maniac'||id==='butcher';
    const face=killer?0xd4c6ab:({anna:0xeab18b,william:0xc38d6c,johnson:0xb98062,marco:0xc48760,sofia:0xeab694})[id]||0xe6a16c;
-   if(!phantom)part(body,neck44,face,0,0,0,1,1,1);
+
    const limbs=[],hands37=[];
    if(phantom){
      part(body,cone,veil,0,0,-1,5,4,11);
@@ -1048,10 +1054,10 @@ export function makeStage(board,angle,onLost){
    for(const sign of [-1,1]){
      const thigh=joint(root,sign*1.35,0,8),calf=joint(thigh,0,0,-3.6);
      if(!phantom){
-       tailor43(thigh,calf,0x433330,true);part(calf,boot44,ink,0,0,0,1,1,1);
+       part(calf,boot44,ink,0,0,0,1,1,1);
      }
      const arm=joint(body,sign*3.1,0,5),elbow=joint(arm,0,0,-3.1);
-     tailor43(arm,elbow,coat,false);
+
      ball(elbow,face,0,0,-2.8,.93,.92,.89);
      if(!phantom){
        ball(calf,0x382d2e,0,-.38,-.1,.92,.75,.93);
@@ -1084,14 +1090,14 @@ export function makeStage(board,angle,onLost){
      if(id==='anna'||id==='marco')part(body,cone,coat,0,0,-.8,3.1,2.25,3.4);
      for(const s of [-1,1])ball(body,coat,2.29*s,0,5.05,1.24,1.57,1.39);
    }
-   part(body,coat24,coat,0,0,0,1,1,1);part(body,cone,ink,0,0,.7,3.4,2.3,.8);
+   part(body,cone,ink,0,0,.7,3.4,2.3,.8);
    const head=joint(body,0,-.2,8.4);
    if(!killer){
      const [width,height]=({anna:[.84,.98],sofia:[.85,1.02],johnson:[1.04,1.06],marco:[.97,.98],william:[.91,1.04]})[id]||[1,1];
      body.scale.set(width,.94,height);
      for(const l of limbs){l.thigh.position.x*=width;l.calf.scale.set(.94,.94,1);l.arm.position.x=l.sign*2.99}
    }
-   part(head,skull24,face,0,0,0,1,1,1);ball(body,face,0,0,6.65,1.14,1.09,1.44);
+
    if(!killer){
      for(const side of [-1,1]){
        box(body,oak,side*1.48,-1.96,2.31,1.07,.23,.6);
@@ -1102,12 +1108,12 @@ export function makeStage(board,angle,onLost){
      for(const l of limbs)box(l.elbow,id==='marco'?ivory:oak,0,0,-1.61,1.94,1.93,.36)
    }
    const hair=({anna:0x9c5028,sofia:0x4d2723,johnson:0xa79981,ghost:0x273650})[id]||ink;
-   ball(head,hair,0,.43,1.1,2.53,2.22,1.95);
+
    if(['sofia','anna','ghost'].includes(id))ball(head,hair,0,1.56,-.56,2.42,1.4,3);
    for(const s of [-1,1])if(killer)ball(head,0xa00000,s*.93,-2,.15,.4,.29,.35);
    if(id==='sofia')for(const s of [-1,1])ball(head,hair,s*1.98,.16,-.52,.83,1.68,2.92);
    if(id==='marco'||id==='johnson'){box(body,oak,0,2.25,3,4,2,5);box(body,brass,0,3.28,3,1,.4,4)}
-   if(id==='butcher'){box(body,0xd3ac84,0,-2,2,4.5,.4,7);box(body,0x83271e,.83,-2.26,1,1,.2,3)}
+
 
    // Facial details, costume seams and carried equipment.
    ball(head,face,0,-2.16,-.25,.36,.38,.54);
@@ -1540,7 +1546,32 @@ export function makeStage(board,angle,onLost){
    }
    for(const [i,node] of [features,trim,...hands37,...eyes29,...limbs.map(l=>l.calf),...limbs.flatMap(l=>[l.thigh,l.arm,l.elbow])].entries())batch38(node,id+'.'+i);
    accents.visible=false;
-   return {prop48,paper48,cable48,wrap48,gear47,fringe47,medic40,lips38,hands37,joints,axe,pickup,paper,ribbon,accents,kit,features,eyes29,trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
+   suit53(T,id,{root,head,body,limbs},coat,face,hair);
+   if(id==='maniac'){
+     for(const side of [-1,1]){
+       box(head,0xe4cfa5,side*1.12,-2.14,.86,2,.26,.38).rotation.y=-side*.38;
+       for(let j=0;j<3;j++)box(head,ink,side*(.29+j*.42),-2.6,-1,.18,.19,1.26-j*.19).rotation.y=side*.15;
+     }
+   }
+   const case53=group(hand),lid53=group(case53,0,.8,.42);
+   box(case53,0x773431,0,0,0,3,1.6,1);
+   box(lid53,0xb44333,0,-.8,0,3,1.6,.24);
+   for(const a of [0,1])box(lid53,ivory,0,-.8,.15,a?.34:1.28,a?1.28:.34,.09);
+   case53.visible=false;
+   const jaws53=group(root,0,-4,.59),loader53=group(hand,0,-1.27,.91);
+   for(const side of [-1,1]){
+     const jaw=group(jaws53);
+     for(let j=-4;j<=4;j++){
+       const angle=j*.34,x=3*Math.sin(angle),y=side*3*Math.cos(angle);
+       box(jaw,steel,x,y,0,1.3,.51,.51).rotation.z=-side*angle;
+       box(jaw,ivory,x,y,.54,.24,.31,.89).rotation.x=.39*side;
+     }
+     batch38(jaw,'jaw53'+side);
+   }
+   for(let i=0;i<6;i++)ball(loader53,brass,.72*Math.cos(i*1.047),0,.72*Math.sin(i*1.047),.2,.43,.2);
+   batch38(loader53,'cylinder53');
+   jaws53.visible=loader53.visible=false;
+   return {jaws53,loader53,case53,lid53,prop48,paper48,cable48,wrap48,gear47,fringe47,medic40,lips38,hands37,joints,axe,pickup,paper,ribbon,accents,kit,features,eyes29,trim,tails,fumes,curls26,hammer25,locks,links,teeth,cuffs,eyes,detail,plume,dressing,tool,parcel,id,root,body,head,limbs,weapon,x:0,y:0,yaw:0,phantom,hand};
  }
 
  // Reuse the board renderer and shared geometry. No hidden map positions enter this scene.
@@ -1579,6 +1610,7 @@ export function makeStage(board,angle,onLost){
    const crop=Math.min(canvas.height,canvas.width*230/380),w=crop*380/230;
    out.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-crop)/2,w,crop,0,0,out.width,out.height);out.hidden=false;
  }
+ const tourLens53=new T.PerspectiveCamera(51,413/320,.2,1200);
  const ring=new T.Scene(),lens=new T.PerspectiveCamera(42,413/320,.2,160);
  ring.background=new T.Color(0x151515);lens.up.set(0,0,1);
  const rim=new T.DirectionalLight(0xffc28b,3),flare=new T.PointLight(0xff984a,0,38);
@@ -1602,6 +1634,9 @@ export function makeStage(board,angle,onLost){
  const backdrop42=group(ring);
  const themes42=MANOR.rooms.map((r,i)=>{
    const g=group(backdrop42);
+   sets53.get(r.id).forEach((piece,j)=>{
+     const copy=piece.clone();copy.position.set(j?16:-16,6,.25);copy.scale.setScalar(1.38);g.add(copy);
+   });
    if(i>=10){
      for(let j=-4;j<=4;j++){
        const z=5+(i+j*3+12)%9;
@@ -1645,7 +1680,9 @@ export function makeStage(board,angle,onLost){
  function showFight(time){
    if(!fight)return;
    if(!fight.started43&&fight.canvas.closest('#cut43')){fight.start=time;fight.started43=true}
-   const {canvas:out,h,k,start,duration,defended,weapon}=fight,t=Math.max(0,((fight.clock44?.(time)??time)-start)/duration);
+   const {canvas:out,h,k,start,duration,defended,weapon}=fight,raw53=Math.max(0,((fight.clock44?.(time)??time)-start)/duration);
+   const delta53=raw53-.65;
+   const t=raw53-.66*delta53*Math.exp(-delta53*delta53/.005);
    if(t>1||still()||!out.isConnected||out.closest('[hidden]')){
      retire43(h,k);fight=null;return;
    }
@@ -1815,6 +1852,13 @@ export function makeStage(board,angle,onLost){
      h.limbs[1].elbow.rotation.x=-.48;
      k.head.rotation.z=Math.sin(time*.002)*.25;
      k.body.rotation.x=.13+.08*Math.sin(time*.003);
+   }
+   if(!fight.preview47){
+     const close=Math.exp(-(((t-.51)/.105)**2));
+     const focus=(weapon?h:k).hand.getWorldPosition(new T.Vector3());
+     lens.position.lerp(focus,.25*close);
+     const target=lens.getWorldDirection(new T.Vector3()).multiplyScalar(36).add(lens.position);
+     lens.lookAt(target.lerp(focus,.46*close));
    }
    renderer.render(ring,lens);out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);
    out.classList.add('ready');
@@ -1999,11 +2043,11 @@ export function makeStage(board,angle,onLost){
    last=time;
    const bounds=board.getBoundingClientRect();if(!bounds.width)return;
    const dim=board.clientWidth+'x'+board.clientHeight+':'+lite+quality+level+auto;
-   const cap52=auto?(level===2?850000:level?1450000:3600000):Infinity;
+   const cap52=auto?(level===2?620000:level?1040000:3200000):Infinity;
    if(dim!==size){
      ornaments.visible=!lite&&!level;
      rain.geometry.setDrawRange(0,level?80:quality==='normal'?128:200);dust.geometry.setDrawRange(0,level?32:quality==='normal'?48:80);
-     renderer.shadowMap.enabled=!lite&&!(auto&&level&&board.clientWidth<700);
+     renderer.shadowMap.enabled=!lite&&!(auto&&level);
      const pixels=level||quality==='normal'?512:quality==='ultra'?2048:1024;
      if(sun.shadow.mapSize.x!==pixels){
        sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(pixels,pixels);
@@ -2065,6 +2109,7 @@ export function makeStage(board,angle,onLost){
    });
 
    const storm=Math.min(1,state.round/9),flash=weather.checked&&board.dataset.weather!=='off'&&now&&now%18>17.35?Math.max(0,Math.sin(now*31))**6:0;
+   glint53.visible=!lite&&flash>.01;glint53.material.opacity=flash*.47;
    // A scenic silhouette follows a fixed clock, independent of hidden movement.
    const breeze=!lite&&weather.checked&&board.dataset.weather!=='off'&&now;
    flames48.forEach((flame,i)=>{
@@ -2160,6 +2205,7 @@ export function makeStage(board,angle,onLost){
    const beacon47=dusk47&&state.radio?.complete&&state.radio.countdown<=2?.5+.5*Math.sin(now*2.6):0;
    sun.color.setHex(flash>.28?0xb7dcff:0xffdfac);
    sun.color.lerp(twilight47,dusk47*.52).lerp(signal47,beacon47*.38);
+   lamp25.intensity*=state.killerPosition?.length&&state.players.some(p=>p.role==='survivor'&&p.hp&&p.position===state.killerPosition)?.53:1;
    lamp25.intensity*=1+dusk47*.25+beacon47*.54;
    minute44.rotation.y=(state.round||0)*Math.PI/6;
    hour44.rotation.y=(state.round||0)*Math.PI/72;
@@ -2196,7 +2242,7 @@ export function makeStage(board,angle,onLost){
      sun.intensity*=1-Math.min(.17,(state.killerLevel||0)*.032);
      if(state.radio?.complete&&state.radio.countdown<=2)sun.color.lerp(blue38,.25+.2*Math.sin(now*3));
    }
-   beam51.visible=false;light.visible=false;aura.intensity=0;sparks.visible=false;
+   bounce53.visible=false;beam51.visible=false;light.visible=false;aura.intensity=0;sparks.visible=false;
    bulbs.forEach((v,i)=>v.material.color.setHex(state.radio.progress>i?0x84ffb3:0x503929));
    for(const [key,f] of actors)if(!tokens.has(key)){
      const dead=state.players.find(v=>v.id===key&&v.hp===0&&!v.escaped);
@@ -2236,9 +2282,14 @@ export function makeStage(board,angle,onLost){
        }
      }
      const scale=Math.min(1.9,Math.max(.78,b.width/bounds.width*413/13))*(id==='butcher'?1.16:1);
+     if(walking&&Number.isFinite(node.heading53)&&!f.moving41)f.aim53=node.heading53;
+     if(walking&&Number.isFinite(f.aim53)){
+       if(Math.hypot(dx,dy)>.1)delete f.aim53;
+       else f.yaw+=Math.atan2(Math.sin(f.aim53-f.yaw),Math.cos(f.aim53-f.yaw))*.63;
+     }
      if(walking&&Math.hypot(dx,dy)>.1&&Math.hypot(dx,dy)<30){
        const angle=Math.atan2(dx,dy)-f.yaw;
-       f.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*.52;
+       f.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(.89,.46+interval*.007);
      }
      if(!moving){
        const cue=state.noises?.at(-1);
@@ -2274,7 +2325,8 @@ export function makeStage(board,angle,onLost){
        const other=rival&&actors.get(isHunter?rival.id:'killer');
        if(other)f.yaw=Math.atan2(other.x-x,other.y-y);
      }
-     const beat=now*(p.hp===1?8:({butcher:7,maniac:9,anna:14,sofia:11,marco:10,johnson:9,william:13}[id]||12)),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
+     if(walking)f.travel53=(f.travel53||0)+Math.min(14,Math.hypot(dx,dy))/scale*.39;
+     const beat=walking?f.travel53:now*(p.hp===1?8:({butcher:7,maniac:9,anna:14,sofia:11,marco:10,johnson:9,william:13}[id]||12)),work=node.querySelector('.working-pose,.strike,.guard,.cheer,.hurt')||node.matches('.working');
      f.root.position.set(x,-y,f.phantom?2+1.3*Math.sin(now*3):walking?.6*Math.abs(Math.sin(beat)):0);
      f.body.rotation.x=(p.hp===1?.36:id==='maniac'?.28:.05)+(walking?.15:Math.sin(now*2)*.033);
      const idle={sofia:1.9,anna:2.1,johnson:1.1,william:1.6,marco:1.35,maniac:.76,butcher:1,ghost:.82}[id]||1;
@@ -2828,11 +2880,39 @@ export function makeStage(board,angle,onLost){
        if(id==='butcher')f.body.rotation.x+=.06*(1+Math.sin(now*2.7));
        if(id==='maniac')f.head.rotation.y+=.21*Math.pow(Math.sin(now*2),9);
      }
+     f.case53.visible=f.loader53.visible=f.jaws53.visible=false;
+     if(!isHunter)f.hand.rotation.z=0;
+     const cue53=board.item53,age53=cue53?.id===key?(time-cue53.start)/cue53.duration:2;
+     if(!still()&&age53>=0&&age53<1){
+       const reach=Math.sin(age53*Math.PI),pulse=Math.sin(age53*Math.PI*6)*reach;
+       const [a,b]=f.limbs;
+       const low=cue53.kind==='trap',aid=['bandage','medkit','heal','herb'].includes(cue53.kind);
+       f.body.rotation.x+=(low?1.17:.37)*reach;
+       b.arm.rotation.x-=reach*(low?.22:1.07);a.arm.rotation.x-=reach*1.12;
+       a.elbow.rotation.x-=reach+.4*pulse;a.arm.rotation.y-=.55*reach;
+       b.arm.rotation.y+=.49*reach;b.elbow.rotation.x-=.55*reach;
+       if(aid){
+         f.case53.visible=age53<.62;f.lid53.rotation.x=-1.95*reach;
+         if(age53>.46){f.prop48.visible=f.wrap48.visible=true;f.wrap48.scale.y=reach;f.wrap48.rotation.x=age53*15}
+       }else if(low){
+         f.body.position.z-=reach*2;f.hand.rotation.z=reach*1.4;
+         f.jaws53.visible=age53>.12;
+         f.jaws53.position.z=.66+Math.max(0,.52-age53)*12;
+         f.jaws53.children.forEach((jaw,i)=>jaw.rotation.x=(i?1:-1)*Math.max(0,.73-age53)*2.1);
+       }
+       else if(cue53.kind==='repair'){f.hammer25.visible=true;b.arm.rotation.x+=.45*pulse}
+       else{
+         f.hand.rotation.z=.98*pulse;b.elbow.rotation.x-=.6*reach;
+         f.loader53.visible=true;f.loader53.position.x=-reach*1.63;f.loader53.rotation.y=age53*6.28;
+       }
+     }
      f.last35=vivid?now:undefined;
      if(p.inventory?.some(c=>c.kind==='lantern')&&(!light.visible||key===state.youId)){
        beam51.visible=!lite&&!level;beam51.position.set(x,-y,15);
        beam51.rotation.z=.18*Math.sin(now*.55)+f.root.rotation.z;
        light.visible=true;light.position.set(x,-y,15);light.target.position.set(x+32*Math.sin(.18*Math.sin(now*.55)+f.root.rotation.z),-y-32*Math.cos(.18*Math.sin(now*.55)+f.root.rotation.z),0);
+       bounce53.visible=!lite;bounce53.position.copy(light.target.position);bounce53.position.z=.61;
+       bounce53.rotation.z=f.yaw+Math.PI*.5;bounce53.material.opacity=.32+.26*flash;
      }
    }
    for(const [id,shelf] of shelves23){
@@ -2971,6 +3051,12 @@ export function makeStage(board,angle,onLost){
    show41(time);
    if(!board.orbit39){film34(time,lite);camera38(time)}else texture39();
    if(!lite)glimpse44(time);
+   if(board.tour53&&!still()){
+     const tour=board.tour53,v=T.MathUtils.smoothstep((time-tour.start)/tour.duration,0,1);
+     tourLens53.position.set(65+207*v,-405+121*v,270-134*v);
+     tourLens53.lookAt(200,-150,0);renderer.render(scene,tourLens53);
+     tour.canvas.getContext('2d').drawImage(canvas,0,0,tour.canvas.width,tour.canvas.height);
+   }
    showFight(time);
    if(!perspective39(time))renderer.render(scene,camera);
    if(interval>500||!sampleStart){sampleStart=time;rendered=0}

@@ -1,0 +1,75 @@
+// Bind-pose coordinates are in the actor's local, Z-up space.
+const library=new Map();
+export function suit53(T,id,{body,root,limbs,head},coat,face,hair){
+ const bones=[body,head,...limbs.flatMap(l=>[l.thigh,l.calf,l.arm,l.elbow])];
+ const ghost=id==='ghost',heavy=id==='butcher';
+ root.updateMatrixWorld(true);
+ if(!library.has(id)){
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+   const ctx=canvas.getContext('2d');
+   let seed=97;
+   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+   for(const [row,col] of [coat,0x443938,face,hair].entries()){
+     const y=row*128;
+     ctx.fillStyle='#'+col.toString(16).padStart(6,'0');ctx.fillRect(0,y,512,128);
+     ctx.save();ctx.beginPath();ctx.rect(0,y,512,128);ctx.clip();
+     for(let i=0;i<4200;i++){
+       const x=rand()*512,h=rand()*128+y;
+       ctx.fillStyle=rand()<.48?'#140e1033':'#ffedcd28';
+       if(row===3)ctx.fillRect(x+Math.sin(h)*2,h,1,rand()*42);
+       else ctx.fillRect(x,h,row===2?1:6,1);
+     }
+     if(row<2){
+       for(let i=0;i<128;i+=3)for(let x=0;x<512;x+=8){ctx.fillStyle='#0f080a22';ctx.fillRect(x+i%8,y+i,5,1)}
+       for(const x of [126,382]){
+         ctx.fillStyle='#190c0f66';ctx.fillRect(x,y,6,128);
+         ctx.fillStyle='#fff4c388';for(let j=y;j<y+128;j+=6)ctx.fillRect(x+1,j,1,3);
+       }
+     }
+     if(row===0&&heavy){
+       ctx.fillStyle='#b79877';ctx.fillRect(169,17,174,111);
+       for(let i=0;i<95;i++){
+         const x=216+rand()*105,h=30+rand()*77;
+         ctx.fillStyle='#63141b9a';ctx.beginPath();ctx.ellipse(x,h,rand()*7,rand()*5,0,0,7);ctx.fill();
+         if(i%5===0)ctx.fillRect(x,h,2,rand()*36);
+       }
+     }
+     ctx.restore();
+   }
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const mat=new T.MeshStandardMaterial({map,roughness:.78,side:T.DoubleSide,transparent:ghost,opacity:ghost?.61:1,depthWrite:!ghost});
+   const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[],weights=[],tris=[];
+   function loft(rows,row,a,b,ox,oy,oz){
+     const n=24;
+     rows.forEach(([z,w,d,blend=0,shift=0],i)=>{
+       for(let j=0;j<=n;j++){
+         const u=j/n,v=i/(rows.length-1),t=(u-.5)*Math.PI*2,k=pos.length/3;
+         const fold=row<2?1+.032*Math.sin(10*t+z)*Math.sin(v*Math.PI):1;
+         pos.push(ox+w*Math.sin(t)*fold,oy+shift-d*Math.cos(t)*fold,oz+z);
+         uv.push(u,1-(row+.02+.96*(1-v))/4);
+         idx.push(a,b,0,0);weights.push(1-blend,blend,0,0);
+         if(i&&j)tris.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+       }
+     });
+   }
+   for(const [i,l] of limbs.entries()){
+     const j=2+4*i;
+     if(!ghost)loft([[-6.8,.85,.89,1],[-5.7,1,1,1],[-4.5,1.08,1.09,1],[-3.7,1,1.13,.56,-.12],[-3.1,1.08,1.16,.14],[-1.4,1.29,1.46],[.6,1.18,1.3]],1,j,j+1,l.sign*1.35,0,8);
+     loft([[-5.6,ghost?1.84:.83,.9,1],[-5.2,.96,.96,1],[-4,1.04,1.03,1],[-3.1,1,1.02,.52,.11],[-2.65,1.02,1.1,.19],[-1.5,1.09,1.14],[0,heavy?1.5:1.13,1.21],[1,.52,.58]],0,j+2,j+3,l.sign*3.1,0,13);
+   }
+   const bulk=heavy?1.19:id==='sofia'?.93:1;
+   loft([[heavy?-3:-1.1,2.88,2.23],[.5,2.63,2],[1.35,2.43,1.92],[3.6,2.9,2.16,0,-.14],[5,3.2,1.92],[5.75,2.91,1.62,.04],[6.55,1.24,1.11,.22]],0,0,1,0,0,8);
+   loft([[5.6,1,1],[6.45,1.02,1,.26],[7.5,1.18,1.23,.77,-.23]],2,0,1,0,0,8);
+   loft([[-2.45,.42,.55,.91,-.89],[-2,1.34,1.33,1,-.55],[-1.42,1.89,1.88,1,-.24],[-.42,2.25,2.18,1],[.5,2.34,2.16,1],[1.56,2.16,2,1],[2.5,1,1,1]],2,0,1,0,-.2,16.4);
+   loft([[.6,2.4,2.03,1],[1.35,2.55,2.22,1],[2.35,2,1.88,1],[3,.87,.93,1],[3.11,.01,.01,1]],3,0,1,0,.24,16.4);
+   for(let i=0;i<pos.length;i+=3)if(idx[i/3*4]===0&&uv[i/3*2+1]>.75)pos[i]*=bulk;
+   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));
+   geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+   geo.setIndex(tris);geo.computeVertexNormals();library.set(id,{geo,mat});
+ }
+ const {geo,mat}=library.get(id),skin=new T.SkinnedMesh(geo,mat);
+ root.add(skin);skin.bind(new T.Skeleton(bones));skin.frustumCulled=false;
+ skin.castShadow=!ghost;skin.receiveShadow=true;
+}

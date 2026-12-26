@@ -1,0 +1,45 @@
+#hand53,#bag53,body.fixed33 #narrow53,#tour53[hidden],#panel53[hidden],#response53[hidden],#drawer53[hidden],#narrow53[hidden]{display:none!important}
+#drawer53,#panel53,#response53>div,#narrow53{position:fixed;z-index:4900;background:linear-gradient(140deg,#21342e,#0e1818);border:1px solid #a68a53;color:#fce5b5;border-radius:10px;padding:12px;box-shadow:0 12px 30px #0009}
+#drawer53,#panel53{top:60px;display:grid;gap:7px;max-height:76dvh;overflow:auto}
+#drawer53{width:178px}
+#panel53,#response53{right:12px;width:min(330px,94vw);box-sizing:border-box}
+#narrow53{bottom:72px;right:8px;font-size:12px;max-width:118px;padding:6px;z-index:60}
+@media(max-width:1180px){#game.screen33 #top33 button{padding-inline:5px}#game.screen33 #cards33{display:none!important}}
+#panel53 [data-close]{position:absolute;top:3px;right:6px;min-height:28px;padding:2px 8px}
+#panel53 div{display:grid;gap:8px}
+#panel53 select{width:100%;min-width:0;background:#111b18;color:#f8e6c6;padding:8px;border:1px solid #8e774d}
+#panel53 button,#drawer53 button,#response53 button{min-height:36px;background:#283d34;color:#ffe4ad;border:1px solid #ac925b;margin:2px}
+#panel53 button:hover,#drawer53 button:hover,#response53 button:hover{background:#465546}
+#response53{position:fixed;z-index:4901;top:66px;max-height:55vh;overflow:auto}
+#response53>div{position:relative;margin:4px}
+#response53 .photo40,#panel53 .photo40{display:block;float:left;width:42px;height:53px;margin-right:8px}
+#response53 p{margin:6px 0}
+#response53 small{display:block;clear:both}
+#game.screen33:not(.fold33){--r:clamp(224px,19vw,304px)}
+#game.screen33:not(.solo33){--l:clamp(143px,12vw,184px)}
+#game.screen33.focus53 #map-frame{inset:0!important}
+#game.screen33.focus53 #manor-map{width:min(100%,129.06dvh)!important}
+#game.screen33.focus53 :is(#seats33,#desk35,#foot33,#cards33,#round49,#bar39),
+#game.screen33.focus53:not(.showHand53) #actions,#game.screen33.focus53:not(.showBag53) .action-panel>:not(#actions){display:none!important}
+#game.screen33.focus53 .action-panel{background:none!important;border:none!important;pointer-events:none}
+#game.screen33.focus53 .action-panel>*{pointer-events:auto}
+#game.screen33.focus53.showBag53 .action-panel{background:#13201df5!important;pointer-events:auto}
+#game.screen33.focus53 #top33{background:#101a19de;height:44px}
+#game.screen33.focus53 :is(#hand53,#bag53){display:block!important}
+#game :is(.action-btn,.item-card,.killer-card){outline:1px solid #e6bd7652;outline-offset:-4px;border-radius:9px;transition:scale .18s ease,filter .18s ease,box-shadow .18s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.economy,.quiet50,.still-manor) #game :is(.action-btn:enabled,.item-card,.killer-card):is(:hover,:focus-visible,:focus-within){scale:1.055;filter:brightness(1.13);outline-color:#ecc67f;z-index:4;box-shadow:inset 0 0 16px #f4c77724,0 6px 15px #0007}
+}
+#tour53{position:fixed;inset:0;pointer-events:auto;z-index:5800;overflow:hidden;background:#0d1414 url(/assets/manor42.webp) center/cover;color:#ffedc5;animation:night53 var(--time53) both}
+#tour53 canvas{width:100%;height:100%;object-fit:cover;animation:glide53 var(--time53) both}
+#tour53>div{position:absolute;inset:0;display:flex;flex-flow:column;justify-content:center;align-items:center;text-align:center;padding:5vw;background:radial-gradient(ellipse,#091312aa,#040c0be8);animation:cast53 var(--time53) both}
+#tour53 h2{color:#ffdc94;font:clamp(24px,4vw,64px) Georgia;margin:.4em 0}
+#tour53 small{letter-spacing:.35em}
+#tour53 div section{display:flex;gap:2vw;justify-content:center}
+#tour53 figure{width:19vw;max-width:146px;margin:0;font:clamp(12px,1.35vw,22px) Georgia;animation:cast53 calc(var(--time53)*.7) calc(var(--i)*var(--time53)*.052) both}
+#tour53 figure:last-child{color:#ffa18d}
+#tour53 .photo40{display:block;width:100%;height:min(24vw,180px,34vh);border:1px solid #d5b172;border-radius:48% 48% 6px 6px;margin-bottom:12px}
+#tour53 button{pointer-events:auto;position:absolute;right:16px;bottom:15px;background:#101918df;color:#ffe6b4}
+@keyframes night53{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes cast53{0%,16%{opacity:0;transform:translateY(16px)}36%,100%{opacity:1;transform:none}}
+@keyframes glide53{from{transform:scale(1.28) translate(-7%,5%)}to{transform:scale(1.05) translate(2%,-2%)}}
