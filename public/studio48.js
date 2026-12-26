@@ -46,6 +46,7 @@ else{
     '</div><h3>Шанс защиты с выбранными бонусами</h3><div class="jumps48"></div><h3>Применённые предметы</h3>'+
     ([...usage].map(([name,u])=>'<p>'+esc(name)+' × '+u.count+(u.fights?' · успешная защита '+u.won+'/'+u.fights:'')+'</p>').join('')||'Применений не зафиксировано')+
     '<h3>Путь к выходу</h3><div class="miss48"></div><h3>Проверка баланса</h3><p>Боты второго уровня · по 200 партий за каждого убийцу, без вариантов правил. Это результаты ботов, а не прогноз для игроков.</p><div class="bots48"></div>';
+   window.review50?.(details,r,esc,seek,usage);
    const jump=(cls,label,i)=>{
      const b=document.createElement('button');b.textContent=label;
      b.onclick=()=>{seek(i+1);document.querySelector('#route-film')?.scrollIntoView({block:'nearest'})};
@@ -219,7 +220,7 @@ else{
    const key=h.id+detail+d.click;
    if(ally.hidden||ally.dataset.key!==key){
      ally.innerHTML=photo40(h.character)+'<b>'+esc(short(h))+' · '+(d.click?'нажато':'рассматривает')+'</b><br>'+esc(detail);
-     ally.dataset.key=key;
+     window.intent50?.(ally,d,s,h);ally.dataset.key=key;
    }
    ally.hidden=false;clearTimeout(observerTimer);observerTimer=setTimeout(()=>ally.hidden=true,1700);
  });
@@ -270,7 +271,8 @@ else{
      const hunterAt=s.killerPosition||s.lastKnownKillerPosition;
      const near=!hunter&&hunterAt&&movePath(id,hunterAt,1,true).length;
      tip.innerHTML='<b>'+names(route)+'</b><br>'+[
-       impact.noise?'▲ Будет шум':'',impact.gates.length?'Снос баррикады':'',
+       (route.length-1)+' перех. · '+(impact.noise?'▲ Будет шум':'Тихий путь'),impact.gates.length?'Снос баррикад · '+impact.gates.length:'',
+       window.route50?.(s,h,id,hunter),
        !hunter&&roomById(id)?.search&&s.searchCardsLeft?'Есть место поиска':'',
        near?(s.killerPosition?'Убийца рядом':'Рядом с последней известной позицией убийцы'):'',
        hunter?'−1 действие':'Расход основного действия'].filter(Boolean).join('<br>');
@@ -302,8 +304,10 @@ else{
    document.body.append(ghost);setTimeout(()=>ghost.remove(),510);
  },true);
  function finale(s){
-   const theme=$('#ending').dataset.finale;
+   const theme=s.winner==='shared'?'shared':/эвакуаци/i.test(s.endReason)||$('#ending').dataset.finale==='evacuation'?'evac':$('#ending').dataset.finale;
    const cuts={
+     shared:['Рассвет','Цена спасения','Выживший и убийца побеждают'],
+     evac:['План выполнен','Эвакуация','Уцелевшие покидают особняк'],
      escape:['Холл · К1','Пять замков открыты','За порогом рассвет'],
      garden:['Сад · З5','Тайный ход найден','Калитка захлопнулась'],
      rescue:['Передатчик · С1','Сигнал принят','Спасатели у ворот'],
@@ -311,10 +315,10 @@ else{
      butcher:['Цепь натянулась','Рёв пилы оборвался','Наступила тишина'],
      maniac:['Тень в дверях','Маска в полумраке','Свет погас']
    }[theme];
-   if(!cuts||!motion())return;
+   if(!cuts||!motion()||window.motion50&&!window.motion50())return;
    ending.dataset.theme=theme;
-   ending.innerHTML='<div class="shot48">'+window.closingShot(theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*1.04+'s">'+v+'</strong>').join('');
-   ending.hidden=false;filmTimer=setTimeout(()=>ending.hidden=true,3300);
+   ending.innerHTML='<div class="shot48">'+window.closingShot(theme==='evac'?'evacuation':theme)+'</div>'+cuts.map((v,i)=>'<strong style="--delay48:'+i*1.04+'s">'+v+'</strong>').join('');
+   window.epilogue50?.(ending,s,theme);ending.hidden=false;filmTimer=setTimeout(()=>ending.hidden=true,3300);
  }
  document.addEventListener('pointerdown',()=>ending.hidden=true,true);
  document.addEventListener('keydown',()=>ending.hidden=true,true);

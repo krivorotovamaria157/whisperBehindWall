@@ -123,24 +123,29 @@ window.install47=({getState,me,emit,socket,movePath,roomById,esc,isMonster,sound
    if(!p||id!==s.pendingAttack?.currentTargetId)return;
    const choices=all('#actions [data-action^="defense:"],#actions [data-action="resolve-attack"]');
    if(!choices.length)return;
-   scene.innerHTML='<button data-x>Закрыть ×</button><h3>'+esc(p.characterName)+' · против '+esc(s.killerName)+'</h3><div class="frame47"></div><p>'+esc($('.defense-summary')?.innerText)+'</p><div class="choices47"></div><p aria-live="polite"></p><button id="confirm47">Подтвердить защиту</button>';
+   scene.innerHTML='<button data-x>Закрыть ×</button><h3>'+esc(p.characterName)+' ⚔ '+esc(s.killerName)+'</h3><div class="frame47"></div><p>'+esc(all('.defense-summary > *').map(el=>el.textContent).join(' · '))+'</p><div class="choices47"></div><p aria-live="polite"></p><button id="confirm47">Подтвердить защиту</button>';
    scene.hidden=false;scene.showModal();
    scene.querySelector('[data-x]').onclick=()=>close(scene);
    let selected;
    choices.forEach((b,i)=>{
      const card=p.inventory?.find(c=>c.uid===b.dataset.action.split(':')[1]);
      const item=document.createElement('button');
-     item.textContent=(card?.name||'Без предмета')+' · '+b.querySelector('.defense-odds')?.textContent;
+     item.textContent=(card?(card.kind==='ammo'?'Выстрел':card.name)+' +'+card.defense:'Без предмета')+' · '+b.querySelector('.defense-odds')?.textContent;
+     if(card)item.insertAdjacentHTML('afterbegin',window.art49(card.kind));
      scene.querySelector('.choices47').append(item);
      const pick=()=>{
        if(selected===b)return;
        selected=b;
        for(const n of item.parentNode.children)n.setAttribute('aria-pressed',String(n===item));
-       scene.querySelector('[aria-live]').textContent=b.querySelector('small').textContent+' При провале — '+(p.hp===1?'гибель героя':'−1 здоровье')+'.';
+       const detail=b.querySelector('small').cloneNode(true);
+       detail.querySelector('.defense-odds')?.remove();
+       const {skill=0,shelter=0,trapBonus=0}=s.defenseStats||{};
+       const need=Math.max(0,s.killerStrength-skill-shelter-trapBonus-(card?.defense||0));
+       scene.querySelector('[aria-live]').textContent=(need?'На кубиках нужно '+need+' или больше. ':'Бонусов достаточно для защиты. ')+detail.textContent.trim()+' При провале — '+(p.hp===1?'гибель героя':'−1 здоровье')+'.';
        const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;
        const frame=scene.querySelector('.frame47');
-       frame.textContent='Сила атаки · '+s.killerStrength;
-       if(motion()&&s.killerCharacter){
+       frame.textContent='Атака '+s.killerStrength+'　⚔　'+p.characterName+' · '+(card?'бонус +'+card.defense:'без предмета');
+       if(motion()&&window.motion50()&&s.killerCharacter){
          frame.append(canvas);
          board.dispatchEvent(new CustomEvent('duel33',{detail:{canvas,room:p.position,hero:p.character,killer:s.killerCharacter,weapon:card?.kind==='ammo'?'revolver':card?.kind||'',preview47:true,duration:1e9}}));
        }

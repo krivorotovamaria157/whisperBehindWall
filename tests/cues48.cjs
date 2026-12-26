@@ -1,4 +1,4 @@
-// Exercise all six closing sequences and event cues without changing a real match.
+// Exercise all eight closing sequences and event cues without changing a real match.
 const {chromium}=require('@playwright/test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -9,6 +9,9 @@ const path=require('node:path');
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.route('http://localhost:7129/**',r=>r.fulfill({contentType:'text/html',body:'<input type="range" id="mix-air"><output id="air-value"></output><div id="bar39"></div><div id="game"><div id="manor-map"></div><div id="inventory"></div><div id="killer-hand"></div><div id="ending"></div></div>'}));
+   for(const asset of ['pulse50','foley50']){
+     await p.route('http://localhost:7129/assets/'+asset+'.wav',r=>r.fulfill({contentType:'audio/wav',path:path.resolve('public/assets',asset+'.wav')}));
+   }
    await p.goto('http://localhost:7129/');
    for(const file of ['house','studio48','sound'])await p.addScriptTag({path:path.resolve('public',file+'.js')});
    const result=await p.evaluate(async()=>{
@@ -33,8 +36,8 @@ const path=require('node:path');
      const api=window.install48({getState:()=>s,me:()=>h,isMonster:()=>false,socket:{on(){}},
        sound:{play(name,...args){cues.push(name);sound.play(name,...args)}}});
      const shots=[];
-     for(const theme of ['escape','garden','rescue','butcher','maniac','ghost']){
-       if(shots.length>=3)s.killerCharacter=theme;
+     for(const theme of ['escape','garden','rescue','butcher','maniac','ghost','evacuation','shared']){
+       if(shots.length>=3&&shots.length<6)s.killerCharacter=theme;
        api.update({...s,phase:'survivors'},s);
        document.querySelector('#ending').dataset.finale=theme;
        api.update(s,{...s,status:'ended'});
@@ -50,7 +53,7 @@ const path=require('node:path');
      const samples=new Float32Array(analyser.fftSize);
      const levels={};
      await new Promise(resolve=>setTimeout(resolve,2000));
-     for(const name of ['chains48','nerves48','frost48','panic48','hinge48','tap-die','axe','roar','build','break','search','exchange','steel','gunshot','heal','key','repair']){
+     for(const name of ['chains48','nerves48','frost48','panic48','hinge48','tap-die','axe','roar','build','break','search','exchange','steel','gunshot','heal','key','repair','reload45','floor-z1']){
        sound.play(name,0,0,.8);
        let peak=0;
        for(let i=0;i<20;i++){
@@ -64,10 +67,10 @@ const path=require('node:path');
      await output.close();
      return {count:new Set(shots).size,cues,levels};
    });
-   assert.equal(result.count,6);console.log(result.levels);
+   assert.equal(result.count,8);console.log(result.levels);
    for(const peak of Object.values(result.levels))assert(peak>0&&peak<1);
    for(const key of ['chains48','nerves48','frost48','panic48'])assert(result.cues.includes(key));
    assert.deepEqual(errors,[]);
-   console.log('Six distinct finales, skip, three hunter cues, panic and cleanup OK');
+   console.log('Eight distinct finales, skip, three hunter cues, panic and cleanup OK');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -191,7 +191,57 @@ window.WhisperSound = (() => {
     bar = (bar + 1) % score.length;
   }
 
+  let foley50,pulse50,loop50,bus50,mode50='menu';
+  function scene50(mode){
+    mode50=mode;
+    if(!context||!duck||!pulse50)return;
+    const gain=({duel:.23,alone:.185,danger:.125,escape:.205,roam:.038})[mode]||0;
+    const active=gain&&enabled&&musicEnabled&&!document.hidden&&localStorage.getItem('score50')!=='off';
+    if(!active){
+      if(loop50){
+        const src=loop50,g=bus50;
+        g.gain.cancelScheduledValues(context.currentTime);g.gain.setTargetAtTime(0,context.currentTime,.075);
+        src.stop(context.currentTime+.38);src.onended=()=>{src.disconnect();g.disconnect()};loop50=null;
+      }
+      return;
+    }
+    if(!loop50){
+      loop50=context.createBufferSource();loop50.buffer=pulse50;loop50.loop=true;
+      bus50=context.createGain();bus50.gain.value=0;loop50.connect(bus50).connect(duck);loop50.start();
+    }
+    bus50.gain.setTargetAtTime(gain,context.currentTime,.62);
+    loop50.playbackRate.setTargetAtTime(mode==='duel'?1.09:mode==='alone'?.92:1,context.currentTime,.65);
+  }
+  window.addEventListener('mix50',()=>scene50(mode50));
+  const slices50={saw:[0,2.88],door:[2.88,1.07],blade:[3.95,2.2],reload:[6.15,1.42],steps:[7.57,1.79],breath:[9.36,.95],wood0:[10.31,1.24],wood1:[11.55,1.17],wood2:[12.72,.67],wood3:[13.39,.62],wood4:[14.01,.66],wood5:[14.67,.75]};
+  function detail50(effect,at,out){
+    if(!foley50||localStorage.getItem('foley50')==='off')return;
+    const wood=()=> 'wood'+(2+Math.floor(Math.random()*4));
+    const play=(name,volume,delay=0,rate=1)=>{
+      const [from,length]=slices50[name],src=context.createBufferSource(),g=context.createGain();
+      src.buffer=foley50;src.playbackRate.value=rate*(.93+Math.random()*.14);
+      g.gain.value=volume;src.connect(g).connect(out);voices.add(src);
+      src.onended=()=>{voices.delete(src);src.disconnect();g.disconnect()};
+      src.start(at+delay,from,length);
+    };
+    switch(effect){
+      case 'roar':play('saw',.41);break;
+      case 'axe':play(wood(),.36,.17,.82);break;
+      case 'break':play(wood(),.22,.13,.74);break;
+      case 'build':play(wood(),.19);play(wood(),.2,.37,1.15);break;
+      case 'search':play(Math.random()<.5?'wood0':'wood1',.24);break;
+      case 'steel':play('blade',.31);break;
+      case 'reload45':play('reload',.36);break;
+      case 'gunshot':play('reload',.16,.45);break;
+      case 'hinge48':play('door',.12,0,.81);break;
+      case 'secret-step':play('wood0',.18);play('door',.23,.66);break;
+      case 'panic48':case 'wound':play('breath',.19);break;
+      case 'hunter':play('steps',.2,0,.8);break;
+      case 'floor-z1':case 'floor-z2':case 'floor-z4':case 'floor-z5':play('steps',.11);break;
+    }
+  }
   function updateMusic() {
+    scene50(mode50);
     if (!context) return;
     clearInterval(timer);
     layer=null;nextBeat=0;
@@ -264,6 +314,12 @@ window.WhisperSound = (() => {
         return;
       }
       master = context.createGain();
+      for(const name of ['foley','pulse']){
+        fetch('/assets/'+name+'50.wav').then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b)).then(b=>{
+          if(name==='foley')foley50=b;
+          else{pulse50=b;scene50(mode50)}
+        }).catch(()=>{});
+      }
       effectsLevel = context.createGain();
       for(const type of ['wood','stone','grass']){
         fetch('/assets/step34-'+type+'.wav').then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b))
@@ -351,6 +407,7 @@ window.WhisperSound = (() => {
       duck.gain.setTargetAtTime(1, recoverAt, .85);
     }
 
+    detail50(effect,start,output);
     // Pitch sweeps and filtered air share the same attack and decay envelope.
     function voice(type, from, to, duration, volume, offset = 0, attack = .005) {
       const at = start + offset;
@@ -664,5 +721,5 @@ window.WhisperSound = (() => {
   function proximity(value){
     if(musicLevel&&context)musicLevel.gain.setTargetAtTime(volume/defaultVolume*(1-value*.09),context.currentTime,.38);
   }
-  return { story47,mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
+  return { scene50,story47,mix41,focus36,proximity,combatMix,setPlace,setPulse(value){pulse=!!value},setMood, setTension, setHunter, unlock, play, setEnabled, setMusic, setGame, setVolume, setEffectsVolume, get effectsVolume() { return effectsVolume; }, get volume() { return volume; }, get musicEnabled() { return musicEnabled; }, get enabled() { return enabled; } };
 })();

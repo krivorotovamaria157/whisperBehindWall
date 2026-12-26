@@ -908,17 +908,17 @@ function hasOptionalAction(game, hero, team) {
     }
   });
 }
-function advanceSurvivors(game) {
+function advanceSurvivors(game, stayWith) {
   const team = alive(game);
   for (const hero of team) {
     if (hero.acted && !hero.freeDone && !hero.pendingSearch && !hasOptionalAction(game, hero, team)) hero.freeDone = true;
   }
   if (team.every(hero => hero.freeDone)) return beginEquipment(game);
   for (const owner of controllers(game)) {
-    if (!game.players.get(owner.activeHeroId)?.freeDone) continue;
+    if (owner===stayWith||!game.players.get(owner.activeHeroId)?.freeDone) continue;
     const index = owner.heroIds.indexOf(owner.activeHeroId);
     const order = owner.heroIds.slice(index + 1).concat(owner.heroIds.slice(0, index + 1));
-    const next = order.find(id => !game.players.get(id).freeDone);
+    const next = order.find(id => {const h=game.players.get(id);return h?.hp&&!h.escaped&&!h.freeDone});
     if (next) owner.activeHeroId = next;
   }
 }
@@ -1898,7 +1898,7 @@ function performAction(game,player,data,callback){
       if(result?.ok)savePoint?.();
       if (result?.ok && game.report && actor) {
         if(spent)for(const f of game.finds||[])if(f.uid===spent)f.used=true;
-        const record=(c,h,kept)=>(game.finds??=[]).push({round,hero:characterName(h),uid:c.uid,name:c.name,kind:c.kind,kept});
+        const record=(c,h,kept)=>(game.finds??=[]).push({round,room:h.position,event50:Math.max(0,game.report.events.length-(game.status==='ended'?1:0)),hero:characterName(h),uid:c.uid,name:c.name,kind:c.kind,kept});
         if(data.type==='resolve-search'&&found)record(found,actor,!!data.keep);
         if(data.type==='choose-supply')for(const c of offeredCards)record(c,receiver,c===choice);
         if(!game.study35){
@@ -2018,7 +2018,7 @@ function performAction(game,player,data,callback){
             addLog(game, `Раунд ${game.round} · Действие ${game.survivorActionCount} · ${hero.name} — ${label}. ${result.message || ''}`, 'neutral', 'survivors', survivorSounds[effect], hero.id);
             if(!game.study35&&usedItem&&data.type==='use-item')game.log[0].prop29=usedItem.kind;
           }
-          advanceSurvivors(game);
+          advanceSurvivors(game,data.stay50===true?player:undefined);
           if (hero.freeDone || game.phase !== 'survivors') game.actingHeroId = null;
         }
         if (typeof callback === 'function') callback(result);
@@ -2129,7 +2129,7 @@ function project(game,player,movement){
       const { actors, routes, seconds, events } = game.report;
       const outcome={keys:game.keysFound,gears:game.radio.progress,countdown:game.radio.countdown,
         team:survivors(game).map(p=>({id:p.id,hp:p.hp,escaped:!!p.escaped,room:p.position})),
-        finds:(game.finds||[]).map(({name,kind,kept,used})=>({name,kind,kept,used:!!used}))};
+        finds:(game.finds||[]).map(({name,kind,kept,used,hero,room,round,event50})=>({name,kind,kept,used:!!used,hero,room,round,event50}))};
       outcome.finalBags=survivors(game).map(p=>({id:p.id,items:p.inventory.map(c=>c.name)}));
       outcome.remaining={search:game.searchDeck.map(c=>c.name),equipment:game.equipmentDeck.map(c=>c.name)};
       outcome.missed=(game.finds||[]).filter(f=>!f.kept).map(f=>({name:f.name,round:f.round}));

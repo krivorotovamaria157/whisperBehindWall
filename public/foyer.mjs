@@ -3,7 +3,10 @@ function manor42(){
  const area=document.querySelector('#castle-art'),home=document.querySelector('#landing');
  const still=matchMedia('(prefers-reduced-motion: reduce)');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,2,.1,80);
- const view=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
+ const canvas=document.createElement('canvas');
+ const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'});
+ if(!context)return;
+ const view=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  view.domElement.setAttribute('aria-hidden','true');
  const house=new T.Group();scene.add(house);
  const texture=new T.TextureLoader().load('/assets/manor42.webp',resume);
@@ -49,7 +52,10 @@ function manor42(){
    view.render(scene,camera);
  }
  function resume(){if(!frame&&visible())frame=requestAnimationFrame(draw)}
- new MutationObserver(resume).observe(home,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{
+   if(home.classList.contains('hidden'))view.setSize(1,1,false);
+   else resume();
+ }).observe(home,{attributes:true,attributeFilter:['class']});
  new ResizeObserver(resume).observe(area);
  document.addEventListener('visibilitychange',resume);still.addEventListener('change',resume);
  document.querySelector('#scene-speed').addEventListener('change',resume);

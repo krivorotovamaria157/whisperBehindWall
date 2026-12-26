@@ -1965,6 +1965,29 @@ for(let chapter=0;chapter<7;chapter++)test('Campaign chapter '+(chapter+1),async
   assert.equal((await waitFor(p,v=>v?.chapter?.result)).chapter.result,'won');
 });
 
+test('Manual hero preference preserves selection but never grants another action',async()=>{
+ const m=await match(),p=m.survivor,id=p.latest.youId;
+ assert.ok((await emit(p,'game-action',{type:'move',roomId:'k2',stay50:true})).ok);
+ await waitFor(p,s=>s.players.find(h=>h.id===id)?.freeDone);
+ assert.equal(p.latest.youId,id);
+ assert.equal((await emit(p,'game-action',{type:'move',roomId:'k1',stay50:true})).ok,false);
+ const next=p.latest.controlledIds.find(key=>key!==id);
+ assert.ok((await emit(p,'game-action',{type:'select-hero',heroId:next})).ok);
+ await waitFor(p,s=>s.youId===next);
+});
+test('Building map decision is indexed only in the completed replay',async()=>{
+ const m=await match(),p=m.survivor,h=m.game.players.get(p.latest.youId);
+ h.pendingSearch={uid:'private-map',kind:'map',name:'Схема здания'};
+ const room=h.position;
+ assert.ok((await emit(p,'game-action',{type:'resolve-search',keep:false})).ok);
+ assert.equal(m.killer.latest.report,undefined);
+ await emit(m.killer,'leave-game');
+ const s=await waitFor(p,v=>v?.status==='ended');
+ const f=s.report.outcome.finds.find(x=>x.kind==='map');
+ assert.equal(f.room,room);assert.equal(f.kept,false);assert.equal(f.uid,undefined);
+ assert.equal(s.report.events[f.event50].found,'map');
+});
+
 test('Deck audit is restricted to the final report and contains no item handles',async()=>{
  const m=await match();
  assert.equal(m.killer.latest.discardCount,null);
